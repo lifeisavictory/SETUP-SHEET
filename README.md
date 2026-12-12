@@ -138,6 +138,8 @@ Aplikace nemá žádné závislosti a nevyžaduje sestavení. Node.js je potřeb
 </br>
 
 ```sh
+git clone https://github.com/lifeisavictory/SETUP-SHEET.git
+cd SETUP-SHEET
 npm install     # instalace jsdom pro testy a aktivace pre-commit hooku
 npm test        # spuštění funkčních a bezpečnostních testů
 npm run example # nové sestavení ukázky výsledku example/generated_setup_sheet.html

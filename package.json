@@ -3,6 +3,15 @@
   "version": "1.0.0",
   "description": "Setup sheet from a VISI CAM export – built in the browser (setup_sheet.html)",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lifeisavictory/SETUP-SHEET.git"
+  },
+  "homepage": "https://github.com/lifeisavictory/SETUP-SHEET#readme",
+  "bugs": {
+    "url": "https://github.com/lifeisavictory/SETUP-SHEET/issues"
+  },
+  "license": "MIT",
   "scripts": {
     "test": "node --test test/*.test.js",
     "example": "node test/build_example.js",

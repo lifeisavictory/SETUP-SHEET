@@ -140,6 +140,8 @@ The application has no dependencies and requires no build step. Node.js is requi
 </br>
 
 ```sh
+git clone https://github.com/lifeisavictory/SETUP-SHEET.git
+cd SETUP-SHEET
 npm install     # installs jsdom for the tests and enables the pre-commit hook
 npm test        # runs the functional and security tests
 npm run example # rebuilds the example result example/generated_setup_sheet.html
