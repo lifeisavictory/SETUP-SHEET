@@ -100,6 +100,7 @@ The VISI export is processed as untrusted input. Neither the application nor the
 | 🔤 **Data as text only** | Export content is inserted into the page exclusively as text, never as HTML. Code contained in the export is not executed. |
 | 🖼️ **Images** | Only PNG files (file signature check) up to 50 MB are accepted. Images are embedded directly in the setup sheet. |
 | 📄 **Downloaded sheet** | Contains no scripts or links; intended for viewing and printing only. |
+| 📝 **Report template** | `data_export_report.htm` contains only plain text and VISI variables, without scripts, links or attributes. |
 | 💾 **No data storage** | The application uses no cookies and no browser storage. The only write to disk is the download of the sheet at the user's request. |
 
 Compliance with these rules is verified by automated tests in `test/security.test.js`, which run before every commit.
@@ -156,7 +157,7 @@ npm run example # rebuilds the example result example/generated_setup_sheet.html
 | 🪝 `.githooks/pre-commit` | Runs the tests before every commit; stops the commit on failure |
 | 🤖 `CLAUDE.md` | Instructions for the Claude Code AI assistant |
 
-A change of the field order in the `data_export_report.htm` template requires a corresponding change of the `parseExport()` function in `setup_sheet.html`.
+A change of the field order in the `data_export_report.htm` template requires a corresponding change of the `parseExport()` function in `setup_sheet.html`; a test in `test/security.test.js` checks that they match.
 
 The example result must be rebuilt with `npm run example` after every change of `setup_sheet.html` or of the test data; otherwise the test in `test/sheet.test.js` fails and the pre-commit hook stops the commit.
 

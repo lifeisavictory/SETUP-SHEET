@@ -4,7 +4,8 @@
    - no network communication, no external resources (CSP + code checks),
    - no execution of code from export data (text is inserted as text only),
    - the downloaded sheet contains no script, link or event handler; images only as embedded PNG,
-   - the page stores nothing in the browser or on disk (except the download the user asks for).
+   - the page stores nothing in the browser or on disk (except the download the user asks for),
+   - the report template data_export_report.htm is plain text and its fields match parseExport().
   If a test fails after a code change, the change must be assessed for security – do not just adjust the test.
 */
 'use strict';
@@ -14,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
+const { ROOT, PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
 const { EXAMPLE } = require('./build_example');
 
 // Expected CSP rules – changing them is a security decision, not a test update.
@@ -189,4 +190,48 @@ test('oversized file (over 50 MB) is rejected, even if it looks like a PNG', asy
   assert.ok(sheet);
   assert.equal(sheet.querySelector('img[alt="Operace 1"]'), null);
   assert.ok(sheet.querySelector('.img-missing'));
+});
+
+
+// ===== the VISI report template data_export_report.htm =====
+// The template is distributed with the application and opened by VISI and possibly in a browser.
+// It must stay plain text, and its fields must stay in the order parseExport() expects.
+
+const TEMPLATE = fs.readFileSync(path.join(ROOT, 'data_export_report.htm'));
+
+test('template: plain text only – no script, link, attribute or external resource', () => {
+  assert.ok(TEMPLATE.every(b => b === 0x0A || b === 0x0D || (b >= 0x20 && b < 0x7F)),
+            'only printable ASCII (no encoding tricks, no control characters)');
+  const text = TEMPLATE.toString('latin1');
+  const tags = [...text.matchAll(/<[^>]*>/g)].map(m => m[0].toLowerCase());
+  const allowed = ['html', 'head', 'title', 'body', 'pre', 'operation_loop'];
+  for (const t of tags) {
+    const name = t.match(/^<\/?([a-z_]+)>$/);
+    assert.ok(name && allowed.includes(name[1]), `only plain tags without attributes are allowed: ${t}`);
+  }
+  assert.doesNotMatch(text, /:\/\/|javascript:|url\s*\(|@import|\son[a-z]+\s*=/i, 'no addresses, handlers or CSS loading');
+  assert.doesNotMatch(text, /<!--|<!\[|&#?\w+;/, 'no comments, CDATA or character references');
+});
+
+test('template: one PRJ and one OP line whose fields match parseExport()', () => {
+  const text = TEMPLATE.toString('latin1');
+  const lines = text.split(/\r\n|\n|\r/).map(l => l.trim());
+  assert.equal(lines.filter(l => /^PRJ\|/.test(l)).length, 1, 'exactly one PRJ line');
+  assert.equal(lines.filter(l => /^OP\|/.test(l)).length, 1, 'exactly one OP line');
+  assert.match(text, /<operation_loop>\s*OP\|[^\n]*\s*<\/operation_loop>/, 'the OP line is inside <operation_loop>');
+
+  // replace every {Variable} by its name, so each parsed field shows which VISI variable it came from
+  const w = openPage();
+  const data = w.parseExport(text.replace(/\{(\w+)\}/g, '$1'));
+  assert.deepEqual([...data.prj].slice(0, 10), ['PRJ', 'Prj_Remark', 'Prj_Author', 'Prj_CreationDate', 'Prj_Wkf_Path\\',
+    'NCM_PostProcessorName', 'NCM_MachineDescription', 'Prj_ToolsListRemark', 'Prj_GEN_Feed_Time', 'Visilogo']);
+  assert.equal(data.operationCount, 1);
+  const op = data.tools.get(data.sortedKeys[0])[0];
+  assert.deepEqual({ ...op }, {
+    no: 1, t: 'Tool_StorePos', type: 'Tool_SubType_String', code: 'Tool_InternalCode1', diameter: 'Tool_Diameter',
+    radius: 'Tool_CornerRadius', length: 'Tool_Length', overhang: 'ToolHld_Presetting', usableLength: 'Tool_UsableLength',
+    operation: 'GEN_OpType', coolant: 'Cc_Coolant_Name', spindleSpeed: 'Cc_SpindleSpeed', feedRate: 'Cc_Feedrates1',
+    sideAllowance: 'GEN_SideAllowance', bottomAllowance: 'GEN_BottomAllowance', minZ: 'GEN_MinZ', time: 'Tp_FeedTime',
+    description: 'Operation_Remark',
+  });
 });

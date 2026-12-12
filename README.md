@@ -98,6 +98,7 @@ Export z VISI je zpracováván jako nedůvěryhodný vstup. Aplikace ani stažen
 | 🔤 **Data pouze jako text** | Obsah exportu se do stránky vkládá výhradně jako text, nikoli jako HTML. Kód obsažený v exportu se nespustí. |
 | 🖼️ **Obrázky** | Přijímají se pouze soubory PNG (kontrola signatury souboru) do velikosti 50 MB. Obrázky jsou vloženy přímo do seřizovacího listu. |
 | 📄 **Stažený list** | Neobsahuje skripty ani odkazy; slouží pouze k zobrazení a tisku. |
+| 📝 **Šablona reportu** | `data_export_report.htm` obsahuje pouze prostý text a proměnné VISI, bez skriptů, odkazů a atributů. |
 | 💾 **Žádné ukládání dat** | Aplikace nepoužívá cookies ani úložiště prohlížeče. Jediným zápisem na disk je stažení listu na pokyn uživatele. |
 
 Dodržení pravidel ověřují automatické testy v `test/security.test.js`, které se spouštějí před každým commitem.
@@ -154,7 +155,7 @@ npm run example # nové sestavení ukázky výsledku example/generated_setup_she
 | 🪝 `.githooks/pre-commit` | Spouští testy před každým commitem; při chybě commit zastaví |
 | 🤖 `CLAUDE.md` | Pokyny pro AI asistenta Claude Code |
 
-Změna pořadí polí v šabloně `data_export_report.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`.
+Změna pořadí polí v šabloně `data_export_report.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`; shodu ověřuje test v `test/security.test.js`.
 
 Ukázku výsledku je po každé změně `setup_sheet.html` nebo testovacích dat nutné znovu sestavit příkazem `npm run example`; test v `test/sheet.test.js` jinak selže a pre-commit hook commit zastaví.
 

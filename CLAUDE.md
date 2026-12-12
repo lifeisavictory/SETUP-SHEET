@@ -12,7 +12,7 @@ Celá aplikace je jediný soubor `setup_sheet.html` – čisté HTML + CSS + van
 
 **Testy:** `npm install` (jednou – zároveň zapne pre-commit hook přes `core.hooksPath=.githooks`), pak `npm test`. Jeden test: `node --test --test-name-pattern="downloaded HTML" test/sheet.test.js`. Testy načtou stránku v jsdom (`test/helpers.js`), zavolají `window.processFiles()` se soubory `{ file, path }` a kontrolují výsledek:
 - `test/sheet.test.js` – funkce: pořadí nástrojů, součty časů, obrázky, diakritika, stažené HTML. Při změně ukázkových dat je nutné upravit očekávané hodnoty.
-- `test/security.test.js` – bezpečnost stránky i staženého listu (viz níže).
+- `test/security.test.js` – bezpečnost stránky i staženého listu (viz níže) a šablony `data_export_report.htm`: jen prostý text bez atributů a odkazů, pole v pořadí, které čte `parseExport()`.
 
 **Ukázka výsledku:** `example/generated_setup_sheet.html` je list sestavený z `test_data/` stejně jako tlačítko *Stáhnout HTML* (`test/build_example.js`). Po každé změně `setup_sheet.html` nebo `test_data/` ji znovu sestav příkazem `npm run example` a commitni spolu se změnou – test v `test/sheet.test.js` porovnává soubor bajt po bajtu a bezpečnostní test ho kontroluje jako stažený list. Soubor je v `.gitattributes` jako `-text` (beze změny konců řádků) a `export-ignore`.
 
