@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { SAMPLE_DIR, openPage, sampleFiles, testDataFiles, makeFile, download } = require('./helpers');
+const { EXAMPLE, buildExample } = require('./build_example');
 
 const messages = w => [...w.document.querySelectorAll('#status div')].map(d => [d.className, d.textContent]);
 const sheetOf = w => w.document.querySelector('#output .sheet');
@@ -25,7 +26,7 @@ test('dropped folder with export, logo and images → complete sheet', async () 
 
   assert.deepEqual(messages(w), [
     ['info', 'Export: generated_files/generated.htm (kódování windows-1250) – 8 nástrojů, 14 operací.'],
-    ['info', 'Logo: generated_files/Visilogo.png'],
+    ['info', 'Logo: generated_files/logo.png'],
     ['info', 'Obrázky operací: nalezeno 14 z 14.'],
   ]);
   const sheet = sheetOf(w);
@@ -79,17 +80,26 @@ test('images are preferred from the export\'s own folder (even if the folder nam
   assert.equal(first, expected);
 });
 
-test('export next to the folder instead of inside it → sheet is built, status asks to move the export', async () => {
+test('export next to its _files folder, as VISI writes it → complete sheet, no warning', async () => {
   const w = openPage();
   // the test_data folder dropped as it is in the repository: test_data/generated.htm + test_data/generated_files/*.png
   await w.processFiles(testDataFiles(w));
   assert.equal(sheetOf(w).querySelectorAll('.img-op img').length, 14);
   assert.deepEqual(messages(w), [
     ['info', 'Export: test_data/generated.htm (kódování windows-1250) – 8 nástrojů, 14 operací.'],
-    ['info', 'Logo: test_data/generated_files/Visilogo.png'],
+    ['info', 'Logo: test_data/generated_files/logo.png'],
     ['info', 'Obrázky operací: nalezeno 14 z 14.'],
-    ['warning', 'Export neleží ve složce s obrázky. Přesuňte soubor „generated.htm“ do složky „test_data/generated_files“, aby byl export, logo a obrázky pohromadě.'],
   ]);
+});
+
+test('images are taken from the <export>_files folder next to the export, not from another project', async () => {
+  const w = openPage();
+  // another project's folder with an image of the same name comes first in the list – it must not be used
+  const foreign = { file: new w.File([fs.readFileSync(path.join(SAMPLE_DIR, 'operation_image2.png'))], 'operation_image1.png'), path: 'test_data/xgenerated_files/operation_image1.png' };
+  await w.processFiles([foreign, ...testDataFiles(w)]);
+  const first = sheetOf(w).querySelector('img[alt="Operace 1"]').getAttribute('src');
+  const expected = 'data:image/png;base64,' + fs.readFileSync(path.join(SAMPLE_DIR, 'operation_image1.png')).toString('base64');
+  assert.equal(first, expected);
 });
 
 test('no images → sheet is created without the appendix, status warns', async () => {
@@ -202,8 +212,26 @@ test('drop: when the browser cannot read the folder at all, the message points t
   assert.match(text, /EncodingError/);
 });
 
+test('drop: export file together with its _files folder (nothing moved) → complete sheet', async () => {
+  const w = openPage();
+  const exportFile = rawSampleFiles(w).find(f => f.name.endsWith('.htm'));
+  const imageFiles = rawSampleFiles(w).filter(f => f !== exportFile && !f.name.endsWith('.htm'));
+  await drop(w, [fileItem(w, exportFile), folderItem(w, 'generated_files', imageFiles)]);
+  assert.deepEqual(messages(w), [
+    ['info', 'Export: generated.htm (kódování windows-1250) – 8 nástrojů, 14 operací.'],
+    ['info', 'Logo: generated_files/logo.png'],
+    ['info', 'Obrázky operací: nalezeno 14 z 14.'],
+  ]);
+});
+
 test('drop: an older browser without dataTransfer.items uses dataTransfer.files', async () => {
   const w = openPage();
   await drop(w, [], rawSampleFiles(w));
   assert.deepEqual(messages(w).map(m => m[0]), ['info', 'info', 'info']);
+});
+
+test('example result in example/ is up to date with setup_sheet.html and the sample data', async () => {
+  assert.ok(fs.existsSync(EXAMPLE), 'example/generated_setup_sheet.html is missing – run: npm run example');
+  const expected = await buildExample();
+  assert.ok(fs.readFileSync(EXAMPLE).equals(expected), 'example/generated_setup_sheet.html is out of date – run: npm run example');
 });

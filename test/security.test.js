@@ -15,6 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
+const { EXAMPLE } = require('./build_example');
 
 // Expected CSP rules – changing them is a security decision, not a test update.
 const PAGE_CSP  = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
@@ -128,6 +129,11 @@ test('sample export: the sheet on the page and the downloaded file are safe', as
   checkDownloaded((await download(w)).html);
 });
 
+test('example result in example/ is safe like any downloaded sheet', () => {
+  const html = fs.readFileSync(EXAMPLE, 'utf8').replace(/^\uFEFF/, '');
+  checkDownloaded(html);
+});
+
 test('malicious export: code in the data is never executed or inserted as HTML', async () => {
   const w = openPage();
   let executed = 0;
@@ -150,7 +156,7 @@ test('malicious export: code in the data is never executed or inserted as HTML',
     makeFile(w, 'evil"><script>alert(8)<\\script>.htm', exportText),
     makeFile(w, 'operation_image1.png', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(9)"><script>alert(10)</script></svg>'),
     makeFile(w, 'operation_image2.png', png),
-    makeFile(w, 'Visilogo.png', '<html><script>alert(11)</script></html>'),
+    makeFile(w, 'logo.png', '<html><script>alert(11)</script></html>'),
   ]);
 
   const d = w.document;

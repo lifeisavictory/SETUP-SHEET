@@ -4,10 +4,12 @@
 # ===== real VISI exports and finished sheets (customer data) =====
 # never commit your own exports – the repository contains only the sample data in test_data/
 /*.htm
-!/VISI_Data_Export.htm
+!/data_export_report.htm
 *_files/
 !/test_data/generated_files/
 *_setup_sheet.html
+# except the example result built from the sample data (npm run example)
+!/example/generated_setup_sheet.html
 *.pdf
 
 # ===== dependencies and tool output =====

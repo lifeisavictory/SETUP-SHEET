@@ -8,22 +8,24 @@ Nástroj, který z exportu CAM systému VISI sestaví **seřizovací list** (set
 
 Celá aplikace je jediný soubor `setup_sheet.html` – čisté HTML + CSS + vanilla JS, bez buildu, bez závislostí, bez serveru. `package.json` slouží jen pro testy (jsdom); aplikace sama žádné závislosti nemá a mít nesmí.
 
-**Spuštění:** otevřít `setup_sheet.html` v prohlížeči a přetáhnout do něj složku `test_data` (ukázková data; stránka zobrazí i upozornění na přesun exportu, viz Tok dat).
+**Spuštění:** otevřít `setup_sheet.html` v prohlížeči a přetáhnout do něj složku `test_data` (ukázková data v uspořádání, v jakém je ukládá VISI).
 
 **Testy:** `npm install` (jednou – zároveň zapne pre-commit hook přes `core.hooksPath=.githooks`), pak `npm test`. Jeden test: `node --test --test-name-pattern="downloaded HTML" test/sheet.test.js`. Testy načtou stránku v jsdom (`test/helpers.js`), zavolají `window.processFiles()` se soubory `{ file, path }` a kontrolují výsledek:
 - `test/sheet.test.js` – funkce: pořadí nástrojů, součty časů, obrázky, diakritika, stažené HTML. Při změně ukázkových dat je nutné upravit očekávané hodnoty.
 - `test/security.test.js` – bezpečnost stránky i staženého listu (viz níže).
 
+**Ukázka výsledku:** `example/generated_setup_sheet.html` je list sestavený z `test_data/` stejně jako tlačítko *Stáhnout HTML* (`test/build_example.js`). Po každé změně `setup_sheet.html` nebo `test_data/` ji znovu sestav příkazem `npm run example` a commitni spolu se změnou – test v `test/sheet.test.js` porovnává soubor bajt po bajtu a bezpečnostní test ho kontroluje jako stažený list. Soubor je v `.gitattributes` jako `-text` (beze změny konců řádků) a `export-ignore`.
+
 `.githooks/pre-commit` spustí `npm test` před každým commitem a při neúspěchu commit zastaví. jsdom nevynucuje CSP (testy ji kontrolují jen staticky) a nezkouší tisk – po větší změně vzhledu ověř list ručně v Chrome.
 
-**Jazyk kódu:** identifikátory (proměnné, funkce, třídy CSS, `id`, klíče dat), komentáře i testy jsou **anglicky**, aby byl kód srozumitelný. **Česky** zůstávají jen texty, které vidí uživatel: popisky a hlášení v UI, nadpisy a popisky v listu, chybové zprávy zobrazené ve stránce, `alt` obrázků. Názvy souborů a složek jsou také **anglicky** (`setup_sheet.html`, `test_data/`, stažený list `<export>_setup_sheet.html`). Beze změny zůstávají jen názvy, které určuje VISI (`VISI_Data_Export.htm`, `Visilogo.png`, `operation_image<N>.png`).
+**Jazyk kódu:** identifikátory (proměnné, funkce, třídy CSS, `id`, klíče dat), komentáře i testy jsou **anglicky**, aby byl kód srozumitelný. **Česky** zůstávají jen texty, které vidí uživatel: popisky a hlášení v UI, nadpisy a popisky v listu, chybové zprávy zobrazené ve stránce, `alt` obrázků. Názvy souborů a složek jsou také **anglicky** (`setup_sheet.html`, `test_data/`, stažený list `<export>_setup_sheet.html`). Šablona reportu je `data_export_report.htm`, logo `logo.png`. Beze změny zůstávají jen názvy, které určuje VISI (`operation_image<N>.png`, proměnné šablony jako `{Visilogo}`).
 
 README je ve dvou jazycích: `README.md` (česky, hlavní) a `README.en.md` (anglicky). Obě verze drž obsahově stejné – změnu v jedné vždy promítni i do druhé. Názvy tlačítek z UI uvádí anglická verze česky s překladem v závorce. **Styl dokumentace:** věcný a technický, bez hovorových obratů, bez tykání a bez propagačních výzev (např. „dejte hvězdičku“). Právní texty formulovat formálně; vyloučení odpovědnosti vždy s výhradou „v rozsahu, v jakém to právní předpisy připouštějí“ (§ 2898 OZ) a s odkazem na licenci MIT (samotné oznámení podle § 2896 OZ odpovědnost nevylučuje).
 
 ## Tok dat
 
-1. **`VISI_Data_Export.htm`** je *šablona* reportu ve VISI. Definuje formát exportu: jeden řádek `PRJ|…` (projekt) a pro každou operaci řádek `OP|…` uvnitř `<operation_loop>`. Pořadí polí v šabloně a indexy v `parseExport()` musí sedět – při změně šablony je nutné upravit i parser (a naopak).
-2. **VISI podle šablony vygeneruje export** `<projekt>.htm` (jméno souboru dává VISI podle projektu) + složku `<projekt>_files/` s `Visilogo.png` a `operation_image<N>.png` (N = pořadové číslo operace v exportu, od 1). **Dohoda: soubor exportu se vždy přesune do složky `<projekt>_files/`**, aby export, logo a obrázky byly pohromadě a do stránky stačilo přetáhnout jednu složku. Ukázková data v `test_data/` jsou záměrně v uspořádání, jak je VISI uloží (`generated.htm` vedle `generated_files/`); `testDataFiles()` v `test/helpers.js` je předává s touto skutečnou cestou, `sampleFiles()` jako by byl export přesunutý do složky. Kód nesmí spoléhat na pevné jméno exportu – export se pozná podle řádků `OP|`. Logo a obrázky hledá `find()` uvnitř `processFiles()` v pořadí: stejná složka jako export → složka `<export>_files/` → jakýkoli soubor stejného jména. Když se použité logo nebo obrázky najdou mimo složku exportu (export leží vedle složky), stránka zobrazí upozornění, ať se export přesune do složky.
+1. **`data_export_report.htm`** je *šablona* reportu ve VISI. Definuje formát exportu: jeden řádek `PRJ|…` (projekt) a pro každou operaci řádek `OP|…` uvnitř `<operation_loop>`. Pořadí polí v šabloně a indexy v `parseExport()` musí sedět – při změně šablony je nutné upravit i parser (a naopak).
+2. **VISI podle šablony vygeneruje export** `<projekt>.htm` (jméno souboru dává VISI podle projektu) + složku `<projekt>_files/` s logem `logo.png` a `operation_image<N>.png` (N = pořadové číslo operace v exportu, od 1). **Rozhodnutí uživatele: export se nikam nepřesouvá** – VISI ho ukládá vedle složky `<projekt>_files/` a aplikace s tímto uspořádáním pracuje přímo, bez upozornění (přesun by byl zbytečná práce navíc). Uživatel přetáhne export spolu se složkou, nebo nadřazenou složku. Export přesunutý do složky funguje také. Ukázková data v `test_data/` jsou v uspořádání, jak je VISI uloží (`generated.htm` vedle `generated_files/`); `testDataFiles()` v `test/helpers.js` je předává s touto skutečnou cestou, `sampleFiles()` jako by byl export přesunutý do složky. Kód nesmí spoléhat na pevné jméno exportu – export se pozná podle řádků `OP|`. Logo a obrázky hledá `find()` uvnitř `processFiles()` v pořadí: složka `<export>_files/` vedle exportu → stejná složka jako export → jakákoli složka `<export>_files/` → jakýkoli soubor stejného jména.
 3. **`setup_sheet.html`** export načte a seřizovací list sestaví. Skript je rozdělen do číslovaných částí (1–8), přehled je v komentáři na začátku `<script>`.
 
 ## Klíčová pravidla v `setup_sheet.html`
@@ -50,11 +52,11 @@ Když bezpečnostní test po změně selže, oprav kód, ne test. Uvolnit pravid
 
 ## Citlivé údaje (povinné u každé změny)
 
-Repozitář je určený ke zveřejnění na GitHubu. Nesmí obsahovat **žádné citlivé informace o firmě ani o lidech**. Platí to pro kód, dokumentaci, šablonu `VISI_Data_Export.htm` i soubory vygenerované z VISI (`test_data/`).
+Repozitář je určený ke zveřejnění na GitHubu. Nesmí obsahovat **žádné citlivé informace o firmě ani o lidech**. Platí to pro kód, dokumentaci, šablonu `data_export_report.htm` i soubory vygenerované z VISI (`test_data/`).
 
 Co se nesmí objevit:
 - **osobní jména** (kromě autora `lifeisavictory`),
-- **názvy firem a jejich loga**: firmy, pro které nebo ve kterých se nástroj používá, zákazníci, dodavatelé, výrobci nástrojů a strojů v názvech nástrojů a loga v obrázcích (i logo výrobce VISI, které VISI exportuje jako `Visilogo.png`),
+- **názvy firem a jejich loga**: firmy, pro které nebo ve kterých se nástroj používá, zákazníci, dodavatelé, výrobci nástrojů a strojů v názvech nástrojů a loga v obrázcích (i logo výrobce VISI, exportované jako `logo.png`),
 - **identifikační a kontaktní údaje**: IČO, DIČ, bankovní účty, telefony, e-maily, adresy,
 - **licenční a sériová čísla**, údaje o licenci nebo dongle VISI,
 - **interní údaje**: cesty na firemní disky a servery, názvy počítačů, skutečné názvy zakázek, čísla dílů a výkresů, skutečné stroje a postprocesory,

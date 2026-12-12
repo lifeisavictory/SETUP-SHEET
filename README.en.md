@@ -44,6 +44,8 @@ The user interface and the generated sheet are in Czech.
 | ⏱️ **Total time** | Total project time according to VISI |
 | 🖼️ **Image appendix** | Operation images in two columns; the appendix always starts on a new page |
 
+Example result built from the test data: [`example/generated_setup_sheet.html`](example/generated_setup_sheet.html). GitHub displays HTML files as source text; to view the sheet, download the file (*Download raw file*) and open it in a browser.
+
 ## ✅ Requirements
 
 </br>
@@ -57,20 +59,20 @@ Files required to run the application:
 
 | File | Purpose |
 |---|---|
-| 📄 `VISI_Data_Export.htm` | Report template for VISI; defines the scope of exported data |
+| 📄 `data_export_report.htm` | Report template for VISI; defines the scope of exported data |
 | 🧾 `setup_sheet.html` | Application that builds the setup sheet from the export |
 
 ## 🚀 Procedure
 
 </br>
 
-> [!IMPORTANT]
-> **The `<project>.htm` file must be stored in the `<project>_files` folder together with the logo and operation images.**
+> [!NOTE]
+> VISI saves the `<project>.htm` export next to the `<project>_files` folder with the logo and operation images. The application works with this layout directly; no files need to be moved.
 >
 > ```text
+> <project>.htm               ← VISI export
 > <project>_files/
-> ├── <project>.htm           ← VISI export
-> ├── Visilogo.png
+> ├── logo.png
 > ├── operation_image1.png
 > ├── operation_image2.png
 > └── …
@@ -78,12 +80,11 @@ Files required to run the application:
 
 | Step | Procedure |
 |:---:|---|
-| 1️⃣ | **Generate a report in VISI** using the `VISI_Data_Export.htm` template. |
-| 2️⃣ | **Move the `<project>.htm` file into the `<project>_files` folder.** VISI saves the export next to that folder; the application requires the structure shown above. |
-| 3️⃣ | **Open `setup_sheet.html`** in the browser. |
-| 4️⃣ | **Drag the `<project>_files` folder into the application window**, or select it with the *Vybrat složku…* (Select folder…) button. If the browser does not allow dropping a folder, the application displays a message; in that case use the button or drag all files from the folder (Ctrl+A). |
-| 5️⃣ | **Check the status messages** above the preview: the number of tools, operations and images found, and warnings about missing files or an export stored outside the images folder. |
-| 6️⃣ | Use **Tisk / uložit jako PDF** (Print / save as PDF) to print, or **Stáhnout HTML** (Download HTML) to save. The downloaded file `<project>_setup_sheet.html` contains the images embedded as text and can be archived or distributed without further files. |
+| 1️⃣ | **Generate a report in VISI** using the `data_export_report.htm` template. |
+| 2️⃣ | **Open `setup_sheet.html`** in the browser. |
+| 3️⃣ | **Select the `<project>.htm` file and the `<project>_files` folder and drag them into the application window together.** The parent folder containing both can be dragged instead, or selected with the *Vybrat složku…* (Select folder…) button. If the browser does not allow dropping a folder, the application displays a message; in that case use the button. |
+| 4️⃣ | **Check the status messages** above the preview: the number of tools, operations and images found, and warnings about missing files. |
+| 5️⃣ | Use **Tisk / uložit jako PDF** (Print / save as PDF) to print, or **Stáhnout HTML** (Download HTML) to save. The downloaded file `<project>_setup_sheet.html` contains the images embedded as text and can be archived or distributed without further files. |
 
 Supported export encodings: windows-1250 (VISI default on Czech Windows) and UTF-8. The encoding is detected automatically.
 
@@ -140,21 +141,26 @@ The application has no dependencies and requires no build step. Node.js is requi
 ```sh
 npm install     # installs jsdom for the tests and enables the pre-commit hook
 npm test        # runs the functional and security tests
+npm run example # rebuilds the example result example/generated_setup_sheet.html
 ```
 
 | Path | Content |
 |---|---|
 | 🧾 `setup_sheet.html` | The complete application (HTML, CSS, JavaScript) |
-| 📄 `VISI_Data_Export.htm` | Report template for VISI |
+| 📄 `data_export_report.htm` | Report template for VISI |
 | 📁 `test_data/` | Test data: sample export `generated.htm` and the `generated_files/` folder with logo and images, in the layout VISI writes them |
-| 🧪 `test/sheet.test.js` | Functional tests (tools, times, images, drag & drop, downloaded sheet) |
+| 🧾 `example/generated_setup_sheet.html` | Example result: setup sheet built from the test data |
+| 🧪 `test/sheet.test.js` | Functional tests (tools, times, images, drag & drop, downloaded sheet, example result up to date) |
+| ⚙️ `test/build_example.js` | Builds the example result (`npm run example`) |
 | 🔒 `test/security.test.js` | Security tests |
 | 🪝 `.githooks/pre-commit` | Runs the tests before every commit; stops the commit on failure |
 | 🤖 `CLAUDE.md` | Instructions for the Claude Code AI assistant |
 
-A change of the field order in the `VISI_Data_Export.htm` template requires a corresponding change of the `parseExport()` function in `setup_sheet.html`.
+A change of the field order in the `data_export_report.htm` template requires a corresponding change of the `parseExport()` function in `setup_sheet.html`.
 
-The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application, without tests and sample data (configured in `.gitattributes`).
+The example result must be rebuilt with `npm run example` after every change of `setup_sheet.html` or of the test data; otherwise the test in `test/sheet.test.js` fails and the pre-commit hook stops the commit.
+
+The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application, without tests, sample data and the example result (configured in `.gitattributes`).
 
 Source code, comments and tests are in English; the user interface and the setup sheet are in Czech.
 

@@ -1,13 +1,16 @@
 # files for and from VISI: keep them byte for byte (windows-1250, line endings unchanged)
 *.htm -text
 .githooks/* text eol=lf
+# the example result is compared byte for byte with a freshly built one (test/sheet.test.js)
+example/* -text
 
 # ===== what is left out of the download ZIP (GitHub "Download ZIP" / git archive) =====
-# Users get only setup_sheet.html, the VISI_Data_Export.htm template, the READMEs and LICENSE.
+# Users get only setup_sheet.html, the data_export_report.htm template, the READMEs and LICENSE.
 # Tests, sample data and development tooling stay in the repository.
 test/                      export-ignore
 .githooks/                 export-ignore
 test_data/                 export-ignore
+example/                   export-ignore
 package.json               export-ignore
 package-lock.json          export-ignore
 CLAUDE.md                  export-ignore

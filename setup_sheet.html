@@ -11,11 +11,11 @@
 <meta charset="utf-8">
 <!--
   SETUP SHEET FROM A VISI EXPORT
-  Workflow: VISI uses the VISI_Data_Export.htm template to generate an export <project>.htm next to
-            a <project>_files folder with the logo and operation images. The user moves <project>.htm
-            INTO the <project>_files folder, so everything is in one place; this page then builds
-            the setup sheet from that folder, entirely in the browser.
-  Input:    the <project>_files folder containing <project>.htm, the logo and the operation images
+  Workflow: VISI uses the data_export_report.htm template to generate an export <project>.htm next to
+            a <project>_files folder with the logo and operation images. The user drops both as they
+            are (nothing has to be moved); this page then builds the setup sheet entirely in the browser.
+  Input:    <project>.htm together with the <project>_files folder (or the folder containing both);
+            an export moved into <project>_files works as well
   Output:   sheet preview on the page, print/PDF, or download as a standalone HTML file
 
   The Content-Security-Policy below forbids any network communication. Only the script and styles
@@ -42,6 +42,7 @@
   .dropzone     { border: 2px dashed #7FB3F5; background: rgba(255, 255, 255, .08);
                   padding: 16px 20px; border-radius: 10px; transition: background .15s; }
   .dropzone p   { margin: 6px 0; }
+  .dropzone .hint { margin-top: 14px; }   /* instructions set apart from the main sentence above */
   .dropzone code { background: rgba(255, 255, 255, .18); color: #fff; padding: 1px 6px; border-radius: 4px; }
   /* highlights the drop zone while a file is dragged over the page (class "dragging" is set in part 8) */
   body.dragging .dropzone { background: rgba(127, 179, 245, .28); border-color: #fff; }
@@ -154,14 +155,18 @@
   <h1>Seřizovací list z exportu VISI</h1>
   <p class="subtitle">Nástroj pro sestavení listu – tato část se netiskne ani neukládá.</p>
   <div class="dropzone">
-    <p><b>Přetáhněte sem složku <code>…_files</code></b> z VISI, ve které je export (soubor .htm)
-       spolu s logem a obrázky operací. Jde přetáhnout i jen samotné soubory.</p>
+    <p><b>Přetáhněte sem export <code>report_name.htm</code> VISI reportu uskutečněný přes <code>data_export_report.htm</code>
+       spolu se složkou <code>report_name_files</code>,
+       ve které jsou logo a obrázky operací.</b></p>
+    <p class="hint">Nic není potřeba přesouvat.<br>
+       Obojí označte a přetáhněte najednou.<br>
+       Případně přetáhněte složku, ve které obojí leží.</p>
     <p>
       <!-- hidden file inputs; opened by clicking the button (label) -->
       <label class="button">Vybrat soubory…<input type="file" id="pickFiles" multiple hidden></label>
       <label class="button">Vybrat složku…<input type="file" id="pickFolder" webkitdirectory hidden></label>
     </p>
-    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Stránka má síť zakázanou, nic se nikam neodesílá.</p>
+    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
   </div>
   <div class="status" id="status" hidden></div>
   <div class="actions" id="actions" hidden>
@@ -272,7 +277,7 @@ async function readDroppedFolder({ folder, handle }, result) {
   } catch (error) {
     result.length = start;
     throw new Error(`Složku „${folder.name}“ prohlížeč nedovolil přečíst přetažením (${error && error.name ? error.name : error}). ` +
-                    'Použijte tlačítko „Vybrat složku…“, nebo ve složce označte všechny soubory (Ctrl+A) a přetáhněte je.');
+                    'Použijte tlačítko „Vybrat složku…“ a vyberte složku, ve které leží export i složka report_name_files.');
   }
 }
 
@@ -521,7 +526,7 @@ async function processFiles(files) {
   showStatus([['info', 'Zpracovávám…']]);
   try {
     if (files.length === 0) throw new Error('Nebyl předán žádný soubor.');
-    if (files.length > MAX_FILES) throw new Error(`Předáno příliš mnoho souborů (více než ${MAX_FILES}). Přetáhněte jen složku …_files, ve které je export.`);
+    if (files.length > MAX_FILES) throw new Error(`Předáno příliš mnoho souborů (více než ${MAX_FILES}). Přetáhněte jen export a jeho složku report_name_files.`);
 
     // index of files by name (case-insensitive, like on Windows)
     const byName = new Map();
@@ -541,7 +546,7 @@ async function processFiles(files) {
       const { text, encoding } = decodeText(await f.file.arrayBuffer());
       if (/^[ \t]*OP\|/im.test(text)) exports.push({ ...f, text, encoding });
     }
-    if (exports.length === 0) throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony VISI_Data_Export.htm?');
+    if (exports.length === 0) throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony data_export_report.htm?');
 
     const messages = [];
     const exp = exports[0];               // with several exports, the first is used and the rest are reported
@@ -550,24 +555,25 @@ async function processFiles(files) {
     const data = parseExport(exp.text);
     if (data.tools.size === 0) throw new Error('V souboru nejsou žádné platné řádky OP|... (alespoň 17 polí).');
 
-    // file lookup by name; preference: the export's own folder
-    // (the export belongs in the <project>_files folder with the images), then <export>_files, then any
+    // file lookup by name; preference: the <export>_files folder next to the export (as VISI writes it),
+    // then the export's own folder (export moved into the folder, or files picked individually),
+    // then any <export>_files folder, then any file of that name
     const baseName = exp.file.name.replace(/\.[^.]*$/, '');   // export file name without extension
     const folderOf = p => p.toLowerCase().replace(/[^/]*$/, '');   // "a/b/x.png" → "a/b/"
     const exportFolder = folderOf(exp.path);
     const imagesFolder = (baseName + '_files/').toLowerCase();
     const find = name => {
       const candidates = byName.get(name.toLowerCase()) || [];
-      return candidates.find(c => folderOf(c.path) === exportFolder)
-          || candidates.find(c => c.path.toLowerCase().includes(imagesFolder))
+      return candidates.find(c => folderOf(c.path) === exportFolder + imagesFolder)
+          || candidates.find(c => folderOf(c.path) === exportFolder)
+          || candidates.find(c => ('/' + folderOf(c.path)).endsWith('/' + imagesFolder))
           || candidates[0] || null;
     };
 
-    // logo: file name from the path VISI stored in PRJ; if missing, Visilogo.png is used
+    // logo: file name from the path VISI stored in PRJ; if missing, logo.png is used
     const logoName = String(data.prj[9] || '').split(/[\\/]/).pop().trim();
-    const logoFile = (logoName && find(logoName)) || find('Visilogo.png');
+    const logoFile = (logoName && find(logoName)) || find('logo.png');
     const logoUrl = logoFile ? await pngDataUrl(logoFile.file) : '';
-    const used = logoUrl ? [logoFile] : [];   // logo and images actually used – to check where they live
 
     // operation images operation_image<operation number>.png; the appendix is created only if at least one was provided
     let images = null, found = 0;
@@ -577,7 +583,7 @@ async function processFiles(files) {
       for (const ops of data.tools.values()) for (const o of ops) {
         const f = find(`operation_image${o.no}.png`);
         const url = f ? await pngDataUrl(f.file) : '';
-        if (url) { images.set(o.no, url); found++; used.push(f); }
+        if (url) { images.set(o.no, url); found++; }
       }
     }
 
@@ -589,15 +595,9 @@ async function processFiles(files) {
 
     // summary: what was loaded and what is missing
     messages.unshift(['info', `Export: ${exp.path} (kódování ${exp.encoding}) – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
-    messages.push(logoUrl ? ['info', `Logo: ${logoFile.path}`] : ['warning', 'Logo nenalezeno (přetáhněte celou složku …_files, ve které je export).']);
+    messages.push(logoUrl ? ['info', `Logo: ${logoFile.path}`] : ['warning', 'Logo nenalezeno (přetáhněte spolu s exportem i složku report_name_files).']);
     if (!hasImages) messages.push(['warning', 'Obrázky operací nebyly předány, příloha s obrázky se nevytvoří.']);
     else messages.push([found === data.operationCount ? 'info' : 'warning', `Obrázky operací: nalezeno ${found} z ${data.operationCount}.`]);
-    // the export belongs INSIDE the folder with the images; if the logo or images were found elsewhere, say so
-    const outside = used.filter(u => folderOf(u.path) !== exportFolder);
-    if (outside.length > 0) {
-      messages.push(['warning', `Export neleží ve složce s obrázky. Přesuňte soubor „${exp.file.name}“ do složky ` +
-                                `„${outside[0].path.replace(/\/[^/]*$/, '')}“, aby byl export, logo a obrázky pohromadě.`]);
-    }
     showStatus(messages);
     document.getElementById('actions').hidden = false;
   } catch (e) {

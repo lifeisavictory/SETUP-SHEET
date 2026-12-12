@@ -42,7 +42,7 @@ function openPage() {
 const samplePaths = () => [SAMPLE_EXPORT, ...fs.readdirSync(SAMPLE_DIR).map(name => path.join(SAMPLE_DIR, name))];
 
 // Sample files in the shape processFiles() expects: { file, path }, all in one folder –
-// as if the export had been moved into the folder with the images (the recommended workflow).
+// as if the export had been moved into the folder with the images (also supported, not required).
 // prefix = the path the files "live" under (as if a folder was dropped); '' = picked individually.
 function sampleFiles(w, prefix, filter = () => true) {
   return samplePaths().map(p => path.basename(p)).filter(filter).map(name => ({

@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.js",
+    "example": "node test/build_example.js",
     "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {

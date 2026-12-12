@@ -42,6 +42,8 @@ Aplikace je tvořena jedním souborem HTML a běží výhradně v prohlížeči.
 | ⏱️ **Celkový čas** | Celkový čas projektu podle VISI |
 | 🖼️ **Příloha s obrázky** | Obrázky operací ve dvou sloupcích; příloha začíná vždy na nové stránce |
 
+Ukázka výsledku sestavená z testovacích dat: [`example/generated_setup_sheet.html`](example/generated_setup_sheet.html). GitHub zobrazuje soubor HTML jako zdrojový text; pro zobrazení listu je nutné soubor stáhnout (*Download raw file*) a otevřít v prohlížeči.
+
 ## ✅ Požadavky
 
 </br>
@@ -55,20 +57,20 @@ Soubory potřebné ke spuštění:
 
 | Soubor | Účel |
 |---|---|
-| 📄 `VISI_Data_Export.htm` | Šablona reportu pro VISI; určuje rozsah exportovaných dat |
+| 📄 `data_export_report.htm` | Šablona reportu pro VISI; určuje rozsah exportovaných dat |
 | 🧾 `setup_sheet.html` | Aplikace pro sestavení seřizovacího listu z exportu |
 
 ## 🚀 Postup
 
 </br>
 
-> [!IMPORTANT]
-> **Soubor `<projekt>.htm` musí být uložen ve složce `<projekt>_files` společně s logem a obrázky operací.**
+> [!NOTE]
+> VISI ukládá export `<projekt>.htm` vedle složky `<projekt>_files` s logem a obrázky operací. Aplikace s tímto uspořádáním pracuje přímo, soubory není nutné přesouvat.
 >
 > ```text
+> <projekt>.htm               ← export z VISI
 > <projekt>_files/
-> ├── <projekt>.htm           ← export z VISI
-> ├── Visilogo.png
+> ├── logo.png
 > ├── operation_image1.png
 > ├── operation_image2.png
 > └── …
@@ -76,12 +78,11 @@ Soubory potřebné ke spuštění:
 
 | Krok | Postup |
 |:---:|---|
-| 1️⃣ | **Ve VISI vygenerujte report** podle šablony `VISI_Data_Export.htm`. |
-| 2️⃣ | **Přesuňte soubor `<projekt>.htm` do složky `<projekt>_files`.** VISI ukládá export vedle této složky; aplikace vyžaduje uspořádání podle struktury výše. |
-| 3️⃣ | **Otevřete soubor `setup_sheet.html`** v prohlížeči. |
-| 4️⃣ | **Přetáhněte složku `<projekt>_files` do okna aplikace**, případně ji vyberte tlačítkem *Vybrat složku…*. Pokud prohlížeč přetažení složky nepovolí, aplikace zobrazí hlášení; v takovém případě použijte tlačítko nebo přetáhněte všechny soubory ze složky (Ctrl+A). |
-| 5️⃣ | **Zkontrolujte stavová hlášení** nad náhledem: počet nalezených nástrojů, operací a obrázků a upozornění na chybějící soubory nebo na export uložený mimo složku s obrázky. |
-| 6️⃣ | Pro tisk použijte tlačítko **Tisk / uložit jako PDF**, pro uložení tlačítko **Stáhnout HTML**. Stažený soubor `<projekt>_setup_sheet.html` obsahuje obrázky v textové podobě a lze jej archivovat nebo předat bez dalších souborů. |
+| 1️⃣ | **Ve VISI vygenerujte report** podle šablony `data_export_report.htm`. |
+| 2️⃣ | **Otevřete soubor `setup_sheet.html`** v prohlížeči. |
+| 3️⃣ | **Označte soubor `<projekt>.htm` a složku `<projekt>_files` a přetáhněte je najednou do okna aplikace.** Lze přetáhnout i nadřazenou složku, ve které obojí leží, nebo ji vybrat tlačítkem *Vybrat složku…*. Pokud prohlížeč přetažení složky nepovolí, aplikace zobrazí hlášení; v takovém případě použijte tlačítko. |
+| 4️⃣ | **Zkontrolujte stavová hlášení** nad náhledem: počet nalezených nástrojů, operací a obrázků a upozornění na chybějící soubory. |
+| 5️⃣ | Pro tisk použijte tlačítko **Tisk / uložit jako PDF**, pro uložení tlačítko **Stáhnout HTML**. Stažený soubor `<projekt>_setup_sheet.html` obsahuje obrázky v textové podobě a lze jej archivovat nebo předat bez dalších souborů. |
 
 Podporované kódování exportu: windows-1250 (výchozí kódování VISI v české verzi Windows) a UTF-8. Kódování se rozpozná automaticky.
 
@@ -138,21 +139,26 @@ Aplikace nemá žádné závislosti a nevyžaduje sestavení. Node.js je potřeb
 ```sh
 npm install     # instalace jsdom pro testy a aktivace pre-commit hooku
 npm test        # spuštění funkčních a bezpečnostních testů
+npm run example # nové sestavení ukázky výsledku example/generated_setup_sheet.html
 ```
 
 | Cesta | Obsah |
 |---|---|
 | 🧾 `setup_sheet.html` | Celá aplikace (HTML, CSS, JavaScript) |
-| 📄 `VISI_Data_Export.htm` | Šablona reportu pro VISI |
+| 📄 `data_export_report.htm` | Šablona reportu pro VISI |
 | 📁 `test_data/` | Testovací data: ukázkový export `generated.htm` a složka `generated_files/` s logem a obrázky, v uspořádání, v jakém je ukládá VISI |
-| 🧪 `test/sheet.test.js` | Funkční testy (nástroje, časy, obrázky, přetažení souborů, stažený list) |
+| 🧾 `example/generated_setup_sheet.html` | Ukázka výsledku: seřizovací list sestavený z testovacích dat |
+| 🧪 `test/sheet.test.js` | Funkční testy (nástroje, časy, obrázky, přetažení souborů, stažený list, aktuálnost ukázky výsledku) |
+| ⚙️ `test/build_example.js` | Sestavení ukázky výsledku (`npm run example`) |
 | 🔒 `test/security.test.js` | Bezpečnostní testy |
 | 🪝 `.githooks/pre-commit` | Spouští testy před každým commitem; při chybě commit zastaví |
 | 🤖 `CLAUDE.md` | Pokyny pro AI asistenta Claude Code |
 
-Změna pořadí polí v šabloně `VISI_Data_Export.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`.
+Změna pořadí polí v šabloně `data_export_report.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`.
 
-Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění, bez testů a ukázkových dat (nastavení v `.gitattributes`).
+Ukázku výsledku je po každé změně `setup_sheet.html` nebo testovacích dat nutné znovu sestavit příkazem `npm run example`; test v `test/sheet.test.js` jinak selže a pre-commit hook commit zastaví.
+
+Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění, bez testů, ukázkových dat a ukázky výsledku (nastavení v `.gitattributes`).
 
 Zdrojový kód, komentáře a testy jsou v angličtině; uživatelské rozhraní a seřizovací list jsou v češtině.
 
