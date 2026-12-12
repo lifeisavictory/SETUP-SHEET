@@ -25,6 +25,8 @@ npm-debug.log*
 *.iml
 # local Claude Code data (settings, permissions); CLAUDE.md stays in the repo
 .claude/
+# local session log (docs/session-log.md), kept only on this computer
+/docs/
 
 # ===== system files =====
 Thumbs.db
