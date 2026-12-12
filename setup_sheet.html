@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<!--
+  ⚠ NOTICE – CODE CREATED WITH AI (Claude Code, Anthropic), REVIEWED BY THE AUTHOR
+  Keep in mind:
+   - AI-generated code may contain errors, just like code written by a human. Always compare the
+     finished setup sheet with the project in VISI, especially tool numbers, dimensions and times.
+   - The tool itself does not use AI. No data is sent anywhere while using it, including to AI services.
+-->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<!--
+  SETUP SHEET FROM A VISI EXPORT
+  Workflow: VISI uses the VISI_Data_Export.htm template to generate an export <project>.htm next to
+            a <project>_files folder with the logo and operation images. The user moves <project>.htm
+            INTO the <project>_files folder, so everything is in one place; this page then builds
+            the setup sheet from that folder, entirely in the browser.
+  Input:    the <project>_files folder containing <project>.htm, the logo and the operation images
+  Output:   sheet preview on the page, print/PDF, or download as a standalone HTML file
+
+  The Content-Security-Policy below forbids any network communication. Only the script and styles
+  written in this file and images embedded as text (data:) are allowed.
+  The security rules of this page and of the downloaded sheet are enforced by test/security.test.js (npm test).
+
+  Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
+-->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Seřizovací list z exportu VISI</title>
+
+<!-- ===== control panel styles (hidden when printing) ===== -->
+<style>
+  /* grey page background, control panel on top, white "paper" with the sheet below */
+  body          { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; }
+
+  /* control panel: dark blue full-width bar; min-width + padding keep an 8 px gap from the window edge */
+  .ui           { background: linear-gradient(135deg, #1E3A5F, #2B5288); color: #fff;
+                  padding: 22px 8px 24px; min-width: 948px; box-shadow: 0 3px 10px rgba(0, 0, 0, .3); }
+  .ui-content   { width: 948px; margin: 0 auto; }
+  .ui h1        { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: .3px; }
+  .subtitle     { margin: 0 0 16px; font-size: 13px; color: #BFD3EE; }
+  .dropzone     { border: 2px dashed #7FB3F5; background: rgba(255, 255, 255, .08);
+                  padding: 16px 20px; border-radius: 10px; transition: background .15s; }
+  .dropzone p   { margin: 6px 0; }
+  .dropzone code { background: rgba(255, 255, 255, .18); color: #fff; padding: 1px 6px; border-radius: 4px; }
+  /* highlights the drop zone while a file is dragged over the page (class "dragging" is set in part 8) */
+  body.dragging .dropzone { background: rgba(127, 179, 245, .28); border-color: #fff; }
+  .button, .actions button {
+    display: inline-block; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
+    background: #3B82F6; color: #fff; border: none; border-radius: 6px; padding: 8px 18px; margin: 6px 8px 0 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+  }
+  .button:hover, .actions button:hover { background: #2563EB; }
+  .actions button.secondary       { background: #fff; color: #1E3A5F; }
+  .actions button.secondary:hover { background: #DCE8F8; }
+  .small        { font-size: 12px; color: #BFD3EE; }
+
+  /* status messages: blue = ok, orange = warning, red = error; the ✔ ⚠ ✖ mark is added via ::before */
+  .status         { margin: 24px 0; font-size: 13px; }
+  .status div     { padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; border-left: 6px solid; }
+  .status div:last-child { margin-bottom: 0; }
+  .status .info    { background: #E8F1FD; color: #12345A; border-color: #3B82F6; }
+  .status .warning { background: #FFF3D1; color: #6B4200; border-color: #F59E0B; }
+  .status .error   { background: #FDE2E2; color: #8B0000; border-color: #DC2626; font-weight: bold; }
+  .status .info::before    { content: "\2714\00A0\00A0"; color: #2563EB; font-weight: bold; }
+  .status .warning::before { content: "\26A0\00A0\00A0"; color: #D97706; font-weight: bold; }
+  .status .error::before   { content: "\2716\00A0\00A0"; color: #DC2626; }
+  .actions        { margin-top: 24px; }
+  .actions button { margin-top: 0; }
+
+  /* sheet preview: white paper with a shadow; hidden while #output is empty */
+  .desk          { padding: 0 8px; min-width: 948px; }
+  .preview-title { width: 948px; margin: 28px auto 8px; font-size: 12px; font-weight: 600;
+                   letter-spacing: 2px; text-transform: uppercase; color: #4B5563; }
+  #output        { width: 900px; margin: 0 auto 40px; padding: 24px; background: #fff;
+                   box-shadow: 0 4px 18px rgba(0, 0, 0, .18); }
+  #output:empty  { display: none; }
+
+  /* when printing, the controls disappear and only the sheet remains */
+  @media print  {
+    .ui, .preview-title { display: none; }
+    body    { background: #fff; }
+    .desk   { padding: 0; min-width: 0; }
+    #output { width: auto; margin: 0; padding: 0; box-shadow: none; }
+  }
+</style>
+
+<!-- ===== setup sheet styles =====
+     downloadSheet() (part 7) copies this block into the downloaded HTML, so it looks the same as the preview.
+     All selectors start with ".sheet", so they apply only inside the sheet. -->
+<style id="sheet-css">
+  /* the whole sheet */
+  .sheet       { width: 900px; margin: 0 auto; font-family: "Open Sans", Arial, sans-serif; font-size: 12px; color: #000; background: #fff; }
+
+  /* all tables: shared single borders between cells, thicker outer border */
+  .sheet table { border-collapse: collapse; width: 100%; border: 2px solid #000; }
+  .sheet th, .sheet td { border: 1px solid #000; padding: 3px 6px; vertical-align: middle; }
+  .sheet th    { text-transform: uppercase; }
+
+  /* project header with logo */
+  .sheet .hdr .title { background: #CBD5C5; text-align: center; font-size: 15px; padding: 6px; }
+  .sheet .hdr th     { background: #EEF2EC; text-align: left; width: 200px; }
+  .sheet .hdr .logo  { text-align: center; width: 310px; }
+
+  /* program numbers, note and TK/TC/TP (empty fields to fill in by hand) */
+  .sheet .notes      { margin-top: 8px; }
+  .sheet .notes th   { background: #EEF2EC; text-align: center; width: 200px; vertical-align: middle; }
+  .sheet .notes .programs { height: 40px; }
+  .sheet .notes .note     { height: 70px; }
+  /* -2px glues the TK/TC/TP table to the table above; fixed = three equally wide fields */
+  .sheet .times      { margin-top: -2px; margin-bottom: 32px; table-layout: fixed; }
+  .sheet .times th   { width: 60px; text-align: center; }
+  .sheet .times td   { height: 40px; }
+
+  /* tool block = parameters + operations; never split across two printed pages */
+  .sheet .tool               { margin-bottom: 32px; page-break-inside: avoid; }
+  .sheet .tool-info .head th { background: #fff; text-align: left; font-size: 17px; padding: 8px 8px; text-transform: none; }
+  .sheet .tool-info th       { background: #E1ECDB; text-align: left; width: 25%; }
+  .sheet .tool-info td       { text-align: center; width: 25%; }
+  .sheet .tool-info .sum     { font-weight: bold; }
+  .sheet .tool-info .memo th { vertical-align: middle; text-align: center; }
+  .sheet .tool-info .memo td { height: 70px; }
+
+  /* operations table; -2px glues it to the parameters table so they look like one */
+  .sheet .ops th     { background: #A9C49C; }
+  .sheet .ops td     { text-align: center; }
+  .sheet .ops .no    { font-weight: bold; }
+  .sheet .ops .description { text-align: left; font-weight: bold; background: #F3F7F1; }
+  .sheet .tool .ops  { margin-top: -2px; }
+
+  /* total project time */
+  .sheet .total th   { background: #EEF2EC; text-align: left; }
+  .sheet .total      { margin-top: 16px; }
+
+  /* image appendix: always on a new printed page, two images per row */
+  .sheet .images      { page-break-before: always; margin-top: 48px; }
+  .sheet .img-tool    { margin-top: 24px; page-break-inside: avoid; }
+  .sheet .img-head th { background: #A9C49C; text-align: left; font-size: 17px; padding: 8px; text-transform: none; }
+  /* font-size: 0 removes the gap between the two images in a row */
+  .sheet .img-grid    { border: 2px solid #000; border-top: none; padding: 6px; font-size: 0; }
+  .sheet .img-op      { display: inline-block; vertical-align: top; width: 50%; box-sizing: border-box; padding: 6px; font-size: 12px; page-break-inside: avoid; }
+  .sheet .img-title   { font-weight: bold; background: #F3F7F1; border: 1px solid #000; padding: 3px 6px; }
+  .sheet .img-spec    { border: 1px solid #000; border-top: none; padding: 3px 6px; }
+  .sheet .img-op img  { display: block; width: 100%; border: 1px solid #000; border-top: none; }
+  .sheet .img-missing { border: 1px solid #000; border-top: none; padding: 20px; text-align: center; color: #C00000; }
+  @media print { .sheet { width: auto; } }
+</style>
+</head>
+<body>
+
+<!-- control panel; elements marked "hidden" are shown by JavaScript once there is something to show -->
+<div class="ui" id="ui">
+ <div class="ui-content">
+  <h1>Seřizovací list z exportu VISI</h1>
+  <p class="subtitle">Nástroj pro sestavení listu – tato část se netiskne ani neukládá.</p>
+  <div class="dropzone">
+    <p><b>Přetáhněte sem složku <code>…_files</code></b> z VISI, ve které je export (soubor .htm)
+       spolu s logem a obrázky operací. Jde přetáhnout i jen samotné soubory.</p>
+    <p>
+      <!-- hidden file inputs; opened by clicking the button (label) -->
+      <label class="button">Vybrat soubory…<input type="file" id="pickFiles" multiple hidden></label>
+      <label class="button">Vybrat složku…<input type="file" id="pickFolder" webkitdirectory hidden></label>
+    </p>
+    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Stránka má síť zakázanou, nic se nikam neodesílá.</p>
+  </div>
+  <div class="status" id="status" hidden></div>
+  <div class="actions" id="actions" hidden>
+    <button type="button" id="print">Tisk / uložit jako PDF</button>
+    <button type="button" id="download" class="secondary">Stáhnout HTML</button>
+  </div>
+ </div>
+</div>
+
+<!-- the finished sheet is inserted here (part 6) -->
+<div class="desk">
+  <div class="preview-title" id="previewTitle" hidden>Náhled seřizovacího listu</div>
+  <div id="output"></div>
+</div>
+
+<script>
+/*
+  PROCESSING FLOW
+   files (drop / picker)   → part 2  read files and decode text
+   export text             → part 3  parse PRJ|… and OP|… lines, group operations by tool
+                             part 4  sum the times of each tool
+   data                    → part 5  build the sheet (tables)
+   finished sheet          → part 6  insert into the page and report status
+                             part 7  download as an HTML file
+   processFiles() in part 6 drives the whole process; the event handlers in part 8 call it.
+*/
+'use strict';
+
+const NBSP = ' ';                    // non-breaking space – keeps the height of an empty cell
+const MAX_FILES = 100;                    // safety limit in case someone drops e.g. a whole drive
+const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export
+const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];   // first 8 bytes of every PNG
+
+let current = null;                       // last built sheet { sheet, fileName } – for download
+
+
+// ===== 1) HELPERS =====
+
+// Creates a page element with attributes and children. Text is always inserted as text, never as HTML,
+// so text from the export (e.g. "<img onerror=…>") is only displayed and never executed.
+function el(tag, attributes, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes || {})) e.setAttribute(k, v);
+  for (const c of children) if (c !== null && c !== undefined) e.append(c);
+  return e;
+}
+const clean = s => String(s ?? '').trim();                             // trims whitespace
+const cell  = s => { const t = clean(s); return t === '' ? NBSP : t; }; // empty value → non-breaking space
+
+// Strictly converts text to a number: decimal point only, otherwise NaN.
+function parseNumber(s) {
+  s = String(s ?? '').trim();
+  return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+}
+
+// Rounds to an integer, exact halves to the even number (2.5 → 2, 3.5 → 4).
+function roundHalfEven(x) {
+  const f = Math.floor(x), r = x - f;
+  if (r > 0.5) return f + 1;
+  if (r < 0.5) return f;
+  return f % 2 === 0 ? f : f + 1;
+}
+
+
+// ===== 2) READING FILES =====
+
+// Turns dropped items (files and whole folders) into a list of { file, path },
+// e.g. { file: …, path: "export_files/operation_image4.png" }.
+//
+// Beware of pages opened directly from disk (file://): Chrome and Edge do not allow reading files
+// through the legacy webkitGetAsEntry → entry.file() API there (it fails). Therefore:
+//   - a dropped FILE is taken straight from getAsFile(), which always works,
+//   - a dropped FOLDER is read with the newer getAsFileSystemHandle() (read-only) first, the legacy API second.
+async function filesFromDrop(dataTransfer) {
+  const items = [];
+  // everything must be taken synchronously – after the first await, dataTransfer.items is no longer valid
+  for (const item of dataTransfer.items || []) {
+    if (item.kind !== 'file') continue;
+    const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+    const file = item.getAsFile();
+    if (entry && entry.isDirectory) {
+      let handle = null;
+      try { handle = item.getAsFileSystemHandle ? item.getAsFileSystemHandle() : null; } catch { handle = null; }
+      items.push({ folder: entry, handle });
+    } else if (file) {
+      items.push({ file });
+    }
+  }
+  if (items.length === 0) return [...(dataTransfer.files || [])].map(f => ({ file: f, path: f.name }));   // older browsers: files only
+  const result = [];
+  for (const item of items) {
+    if (item.file) { result.push({ file: item.file, path: item.file.name }); continue; }
+    await readDroppedFolder(item, result);
+  }
+  return result;
+}
+
+// Reads a dropped folder: with the newer API first, the legacy one if that fails.
+// If both fail, throws an error that tells the user how to provide the folder instead.
+async function readDroppedFolder({ folder, handle }, result) {
+  const start = result.length;
+  try {
+    const h = handle ? await handle : null;
+    if (h && h.kind === 'directory') { await walkDirectoryHandle(h, h.name + '/', result); return; }
+  } catch { result.length = start; }        // newer API failed → try the legacy one
+  try {
+    await walkEntry(folder, result);
+  } catch (error) {
+    result.length = start;
+    throw new Error(`Složku „${folder.name}“ prohlížeč nedovolil přečíst přetažením (${error && error.name ? error.name : error}). ` +
+                    'Použijte tlačítko „Vybrat složku…“, nebo ve složce označte všechny soubory (Ctrl+A) a přetáhněte je.');
+  }
+}
+
+// Walks a folder via FileSystemDirectoryHandle (newer API, read-only), including subfolders.
+async function walkDirectoryHandle(directory, path, result) {
+  for await (const h of directory.values()) {
+    if (result.length > MAX_FILES) return;
+    if (h.kind === 'file') result.push({ file: await h.getFile(), path: path + h.name });
+    else if (h.kind === 'directory') await walkDirectoryHandle(h, path + h.name + '/', result);
+  }
+}
+
+// Walks a folder via the legacy API (FileSystemEntry), including subfolders, and adds all files to the list.
+async function walkEntry(entry, result) {
+  if (result.length > MAX_FILES) return;
+  if (entry.isFile) {
+    const f = await new Promise((resolve, reject) => entry.file(resolve, reject));
+    result.push({ file: f, path: entry.fullPath.replace(/^\//, '') });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    for (;;) {                                           // folder contents arrive in batches; an empty batch = end
+      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+      if (batch.length === 0) break;
+      for (const e of batch) await walkEntry(e, result);
+    }
+  }
+}
+
+// Converts file bytes to text. Uses UTF-8 if the file is valid UTF-8,
+// otherwise windows-1250 (the Czech Windows encoding VISI saves in).
+function decodeText(buffer) {
+  const b = new Uint8Array(buffer);
+  if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) return { text: new TextDecoder('utf-8').decode(b), encoding: 'UTF-8' };
+  if (b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(b), encoding: 'UTF-16' };
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(b), encoding: 'UTF-8' }; }
+  catch { return { text: new TextDecoder('windows-1250').decode(b), encoding: 'windows-1250' }; }
+}
+
+// Converts a PNG into a "data:image/png;base64,…" string that goes straight into <img src>,
+// so the image is embedded in the HTML. A file that does not start with the PNG signature is rejected.
+async function pngDataUrl(file) {
+  if (!file || file.size > MAX_SIZE) return '';
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  if (!PNG_SIGNATURE.every((byte, i) => head[i] === byte)) return '';
+  const url = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+  return url.replace(/^data:[^;,]*/, 'data:image/png');
+}
+
+
+// ===== 3) PARSING THE EXPORT =====
+/*
+  The PRJ line = project data, OP lines = operations. Fields are separated by "|":
+    OP|T|Type|Code|Diameter|R|Length|Overhang|UsableLength|Operation|Coolant|SpindleSpeed|FeedRate|Side|Bottom|MinZ|Time|Description
+  Operations are grouped by tool (key T|Code|Diameter), so each tool appears in the sheet only once:
+    "10|F10|10" → [ operation #1, operation #3 ]
+    "2|V6|6"    → [ operation #2, operation #4 ]
+  Finally the tools are sorted by T number (2 before 10). Operation numbers keep the machining order.
+*/
+function parseExport(text) {
+  const prj = Array(11).fill('');
+  const tools = new Map();                // keeps insertion order (like LinkedHashMap in Java)
+  let order = 0;
+  for (const line of text.split(/\r\n|\n|\r/)) {
+    const p = line.trim().split('|');
+    const kind = p[0].toUpperCase();
+    if (kind === 'PRJ') { for (let i = 0; i < p.length && i < 11; i++) prj[i] = p[i]; continue; }
+    if (kind !== 'OP' || p.length < 17) continue;   // any other export lines are skipped
+    order++;
+    const op = {
+      no: order, t: p[1], type: p[2], code: p[3], diameter: p[4], radius: p[5],
+      length: p[6], overhang: p[7], usableLength: p[8],
+      operation: p[9], coolant: p[10], spindleSpeed: p[11], feedRate: p[12],
+      sideAllowance: p[13], bottomAllowance: p[14], minZ: p[15], time: p[16],
+      description: p.length > 17 ? p[17] : ''   // operation description entered by the user (optional)
+    };
+    const key = `${op.t}|${op.code}|${op.diameter}`;
+    if (!tools.has(key)) tools.set(key, []);
+    tools.get(key).push(op);
+  }
+  // sort by T number; an unreadable T goes last
+  const toolNumber = key => { const n = parseNumber(key.split('|')[0]); return Number.isNaN(n) ? Infinity : n; };
+  const sortedKeys = [...tools.keys()].sort((a, b) => (toolNumber(a) - toolNumber(b)) || a.localeCompare(b, 'cs'));
+  return { prj, tools, sortedKeys, operationCount: order };
+}
+
+
+// ===== 4) SUMMING TIMES =====
+// Sums the times of one tool. "hh:mm:ss" times are converted to seconds and the result is returned as hh:mm:ss
+// again (e.g. 00:03:10 + 00:02:20 = 00:05:30). Times without a colon are summed as decimal numbers.
+// If any time is unreadable, returns "-".
+function sumTimes(times) {
+  let total = 0, clock = false, decimals = 0;
+  for (let t of times) {
+    t = String(t ?? '').trim();
+    if (t === '') continue;
+    if (t.includes(':')) {
+      clock = true;
+      let seconds = 0;
+      for (const part of t.split(':')) {
+        const v = parseNumber(part);
+        if (Number.isNaN(v)) return '-';
+        seconds = seconds * 60 + v;
+      }
+      total += seconds;
+    } else {
+      t = t.replace(/,/g, '.');
+      const v = parseNumber(t);
+      if (Number.isNaN(v)) return '-';
+      const d = (t.split('.')[1] || '').length;   // the result gets as many decimals as the most precise time
+      if (d > decimals) decimals = d;
+      total += v;
+    }
+  }
+  if (!clock) return total.toFixed(Math.min(decimals, 20));
+  const s = roundHalfEven(total);
+  const two = n => String(n).padStart(2, '0');
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+}
+
+
+// ===== 5) BUILDING THE SETUP SHEET =====
+/*
+  Assembles the sheet from tables in this order:
+    project header with logo → program numbers and note → TK/TC/TP
+    → one block per tool (parameters + operations) → total time → image appendix
+  The result exists only in memory for now; part 6 inserts it into the page.
+*/
+
+// parameters table row: label | value | label | value
+function row4(label1, value1, label2, value2) {
+  return el('tr', {}, el('th', {}, label1), el('td', {}, cell(value1)), el('th', {}, label2), el('td', {}, cell(value2)));
+}
+
+function buildSheet(data, logoUrl, images) {
+  const { prj, tools, sortedKeys } = data;
+  const sheet = el('div', { class: 'sheet' });
+
+  // project header: 7 rows of PRJ data, logo on the right spanning all 7 rows (rowspan)
+  const hdr = el('table', { class: 'hdr' });
+  hdr.append(el('tr', {}, el('td', { class: 'title', colspan: '3' }, el('b', {}, 'SEŘIZOVACÍ LIST'))));
+  const fields = [['Název projektu', 1], ['Jméno autora', 2], ['Datum', 3], ['Adresář projektu', 4],
+                  ['Postprocesor', 5], ['Popis stroje', 6], ['Nástrojová knihovna', 7]];
+  fields.forEach(([label, i], row) => {
+    const tr = el('tr', {}, el('th', {}, label), el('td', {}, cell(prj[i])));
+    if (row === 0) tr.append(el('td', { class: 'logo', rowspan: '7' },
+                                logoUrl ? el('img', { src: logoUrl, width: '300', alt: 'Logo' }) : null));
+    hdr.append(tr);
+  });
+  sheet.append(hdr);
+
+  // empty fields to fill in by hand: program numbers, note, TK/TC/TP
+  sheet.append(el('table', { class: 'notes' },
+    el('tr', {}, el('th', {}, 'Čísla programů'), el('td', { class: 'programs' })),
+    el('tr', {}, el('th', {}, 'Poznámka'), el('td', { class: 'note' }))));
+  sheet.append(el('table', { class: 'notes times' },
+    el('tr', {}, el('th', {}, 'TK'), el('td'), el('th', {}, 'TC'), el('td'), el('th', {}, 'TP'), el('td'))));
+
+  // one block per tool (in T order)
+  const columnHeaders = ['#', 'Operace', 'Chlazení', 'Otáčky', 'Posuv', 'Přídavek bok', 'Přídavek dno', 'Min Z', 'Čas posuvu'];
+  for (const key of sortedKeys) {
+    const ops = tools.get(key), tool = ops[0];   // tool parameters are taken from its first operation
+    const totalTime = sumTimes(ops.map(o => o.time));
+
+    // tool parameters table including the total time
+    const info = el('table', { class: 'tool-info' },
+      el('tr', { class: 'head' }, el('th', { colspan: '4' }, `T ${clean(tool.t)} | ${clean(tool.code)}`)),
+      row4('Int.označ.1', tool.code, 'Délka nástroje', tool.length),
+      row4('Průměr', tool.diameter, 'Vyložení', tool.overhang),
+      row4('Poloměr zaoblení rohu', tool.radius, 'Užitečná délka', tool.usableLength),
+      el('tr', {}, el('th', {}, 'Materiál nástroje'), el('td', {}, NBSP),
+                   el('th', {}, 'Celkový čas'), el('td', { class: 'sum' }, cell(totalTime))),
+      el('tr', { class: 'memo' }, el('th', {}, 'Zápis seřizovny'), el('td', { colspan: '3' }, NBSP)));
+
+    // the tool's operations table
+    const body = el('tbody');
+    for (const o of ops) {
+      const description = clean(o.description);
+      const values = [o.operation, o.coolant, o.spindleSpeed, o.feedRate, o.sideAllowance, o.bottomAllowance, o.minZ, o.time]
+        .map(v => el('td', {}, cell(v)));
+      if (description !== '' && description !== '-') {
+        // operation with a description = 2 rows: the number spans both rows (rowspan),
+        // the description spans 8 columns on top (colspan), the operation values below
+        body.append(el('tr', {}, el('td', { class: 'no', rowspan: '2' }, String(o.no)),
+                                 el('td', { class: 'description', colspan: '8' }, description)));
+        body.append(el('tr', {}, ...values));
+      } else {
+        // operation without a description = 1 row: number + values
+        body.append(el('tr', {}, el('td', { class: 'no' }, String(o.no)), ...values));
+      }
+    }
+    const opsTable = el('table', { class: 'ops' },
+      el('thead', {}, el('tr', {}, ...columnHeaders.map(h => el('th', {}, h)))), body);
+
+    sheet.append(el('div', { class: 'tool', 'data-t': clean(tool.t) }, info, opsTable));
+  }
+
+  // total project time (from the PRJ line)
+  sheet.append(el('table', { class: 'total' }, el('tr', {}, el('th', {}, 'Celkový čas'), el('td', {}, cell(prj[8])))));
+
+  // operation image appendix (only if images were provided); a missing image shows red text
+  if (images) {
+    const section = el('div', { class: 'images' },
+      el('table', { class: 'hdr' }, el('tr', {}, el('td', { class: 'title' }, el('b', {}, 'OBRÁZKY OPERACÍ')))));
+    for (const key of sortedKeys) {
+      const ops = tools.get(key), tool = ops[0];
+      const grid = el('div', { class: 'img-grid' });
+      for (const o of ops) {
+        let title = `#${o.no}`;
+        const description = clean(o.description);
+        if (description !== '' && description !== '-') title += ' | ' + description;
+        const src = images.get(o.no);
+        grid.append(el('div', { class: 'img-op' },
+          el('div', { class: 'img-title' }, title),
+          el('div', { class: 'img-spec' }, cell(o.operation)),
+          src ? el('img', { src, alt: `Operace ${o.no}` }) : el('div', { class: 'img-missing' }, 'Obrázek nenalezen')));
+      }
+      section.append(el('div', { class: 'img-tool' },
+        el('table', { class: 'img-head' }, el('tr', {}, el('th', {}, `T ${clean(tool.t)} | ${clean(tool.code)}`))),
+        grid));
+    }
+    sheet.append(section);
+  }
+  return sheet;
+}
+
+
+// ===== 6) MAIN FLOW =====
+
+// Shows status messages; the type 'info' | 'warning' | 'error' sets the colour.
+function showStatus(messages) {
+  const status = document.getElementById('status');
+  status.replaceChildren(...messages.map(([type, text]) => el('div', { class: type }, text)));
+  status.hidden = messages.length === 0;
+}
+
+// Processes the given files: finds the export, reads it, looks up the logo and images, builds the sheet
+// and shows it. Any error is shown as a red message.
+async function processFiles(files) {
+  document.getElementById('actions').hidden = true;
+  document.getElementById('previewTitle').hidden = true;
+  showStatus([['info', 'Zpracovávám…']]);
+  try {
+    if (files.length === 0) throw new Error('Nebyl předán žádný soubor.');
+    if (files.length > MAX_FILES) throw new Error(`Předáno příliš mnoho souborů (více než ${MAX_FILES}). Přetáhněte jen složku …_files, ve které je export.`);
+
+    // index of files by name (case-insensitive, like on Windows)
+    const byName = new Map();
+    for (const f of files) {
+      const k = f.file.name.toLowerCase();
+      if (!byName.has(k)) byName.set(k, []);
+      byName.get(k).push(f);
+    }
+
+    // export = text file with OP|… lines; images, our own output and large files are not read
+    const exports = [];
+    for (const f of files) {
+      const name = f.file.name;
+      if (/\.(png|jpe?g|gif|bmp|svg|webp|ico)$/i.test(name)) continue;
+      if (/_setup_sheet\.html?$/i.test(name)) continue;
+      if (f.file.size > MAX_SIZE) continue;
+      const { text, encoding } = decodeText(await f.file.arrayBuffer());
+      if (/^[ \t]*OP\|/im.test(text)) exports.push({ ...f, text, encoding });
+    }
+    if (exports.length === 0) throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony VISI_Data_Export.htm?');
+
+    const messages = [];
+    const exp = exports[0];               // with several exports, the first is used and the rest are reported
+    if (exports.length > 1) messages.push(['warning', `Nalezeno více exportů, použit „${exp.path}“. Ostatní: ${exports.slice(1).map(e => e.path).join(', ')}`]);
+
+    const data = parseExport(exp.text);
+    if (data.tools.size === 0) throw new Error('V souboru nejsou žádné platné řádky OP|... (alespoň 17 polí).');
+
+    // file lookup by name; preference: the export's own folder
+    // (the export belongs in the <project>_files folder with the images), then <export>_files, then any
+    const baseName = exp.file.name.replace(/\.[^.]*$/, '');   // export file name without extension
+    const folderOf = p => p.toLowerCase().replace(/[^/]*$/, '');   // "a/b/x.png" → "a/b/"
+    const exportFolder = folderOf(exp.path);
+    const imagesFolder = (baseName + '_files/').toLowerCase();
+    const find = name => {
+      const candidates = byName.get(name.toLowerCase()) || [];
+      return candidates.find(c => folderOf(c.path) === exportFolder)
+          || candidates.find(c => c.path.toLowerCase().includes(imagesFolder))
+          || candidates[0] || null;
+    };
+
+    // logo: file name from the path VISI stored in PRJ; if missing, Visilogo.png is used
+    const logoName = String(data.prj[9] || '').split(/[\\/]/).pop().trim();
+    const logoFile = (logoName && find(logoName)) || find('Visilogo.png');
+    const logoUrl = logoFile ? await pngDataUrl(logoFile.file) : '';
+    const used = logoUrl ? [logoFile] : [];   // logo and images actually used – to check where they live
+
+    // operation images operation_image<operation number>.png; the appendix is created only if at least one was provided
+    let images = null, found = 0;
+    const hasImages = files.some(f => /^operation_image\d+\.png$/i.test(f.file.name));
+    if (hasImages) {
+      images = new Map();
+      for (const ops of data.tools.values()) for (const o of ops) {
+        const f = find(`operation_image${o.no}.png`);
+        const url = f ? await pngDataUrl(f.file) : '';
+        if (url) { images.set(o.no, url); found++; used.push(f); }
+      }
+    }
+
+    // build the sheet and insert it into the page – only now does the browser render it
+    const sheet = buildSheet(data, logoUrl, images);
+    document.getElementById('output').replaceChildren(sheet);
+    document.getElementById('previewTitle').hidden = false;
+    current = { sheet, fileName: baseName + '_setup_sheet.html' };
+
+    // summary: what was loaded and what is missing
+    messages.unshift(['info', `Export: ${exp.path} (kódování ${exp.encoding}) – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
+    messages.push(logoUrl ? ['info', `Logo: ${logoFile.path}`] : ['warning', 'Logo nenalezeno (přetáhněte celou složku …_files, ve které je export).']);
+    if (!hasImages) messages.push(['warning', 'Obrázky operací nebyly předány, příloha s obrázky se nevytvoří.']);
+    else messages.push([found === data.operationCount ? 'info' : 'warning', `Obrázky operací: nalezeno ${found} z ${data.operationCount}.`]);
+    // the export belongs INSIDE the folder with the images; if the logo or images were found elsewhere, say so
+    const outside = used.filter(u => folderOf(u.path) !== exportFolder);
+    if (outside.length > 0) {
+      messages.push(['warning', `Export neleží ve složce s obrázky. Přesuňte soubor „${exp.file.name}“ do složky ` +
+                                `„${outside[0].path.replace(/\/[^/]*$/, '')}“, aby byl export, logo a obrázky pohromadě.`]);
+    }
+    showStatus(messages);
+    document.getElementById('actions').hidden = false;
+  } catch (e) {
+    current = null;
+    document.getElementById('output').replaceChildren();
+    showStatus([['error', e && e.message ? e.message : String(e)]]);
+  }
+}
+
+
+// ===== 7) HTML DOWNLOAD =====
+// Serializes the finished sheet back to HTML, adds the sheet styles and a policy that forbids scripts
+// and network access in the downloaded file, and offers it for download as <export>_setup_sheet.html.
+// Images are embedded as text, so the file is standalone and portable.
+function downloadSheet() {
+  if (!current) return;
+  const css = document.getElementById('sheet-css').textContent;
+  const html =
+    '<!DOCTYPE html>\n<html lang="cs"><head>\n<meta charset="utf-8">\n' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">\n' +
+    '<title>Seřizovací list</title>\n<style>\nbody { background: #fff; margin: 16px; }\n@media print { body { margin: 0; } }\n' +
+    css + '</style>\n</head>\n<body>\n' + current.sheet.outerHTML + '\n</body>\n</html>\n';
+  const blob = new Blob(['﻿' + html], { type: 'text/html;charset=utf-8' });   // UTF-8 with BOM so older programs open it correctly
+  const url = URL.createObjectURL(blob);
+  const a = el('a', { href: url, download: current.fileName });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);   // frees the memory after a while
+}
+
+
+// ===== 8) CONTROLS =====
+
+// dropping files anywhere on the page (without preventDefault the browser would open the file itself)
+document.addEventListener('dragenter', e => { e.preventDefault(); document.body.classList.add('dragging'); });
+document.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+document.addEventListener('drop', async e => {
+  e.preventDefault();
+  document.body.classList.remove('dragging');
+  let files;
+  try { files = await filesFromDrop(e.dataTransfer); }
+  catch (error) { showStatus([['error', 'Přetažené soubory se nepodařilo načíst: ' + (error && error.message ? error.message : error)]]); return; }
+  processFiles(files);
+});
+
+// "Vybrat soubory…" and "Vybrat složku…" buttons
+for (const id of ['pickFiles', 'pickFolder']) {
+  const input = document.getElementById(id);
+  input.addEventListener('change', () => {
+    const files = [...input.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }));
+    input.value = '';               // so the same selection can be repeated
+    processFiles(files);
+  });
+}
+
+// print and download buttons
+document.getElementById('print').addEventListener('click', () => window.print());
+document.getElementById('download').addEventListener('click', downloadSheet);
+</script>
+</body>
+</html>

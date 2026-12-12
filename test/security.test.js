@@ -1,0 +1,186 @@
+/*
+  SECURITY TESTS
+  Ensure that neither setup_sheet.html nor the downloaded setup sheet can put the computer they are opened on at risk:
+   - no network communication, no external resources (CSP + code checks),
+   - no execution of code from export data (text is inserted as text only),
+   - the downloaded sheet contains no script, link or event handler; images only as embedded PNG,
+   - the page stores nothing in the browser or on disk (except the download the user asks for).
+  If a test fails after a code change, the change must be assessed for security – do not just adjust the test.
+*/
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+const { PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
+
+// Expected CSP rules – changing them is a security decision, not a test update.
+const PAGE_CSP  = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+const SHEET_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+
+// Tags that must not appear in the page or the sheet (they load foreign content, run code or submit data).
+const FORBIDDEN_TAGS = ['iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'form', 'input[formaction]',
+                        'link', 'base', 'svg', 'math', 'video', 'audio', 'source', 'track', 'portal', 'template'];
+
+const script = (() => {
+  const s = [...PAGE.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  assert.equal(s.length, 1, 'the page must have exactly one <script>');
+  return s[0][1];
+})();
+const markup = PAGE.replace(script, '');   // HTML and CSS without the script body
+
+
+// ===== static checks of setup_sheet.html =====
+
+test('page: CSP is correct and takes effect before any style or script loads', () => {
+  const d = new JSDOM(PAGE).window.document;   // scripts are not executed
+  const csp = [...d.querySelectorAll('meta[http-equiv]')];
+  assert.equal(csp.length, 1, 'exactly one meta http-equiv (CSP), no refresh etc.');
+  assert.equal(csp[0].getAttribute('http-equiv'), 'Content-Security-Policy');
+  assert.equal(csp[0].getAttribute('content'), PAGE_CSP);
+  assert.equal(csp[0].parentElement, d.head);
+  const pos = re => PAGE.search(re);
+  assert.ok(pos(/<meta http-equiv="Content-Security-Policy"/) < pos(/<style/), 'CSP must come before the first <style>');
+  assert.ok(pos(/<meta http-equiv="Content-Security-Policy"/) < pos(/<script/), 'CSP must come before <script>');
+});
+
+test('page: no external resources, dangerous tags or event handlers in the HTML', () => {
+  assert.doesNotMatch(PAGE, /https?:\/\//i, 'no http(s):// addresses');
+  assert.doesNotMatch(markup, /<script\b[^>]*\bsrc\s*=/i, 'the script must not be loaded from a file');
+  assert.doesNotMatch(markup, /\s(src|href|action|formaction|poster|background|srcset|data)\s*=/i, 'no links in the HTML');
+  assert.doesNotMatch(markup, /\son[a-z]+\s*=/i, 'no onclick= etc. in the HTML');
+  assert.doesNotMatch(markup, /@import|url\s*\(|expression\s*\(/i, 'CSS must not load anything');
+  const d = new JSDOM(PAGE).window.document;
+  for (const t of FORBIDDEN_TAGS) assert.equal(d.querySelector(t), null, `forbidden tag <${t}>`);
+});
+
+test('script: uses nothing that goes over the network, runs text as code or stores data', () => {
+  const forbidden = {
+    'inserting HTML from text': /\binnerHTML\b|\bouterHTML\s*=|insertAdjacentHTML|document\.write|createContextualFragment|DOMParser|srcdoc/,
+    'running text as code': /\beval\s*\(|\bFunction\s*\(|set(Timeout|Interval)\s*\(\s*['"`]|javascript:/,
+    'network communication': /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|\bimport\s*\(|importScripts|\bWorker\s*\(/,
+    'navigation and windows': /\blocation\b|window\.open|\bopen\s*\(|postMessage|history\./,
+    'browser storage': /localStorage|sessionStorage|indexedDB|document\.cookie|\bcaches\b/,
+    'disk and clipboard access': /show(Open|Save)FilePicker|showDirectoryPicker|createWritable|navigator\.clipboard|execCommand/,
+  };
+  for (const [what, re] of Object.entries(forbidden)) assert.doesNotMatch(script, re, `forbidden: ${what}`);
+});
+
+test('script: elements are created only from allowed tags, attributes are never event handlers', () => {
+  const ALLOWED = new Set(['div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'b', 'img', 'a']);
+  const calls = [...script.matchAll(/(?<!function )\bel\(\s*([^,)]*)/g)].map(m => m[1].trim());
+  assert.ok(calls.length > 10);
+  for (const c of calls) {
+    const m = /^'([a-z0-9]+)'$/.exec(c);
+    assert.ok(m, `el() must get the tag as a literal string, not ${c}`);
+    assert.ok(ALLOWED.has(m[1]), `tag not allowed: el('${m[1]}')`);
+  }
+  assert.equal((script.match(/createElement\(/g) || []).length, 1, 'elements are created only via el()');
+  // object keys only (after "{" or ","), so English words like "once:" in comments do not match
+  assert.doesNotMatch(script, /[{,]\s*['"]?on[a-z]+['"]?\s*:/i, 'el() must not get an onXxx attribute');
+  // the only link = downloading the sheet via a blob: URL; the only outerHTML read = building the downloaded file
+  assert.equal((script.match(/\bhref\b/g) || []).length, 1);
+  assert.match(script, /el\('a', \{ href: url, download: current\.fileName \}\)/);
+  assert.match(script, /const url = URL\.createObjectURL\(blob\)/);
+  assert.equal((script.match(/outerHTML/g) || []).length, 1);
+  assert.match(script, /current\.sheet\.outerHTML/);
+});
+
+
+// ===== checks of the generated sheet (on the page and downloaded) =====
+
+// Checks any DOM subtree: allowed tags only, no onXxx, images only as embedded PNG, no links.
+function checkDom(root, label) {
+  for (const t of FORBIDDEN_TAGS) assert.equal(root.querySelector(t), null, `${label}: forbidden tag <${t}>`);
+  for (const e of root.querySelectorAll('*')) {
+    for (const a of e.attributes) {
+      assert.ok(!/^on/i.test(a.name), `${label}: attribute ${a.name} on <${e.localName}>`);
+      assert.doesNotMatch(a.value, /javascript:|vbscript:/i, `${label}: ${a.name}="${a.value}"`);
+    }
+    if (e.localName === 'img') assert.match(e.getAttribute('src'), /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/, `${label}: image only as embedded PNG`);
+    if (e.localName === 'meta' && e.hasAttribute('http-equiv')) assert.equal(e.getAttribute('http-equiv'), 'Content-Security-Policy', `${label}: meta http-equiv`);
+  }
+}
+
+// Checks the downloaded file as a whole.
+function checkDownloaded(html) {
+  // addresses may appear only as text from the export (harmless); styles and attributes must not contain them
+  assert.doesNotMatch(html, /<script/i, 'the downloaded sheet must not contain a script');
+  const d = new JSDOM(html).window.document;
+  for (const s of d.querySelectorAll('style')) assert.doesNotMatch(s.textContent, /@import|url\s*\(|:\/\//i, 'sheet styles must not load anything');
+  const meta = [...d.head.querySelectorAll('meta')];
+  assert.equal(meta[0].getAttribute('charset'), 'utf-8');
+  assert.equal(meta[1].getAttribute('http-equiv'), 'Content-Security-Policy');
+  assert.equal(meta[1].getAttribute('content'), SHEET_CSP);
+  assert.equal(meta.length, 2);
+  assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<style'), 'CSP must come before the style');
+  assert.equal(d.querySelectorAll('style').length, 1);
+  assert.equal(d.querySelectorAll('a, [href], [src]:not(img)').length, 0, 'the downloaded sheet must not contain links');
+  checkDom(d.documentElement, 'downloaded sheet');
+}
+
+test('sample export: the sheet on the page and the downloaded file are safe', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  checkDom(w.document.getElementById('output'), 'preview');
+  checkDownloaded((await download(w)).html);
+});
+
+test('malicious export: code in the data is never executed or inserted as HTML', async () => {
+  const w = openPage();
+  let executed = 0;
+  w.alert = () => { executed++; };
+
+  const attacks = [
+    '<script>alert(1)</script>', '"><img src=x onerror=alert(2)>', '</style><script>alert(3)</script>',
+    '<iframe src=https://example.com></iframe>', '<a href="javascript:alert(4)">click</a>',
+    '<meta http-equiv="refresh" content="0;url=https://example.com">', '<svg onload=alert(5)>', '<!--', ']]>',
+  ];
+  const prj = ['PRJ', attacks[0], attacks[1], 'date', 'C:\\x\\', 'pp', attacks[5], attacks[6], '00:01:00', 'javascript:alert(6)'];
+  const op = (t, code, description) => ['OP', t, 'Type', code, '10', '0', '80', '60', '40', attacks[3], 'Kap', '1000', '100', '0', '0', '0', '00:00:30', description].join('|');
+  const exportText = [prj.join('|'),
+    op('1"><svg onload=alert(7)>', attacks[2], attacks[4]),
+    op('2', 'K2', attacks[7]),
+    op('3', attacks[8], attacks.join(' '))].join('\r\n');
+
+  const png = fs.readFileSync(path.join(SAMPLE_DIR, 'operation_image2.png'));
+  await w.processFiles([
+    makeFile(w, 'evil"><script>alert(8)<\\script>.htm', exportText),
+    makeFile(w, 'operation_image1.png', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(9)"><script>alert(10)</script></svg>'),
+    makeFile(w, 'operation_image2.png', png),
+    makeFile(w, 'Visilogo.png', '<html><script>alert(11)</script></html>'),
+  ]);
+
+  const d = w.document;
+  assert.equal(d.querySelectorAll('script').length, 1, 'only the page\'s own script may remain on the page');
+  checkDom(d.body, 'page');
+
+  const sheet = d.querySelector('#output .sheet');
+  assert.ok(sheet, 'the sheet should be created');
+  for (const a of attacks.slice(0, 8)) assert.ok(sheet.textContent.includes(a), `the attack must be shown as text only: ${a}`);
+  // fake "images" that are not PNG are rejected
+  assert.equal(sheet.querySelector('.hdr .logo img'), null, 'a fake logo must not be used');
+  assert.equal(sheet.querySelector('img[alt="Operace 1"]'), null, 'a fake operation image must not be used');
+  assert.ok(sheet.querySelector('img[alt="Operace 2"]'), 'a genuine PNG is used');
+
+  const { fileName, html } = await download(w);
+  assert.match(fileName, /_setup_sheet\.html$/);
+  checkDownloaded(html);
+  assert.equal(executed, 0, 'nothing may be executed');
+});
+
+test('oversized file (over 50 MB) is rejected, even if it looks like a PNG', async () => {
+  const w = openPage();
+  const hugePng = Buffer.alloc(51 * 1024 * 1024);
+  Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).copy(hugePng);   // PNG signature at the start
+  await w.processFiles([
+    makeFile(w, 'a.htm', 'OP|1|Type|K|10|0|80|60|40|Op|Kap|1000|100|0|0|0|00:00:30|'),
+    makeFile(w, 'operation_image1.png', hugePng),
+  ]);
+  const sheet = w.document.querySelector('#output .sheet');
+  assert.ok(sheet);
+  assert.equal(sheet.querySelector('img[alt="Operace 1"]'), null);
+  assert.ok(sheet.querySelector('.img-missing'));
+});

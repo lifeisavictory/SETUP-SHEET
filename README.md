@@ -1,0 +1,201 @@
+<img src="https://capsule-render.vercel.app/api?type=waving&color=2B5288&height=120&section=header&text=Se%C5%99izovac%C3%AD%20list&fontSize=36&fontColor=ffffff&fontAlignY=55&desc=VISI%20%E2%86%92%20HTML%20%7C%20bez%20instalace%20%7C%20bez%20s%C3%ADt%C4%9B&descSize=16&descAlignY=80&descAlign=50" alt="Header" width="100%"/>
+
+<div align="center">
+
+🇨🇿 **Česky** | 🇬🇧 [English](README.en.md)
+
+</div>
+
+# 🛠️ Seřizovací list z exportu VISI
+
+> [!CAUTION]
+> **Vygenerovaný seřizovací list je před použitím nutné zkontrolovat a porovnat s projektem ve VISI, zejména čísla nástrojů, rozměry a časy.**
+>
+> Software je poskytován bezúplatně, „tak, jak je“, bez záruky jakéhokoli druhu, za podmínek [licence MIT](LICENSE). Odpovědnost za nakládání se staženými soubory a s vytvořenými seřizovacími listy, zejména za jejich kontrolu, použití při seřízení stroje a obrábění a za zpřístupnění dat z exportu třetím osobám, nese uživatel. Autor neodpovídá za škodu ani jinou újmu vzniklou v souvislosti s jejich použitím, a to v rozsahu, v jakém to právní předpisy připouštějí.
+
+### Webová aplikace pro sestavení seřizovacího listu z exportu CAM systému VISI
+
+![VISI](https://img.shields.io/badge/VISI-2025.4-2B5288?style=for-the-badge)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-3DA639?style=for-the-badge)](LICENSE)
+![Claude Code](https://img.shields.io/badge/Vytvo%C5%99eno_s-Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white)
+
+## 📌 O projektu
+
+</br>
+
+Aplikace zpracuje export CAM systému **VISI** a sestaví z něj **seřizovací list** pro seřízení stroje. Výstup lze vytisknout, uložit jako PDF nebo stáhnout jako samostatný soubor HTML.
+
+Aplikace je tvořena jedním souborem HTML a běží výhradně v prohlížeči. Nevyžaduje instalaci ani server a nekomunikuje po síti.
+
+## 📋 Obsah seřizovacího listu
+
+</br>
+
+| Část | Obsah |
+|---|---|
+| 🏷️ **Hlavička projektu** | Název projektu, autor, datum, adresář projektu, postprocesor, popis stroje, nástrojová knihovna, logo |
+| ✍️ **Pole pro ruční vyplnění** | Čísla programů, poznámka, TK / TC / TP |
+| 🔩 **Blok nástroje** | Parametry nástroje (označení, průměr, poloměr zaoblení rohu, délka, vyložení, užitečná délka), celkový čas operací a tabulka operací (typ operace, chlazení, otáčky, posuv, přídavek na boku a na dně, Min Z, čas, popis). Nástroje jsou řazeny podle čísla T. |
+| ⏱️ **Celkový čas** | Celkový čas projektu podle VISI |
+| 🖼️ **Příloha s obrázky** | Obrázky operací ve dvou sloupcích; příloha začíná vždy na nové stránce |
+
+## ✅ Požadavky
+
+</br>
+
+| Požadavek | Poznámka |
+|---|---|
+| 🏭 **CAM systém VISI** | **Testováno s verzí VISI 2025.4.** Kompatibilita s jinými verzemi nebyla ověřena. Při změně pořadí polí v exportu je nutné upravit šablonu i funkci `parseExport()`. |
+| 🌐 **Prohlížeč** | Aktuální verze Chrome, Edge nebo Firefox |
+
+Soubory potřebné ke spuštění:
+
+| Soubor | Účel |
+|---|---|
+| 📄 `VISI_Data_Export.htm` | Šablona reportu pro VISI; určuje rozsah exportovaných dat |
+| 🧾 `setup_sheet.html` | Aplikace pro sestavení seřizovacího listu z exportu |
+
+## 🚀 Postup
+
+</br>
+
+> [!IMPORTANT]
+> **Soubor `<projekt>.htm` musí být uložen ve složce `<projekt>_files` společně s logem a obrázky operací.**
+>
+> ```text
+> <projekt>_files/
+> ├── <projekt>.htm           ← export z VISI
+> ├── Visilogo.png
+> ├── operation_image1.png
+> ├── operation_image2.png
+> └── …
+> ```
+
+| Krok | Postup |
+|:---:|---|
+| 1️⃣ | **Ve VISI vygenerujte report** podle šablony `VISI_Data_Export.htm`. |
+| 2️⃣ | **Přesuňte soubor `<projekt>.htm` do složky `<projekt>_files`.** VISI ukládá export vedle této složky; aplikace vyžaduje uspořádání podle struktury výše. |
+| 3️⃣ | **Otevřete soubor `setup_sheet.html`** v prohlížeči. |
+| 4️⃣ | **Přetáhněte složku `<projekt>_files` do okna aplikace**, případně ji vyberte tlačítkem *Vybrat složku…*. Pokud prohlížeč přetažení složky nepovolí, aplikace zobrazí hlášení; v takovém případě použijte tlačítko nebo přetáhněte všechny soubory ze složky (Ctrl+A). |
+| 5️⃣ | **Zkontrolujte stavová hlášení** nad náhledem: počet nalezených nástrojů, operací a obrázků a upozornění na chybějící soubory nebo na export uložený mimo složku s obrázky. |
+| 6️⃣ | Pro tisk použijte tlačítko **Tisk / uložit jako PDF**, pro uložení tlačítko **Stáhnout HTML**. Stažený soubor `<projekt>_setup_sheet.html` obsahuje obrázky v textové podobě a lze jej archivovat nebo předat bez dalších souborů. |
+
+Podporované kódování exportu: windows-1250 (výchozí kódování VISI v české verzi Windows) a UTF-8. Kódování se rozpozná automaticky.
+
+## 🔒 Bezpečnost a ochrana dat
+
+</br>
+
+Export z VISI je zpracováván jako nedůvěryhodný vstup. Aplikace ani stažený seřizovací list nesmí ohrozit počítač, na kterém jsou otevřeny.
+
+| Pravidlo | Technické zajištění |
+|---|---|
+| 🚫 **Bez síťové komunikace** | `Content-Security-Policy` v obou souborech blokuje veškerou síťovou komunikaci i načítání externích zdrojů. Data z exportu neopouštějí počítač. |
+| 🔤 **Data pouze jako text** | Obsah exportu se do stránky vkládá výhradně jako text, nikoli jako HTML. Kód obsažený v exportu se nespustí. |
+| 🖼️ **Obrázky** | Přijímají se pouze soubory PNG (kontrola signatury souboru) do velikosti 50 MB. Obrázky jsou vloženy přímo do seřizovacího listu. |
+| 📄 **Stažený list** | Neobsahuje skripty ani odkazy; slouží pouze k zobrazení a tisku. |
+| 💾 **Žádné ukládání dat** | Aplikace nepoužívá cookies ani úložiště prohlížeče. Jediným zápisem na disk je stažení listu na pokyn uživatele. |
+
+Dodržení pravidel ověřují automatické testy v `test/security.test.js`, které se spouštějí před každým commitem.
+
+<details>
+<summary>Rozsah bezpečnostních testů</summary>
+
+</br>
+
+| Test | Ověřovaná vlastnost |
+|---|---|
+| 🛡️ **CSP aplikace** | Pravidla CSP odpovídají specifikaci a uplatní se před načtením stylů a skriptu |
+| 🌐 **Externí zdroje** | Stránka neobsahuje internetové adresy, externí soubory, rizikové značky (`iframe`, `form`, `svg` aj.) ani obsluhy událostí typu `onclick` |
+| 🧑‍💻 **Kód skriptu** | Skript nekomunikuje po síti, nespouští text jako kód, neukládá data v prohlížeči a nepřistupuje k disku ani ke schránce |
+| 🧱 **Tvorba prvků** | Prvky stránky vznikají pouze z povoleného seznamu značek; jediným odkazem je tlačítko pro stažení |
+| 📑 **Ukázkový export** | Náhled i stažený soubor splňují všechna pravidla |
+| ☠️ **Podvržený export** | Škodlivý kód v datech, v názvu souboru a v podvržených obrázcích se nespustí a zobrazí se pouze jako text |
+| 🐘 **Příliš velký soubor** | Soubor nad 50 MB je odmítnut i v případě, že má signaturu PNG |
+
+</details>
+
+## 🛠️ Technologie
+
+</br>
+
+| 🎨 Aplikace | 🧪 Testy |
+|:---:|:---:|
+| ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white) | ![Node.js](https://img.shields.io/badge/Node.js_22+-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white) |
+| ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white) | ![jsdom](https://img.shields.io/badge/jsdom-F7DF1E?style=flat-square&logo=javascript&logoColor=black) |
+| ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black) | ![node:test](https://img.shields.io/badge/node:test-339933?style=flat-square&logo=nodedotjs&logoColor=white) |
+
+Aplikace nemá žádné závislosti a nevyžaduje sestavení. Node.js je potřeba pouze pro spuštění testů.
+
+<details>
+<summary>Vývoj – testy a struktura projektu</summary>
+
+</br>
+
+```sh
+npm install     # instalace jsdom pro testy a aktivace pre-commit hooku
+npm test        # spuštění funkčních a bezpečnostních testů
+```
+
+| Cesta | Obsah |
+|---|---|
+| 🧾 `setup_sheet.html` | Celá aplikace (HTML, CSS, JavaScript) |
+| 📄 `VISI_Data_Export.htm` | Šablona reportu pro VISI |
+| 📁 `test_data/` | Testovací data: ukázkový export `generated.htm` a složka `generated_files/` s logem a obrázky, v uspořádání, v jakém je ukládá VISI |
+| 🧪 `test/sheet.test.js` | Funkční testy (nástroje, časy, obrázky, přetažení souborů, stažený list) |
+| 🔒 `test/security.test.js` | Bezpečnostní testy |
+| 🪝 `.githooks/pre-commit` | Spouští testy před každým commitem; při chybě commit zastaví |
+| 🤖 `CLAUDE.md` | Pokyny pro AI asistenta Claude Code |
+
+Změna pořadí polí v šabloně `VISI_Data_Export.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`.
+
+Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění, bez testů a ukázkových dat (nastavení v `.gitattributes`).
+
+Zdrojový kód, komentáře a testy jsou v angličtině; uživatelské rozhraní a seřizovací list jsou v češtině.
+
+</details>
+
+## 🤖 Transparentnost — AI a vývoj
+
+</br>
+
+**Veškerý kód projektu vytvořil AI asistent [Claude Code](https://claude.com/claude-code) společnosti Anthropic pod vedením a s kontrolou autora.** Týká se to kódu aplikace, šablony, testů i dokumentace včetně tohoto README.
+
+| Autor | Podíl na vývoji |
+|---|---|
+| **lifeisavictory** | ✅ Zadání a požadavky, ukázková data z VISI, rozhodnutí o postupu (uložení exportu do složky s obrázky, bezpečnostní požadavky, licence), kontrola a schválení všech změn |
+| **AI Claude Code** | 🤖 Návrh a implementace kódu, testů a dokumentace, bezpečnostní kontrola, ověření změn automatickými testy |
+
+Commity vytvořené za účasti AI obsahují v popisu řádek `Co-Authored-By: Claude`. Pokyny, podle kterých AI v projektu pracuje, jsou v souboru [`CLAUDE.md`](CLAUDE.md).
+
+| Upozornění | |
+|---|---|
+| ⚠️ **Možné chyby** | Kód vytvořený AI může obsahovat chyby stejně jako kód napsaný člověkem. Vytvořený seřizovací list je proto nutné vždy zkontrolovat (viz upozornění pod nadpisem). |
+| 🔌 **Bez AI za běhu** | Aplikace AI nevyužívá. Při jejím používání nejsou žádná data odesílána, a to ani AI službám. |
+
+Upozornění je uvedeno také na začátku zdrojového kódu `setup_sheet.html`.
+
+## 📜 Licence
+
+</br>
+
+[MIT](LICENSE) © 2026 lifeisavictory
+
+VISI je produkt společnosti Hexagon. Tento projekt není s výrobcem VISI nijak spojen.
+
+## 👤 Autor
+
+</br>
+
+<div align="center">
+
+**lifeisavictory**
+
+[![GitHub](https://img.shields.io/badge/GitHub-lifeisavictory-181717?style=for-the-badge&logo=github)](https://github.com/lifeisavictory)
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=2B5288&height=80&section=footer" alt="Footer" width="100%"/>

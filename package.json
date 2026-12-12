@@ -1,0 +1,13 @@
+{
+  "name": "visi-setup-sheet",
+  "version": "1.0.0",
+  "description": "Setup sheet from a VISI CAM export – built in the browser (setup_sheet.html)",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "prepare": "git config core.hooksPath .githooks"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs all tests, including the security tests (test/security.test.js), before every commit.
+# If they fail, the commit is stopped. Enabled automatically by `npm install` (the "prepare" script).
+# Messages are in Czech for the user.
+if [ ! -d node_modules ]; then
+  echo "pre-commit: chybí node_modules – spusťte nejdřív 'npm install'." >&2
+  exit 1
+fi
+npm test --silent || {
+  echo "" >&2
+  echo "pre-commit: testy neprošly, commit zastaven. Bezpečnostní chybu opravte v kódu, ne v testu." >&2
+  exit 1
+}

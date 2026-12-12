@@ -1,0 +1,32 @@
+# The repository holds only what is needed to run and verify the tool (tests, sample data).
+# Everything else is local and does not belong here.
+
+# ===== real VISI exports and finished sheets (customer data) =====
+# never commit your own exports – the repository contains only the sample data in test_data/
+/*.htm
+!/VISI_Data_Export.htm
+*_files/
+!/test_data/generated_files/
+*_setup_sheet.html
+*.pdf
+
+# ===== dependencies and tool output =====
+node_modules/
+coverage/
+.nyc_output/
+*.log
+npm-debug.log*
+
+# ===== editor and tool settings (personal) =====
+.idea/
+.vscode/
+*.iml
+# local Claude Code data (settings, permissions); CLAUDE.md stays in the repo
+.claude/
+
+# ===== system files =====
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+~$*
