@@ -26,7 +26,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-skFc51W/K8CNUfaZKSp5/o5VqV9xIp1txxInZniY4p8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-7KbPa1PZyIr7pHVsVMVUMBB/Ez5ggpv4sTd0b5D+Or4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -62,15 +62,17 @@
   .blank-row .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
   .blank-row .button { margin: 0 0 0 8px; padding: 6px 14px; font-size: 13px; }
 
-  /* status messages: blue = ok, orange = warning, red = error; the ✔ ⚠ ✖ mark is added via ::before */
+  /* status messages: green = succeeded, yellow = something did not work (warning), red = error (files cannot
+     be read, processing failed), grey = still processing; the ✔ ⚠ ✖ mark is added via ::before */
   .status         { margin: 24px 0; font-size: 13px; }
   .status div     { padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; border-left: 6px solid; }
   .status div:last-child { margin-bottom: 0; }
-  .status .info    { background: #E8F1FD; color: #12345A; border-color: #3B82F6; }
-  .status .warning { background: #FFF3D1; color: #6B4200; border-color: #F59E0B; }
+  .status .progress { background: #EEF2F7; color: #1F2937; border-color: #94A3B8; }
+  .status .info    { background: #E3F6E8; color: #14532D; border-color: #16A34A; }
+  .status .warning { background: #FEF9C3; color: #713F12; border-color: #EAB308; }
   .status .error   { background: #FDE2E2; color: #8B0000; border-color: #DC2626; font-weight: bold; }
-  .status .info::before    { content: "\2714\00A0\00A0"; color: #2563EB; font-weight: bold; }
-  .status .warning::before { content: "\26A0\00A0\00A0"; color: #D97706; font-weight: bold; }
+  .status .info::before    { content: "\2714\00A0\00A0"; color: #16A34A; font-weight: bold; }
+  .status .warning::before { content: "\26A0\00A0\00A0"; color: #CA8A04; font-weight: bold; }
   .status .error::before   { content: "\2716\00A0\00A0"; color: #DC2626; }
   .actions        { margin-top: 24px; }
   .actions button { margin-top: 0; }
@@ -586,7 +588,8 @@ function buildBlankSheet(count, withHeader = false) {
 
 // ===== 6) MAIN FLOW =====
 
-// Shows status messages; the type 'info' | 'warning' | 'error' sets the colour.
+// Shows status messages; the type sets the colour: 'info' = succeeded (green), 'warning' = something did not
+// work (yellow), 'error' = files cannot be read or processing failed (red), 'progress' = still working (grey).
 function showStatus(messages) {
   const status = document.getElementById('status');
   status.replaceChildren(...messages.map(([type, text]) => el('div', { class: type }, text)));
@@ -620,7 +623,7 @@ function createBlankSheet(count, withHeader = false) {
 async function processFiles(files) {
   document.getElementById('actions').hidden = true;
   document.getElementById('previewTitle').hidden = true;
-  showStatus([['info', 'Zpracovávám…']]);
+  showStatus([['progress', 'Zpracovávám…']]);
   try {
     if (files.length === 0) throw new Error('Nebyl předán žádný soubor.');
     if (files.length > MAX_FILES) throw new Error(`Předáno příliš mnoho souborů (více než ${MAX_FILES}). Přetáhněte jen export a jeho složku report_name_files.`);
