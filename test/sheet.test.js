@@ -172,6 +172,7 @@ test('option "Skrýt název projektu, adresář projektu a jméno autora" remove
 
 test('empty sheet for tools added by hand: tool blocks only, no project header', async () => {
   const w = openPage();
+  assert.equal(w.document.getElementById('blankCount').value, '1', 'one tool block by default');
   w.document.getElementById('blankCount').value = '2';
   w.document.getElementById('blankSheet').click();
   const sheet = sheetOf(w);
@@ -180,11 +181,11 @@ test('empty sheet for tools added by hand: tool blocks only, no project header',
   const tools = sheet.querySelectorAll('.tool');
   assert.equal(tools.length, 2);
   for (const tool of tools) {
-    assert.equal(tool.querySelector('.head th').textContent, '\u00A0', 'the head row is empty, no "T |"');
-    assert.ok([...tool.querySelectorAll('.tool-info td')].every(td => td.textContent === '\u00A0'), 'parameters are empty');
+    assert.equal(tool.querySelector('.head th').textContent, ' ', 'the head row is empty, no "T |"');
+    assert.ok([...tool.querySelectorAll('.tool-info td')].every(td => td.textContent === ' '), 'parameters are empty');
     const rows = tool.querySelectorAll('.ops tbody tr');
     assert.equal(rows.length, 6);
-    assert.ok([...rows].every(r => r.children.length === 9 && r.textContent === '\u00A0'.repeat(9)), 'operation rows are empty');
+    assert.ok([...rows].every(r => r.children.length === 9 && r.textContent === ' '.repeat(9)), 'operation rows are empty');
   }
   assert.equal(w.document.getElementById('actions').hidden, false, 'print and download are offered');
   assert.equal(w.document.getElementById('hidePrivateOption').hidden, true, 'nothing to hide in an empty sheet');
@@ -208,7 +209,7 @@ test('empty sheet for tools added by hand: tool blocks only, no project header',
   assert.equal(withHeader.firstElementChild.className, 'hdr');
   const labels = [...withHeader.querySelectorAll('.hdr th')].map(th => th.textContent);
   assert.deepEqual(labels, ['Název projektu', 'Jméno autora', 'Datum', 'Adresář projektu', 'Postprocesor', 'Popis stroje', 'Nástrojová knihovna']);
-  assert.ok([...withHeader.querySelectorAll('.hdr th')].every(th => th.nextElementSibling.textContent === '\u00A0'), 'header values are empty');
+  assert.ok([...withHeader.querySelectorAll('.hdr th')].every(th => th.nextElementSibling.textContent === ' '), 'header values are empty');
   assert.equal(withHeader.querySelector('.hdr img'), null, 'no logo');
   assert.equal(withHeader.querySelectorAll('.notes').length, 2, 'program numbers, note and TK/TC/TP');
   assert.equal(withHeader.querySelectorAll('.tool').length, 2);
@@ -216,11 +217,110 @@ test('empty sheet for tools added by hand: tool blocks only, no project header',
   assert.match(messages(w)[0][1], /s prázdnou hlavičkou projektu/);
   w.document.getElementById('blankHeader').checked = false;
 
+  // "+ Přidat prázdný nástroj" under the preview adds blocks one by one and keeps the header option of the shown sheet
+  const addRow = w.document.getElementById('addToolRow');
+  const add = w.document.getElementById('addBlankTool');
+  assert.equal(addRow.hidden, false, 'offered under an empty sheet');
+  assert.equal(addRow.closest('#output'), null, 'not part of the sheet, so not printed or downloaded');
+  add.click();
+  add.click();
+  assert.equal(sheetOf(w).querySelectorAll('.tool').length, 4);
+  assert.equal(sheetOf(w).firstElementChild.className, 'hdr', 'still with the empty header');
+  assert.equal(w.document.getElementById('blankCount').value, '4', 'the count field follows');
+  assert.match(messages(w)[0][1], /4 × blok nástroje/);
+  assert.ok(!(await download(w)).html.includes('addBlankTool'));
+  w.createBlankSheet(29);
+  assert.equal(add.disabled, false);
+  add.click();
+  assert.equal(sheetOf(w).querySelectorAll('.tool').length, 30);
+  assert.equal(add.disabled, true, 'disabled at the limit');
+  assert.equal(w.addBlankTool(), 30, 'never past the limit');
+
   // loading an export afterwards replaces the empty sheet as usual
   await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(addRow.hidden, true, 'not offered for a sheet from an export');
+  assert.equal(w.addBlankTool(), 0);
   assert.ok(!sheetOf(w).classList.contains('blank'));
   assert.equal(w.document.getElementById('hidePrivateOption').hidden, false);
   assert.equal((await download(w)).fileName, 'generated_setup_sheet.html');
+});
+
+
+// Types into a cell as the browser does: focus (NBSP removed), the text, an input event, then leaving the cell.
+function typeInto(w, c, text) {
+  c.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  c.textContent = text;
+  c.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+  c.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true }));
+}
+
+// checks which cells can be filled in: values and tool head rows in plain text only; labels, title, logo never
+function checkEditable(sheet) {
+  const editable = [...sheet.querySelectorAll('[contenteditable]')];
+  assert.ok(editable.length > 0);
+  assert.ok(editable.every(c => c.getAttribute('contenteditable') === 'plaintext-only'), 'plain text only, never pasted HTML');
+  assert.ok(editable.every(c => c.localName === 'td' || c.closest('.head')), 'values and the tool head row only');
+  assert.equal(sheet.querySelector('.hdr th[contenteditable], .ops th[contenteditable], .title[contenteditable], .logo[contenteditable], .images [contenteditable]'),
+    null, 'labels, title, logo and the image appendix stay fixed');
+  for (const sel of ['.hdr td:not(.title):not(.logo)', '.notes td', '.tool-info td', '.tool-info .head th', '.ops td'])
+    assert.ok([...sheet.querySelectorAll(sel)].every(c => c.getAttribute('contenteditable') === 'plaintext-only'), sel);
+}
+
+test('empty sheet: the empty fields are filled in on screen, labels stay fixed, adding a tool keeps the values', async () => {
+  const w = openPage();
+  w.document.getElementById('blankCount').value = '3';
+  w.document.getElementById('blankHeader').checked = true;
+  w.document.getElementById('blankSheet').click();
+  const sheet = sheetOf(w);
+  checkEditable(sheet);
+
+  // clicking into an empty cell removes the NBSP, a cell left empty gets it back
+  const memo = sheet.querySelector('.memo td');
+  memo.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+  assert.equal(memo.textContent, '');
+  memo.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true }));
+  assert.equal(memo.textContent, ' ');
+
+  // what the user typed stays when a tool is added and goes into the download as static text
+  typeInto(w, sheet.querySelector('.tool-info .head th'), 'T 21 | Fréza D10\ndruhý řádek');
+  typeInto(w, sheet.querySelector('.ops td'), '1');
+  w.document.getElementById('addBlankTool').click();
+  assert.equal(sheetOf(w), sheet, 'the sheet is not rebuilt');
+  assert.equal(sheet.querySelectorAll('.tool').length, 4);
+  assert.equal(sheet.querySelector('.tool-info .head th').textContent, 'T 21 | Fréza D10\ndruhý řádek');
+  assert.equal(sheet.querySelector('.ops td').textContent, '1');
+  assert.equal(sheet.lastElementChild.querySelector('.ops td').getAttribute('contenteditable'), 'plaintext-only', 'the added block is editable too');
+  const { html } = await download(w);
+  assert.match(html, /T 21 \| Fréza D10\ndruhý řádek/);
+  assert.doesNotMatch(html, /contenteditable/, 'the downloaded sheet is static');
+  assert.ok(sheet.querySelector('.ops td').hasAttribute('contenteditable'), 'the preview stays editable after the download');
+});
+
+test('sheet from an export: values are corrected on screen and the edits survive hiding the details', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  checkEditable(sheetOf(w));
+  assert.match(w.document.getElementById('actions').textContent, /doplnit nebo opravit kliknutím do buňky/);
+  const value = label => [...sheetOf(w).querySelectorAll('.hdr th')].find(th => th.textContent === label).nextElementSibling;
+
+  typeInto(w, sheetOf(w).querySelector('.notes .note'), 'Upnout do svěráku');
+  typeInto(w, value('Jméno autora'), 'jiný autor');
+  typeInto(w, value('Popis stroje'), 'Stroj 2');
+
+  // the option rebuilds the sheet: the edits come back, a hidden private cell stays empty
+  const toggle = on => { const c = w.document.getElementById('hidePrivate'); c.checked = on; c.dispatchEvent(new w.Event('change')); };
+  toggle(true);
+  assert.equal(sheetOf(w).querySelector('.notes .note').textContent, 'Upnout do svěráku');
+  assert.equal(value('Popis stroje').textContent, 'Stroj 2');
+  assert.equal(value('Jméno autora').textContent, ' ', 'hidden even though it was edited');
+  assert.doesNotMatch((await download(w)).html, /jiný autor/);
+  toggle(false);
+  assert.equal(value('Jméno autora').textContent, 'jiný autor', 'the edit comes back with the option off');
+  assert.match((await download(w)).html, /Upnout do svěráku/);
+
+  // another export starts without edits
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(sheetOf(w).querySelector('.notes .note').textContent, '');
 });
 
 

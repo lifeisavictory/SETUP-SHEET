@@ -142,6 +142,38 @@ test('empty sheet for tools added by hand: the page and the downloaded file are 
   }
 });
 
+test('sheet filled in on screen: fields accept plain text only, typed code stays text, the download is static', async () => {
+  const w = openPage();
+  let executed = 0;
+  w.alert = () => { executed++; };
+  const typed = '<script>alert(1)</script><img src=x onerror=alert(2)><a href="javascript:alert(3)">x</a>';
+  for (const show of [() => w.createBlankSheet(2, true), () => w.processFiles(sampleFiles(w, 'generated_files/'))]) {
+    await show();
+    w.addBlankTool();   // only does something for an empty sheet
+    const fields = [...w.document.querySelectorAll('[contenteditable]')];
+    // "true" would let the user paste HTML (images, links) copied from another page; plaintext-only takes plain text only
+    assert.ok(fields.length > 0);
+    assert.ok(fields.every(c => c.getAttribute('contenteditable') === 'plaintext-only'));
+    assert.ok(fields.every(c => c.closest('#output .sheet')), 'only fields of the sheet are editable');
+    for (const c of fields) {   // what the browser puts into a plaintext-only field: text, reported by an input event
+      c.textContent = typed;
+      c.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+    }
+    checkDom(w.document.getElementById('output'), 'filled-in sheet');
+    const { html } = await download(w);
+    checkDownloaded(html);
+    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), 'typed code is saved as text');
+    assert.doesNotMatch(html, /contenteditable/i, 'the downloaded sheet cannot be edited');
+  }
+  // the hide option rebuilds the sheet from the remembered edits – still text only
+  const c = w.document.getElementById('hidePrivate');
+  c.checked = true;
+  c.dispatchEvent(new w.Event('change'));
+  checkDom(w.document.getElementById('output'), 'rebuilt filled-in sheet');
+  assert.ok(w.document.querySelector('#output .ops td').textContent === typed);
+  assert.equal(executed, 0, 'nothing may be executed');
+});
+
 test('example result in example/ is safe like any downloaded sheet', () => {
   const html = fs.readFileSync(EXAMPLE, 'utf8').replace(/^\uFEFF/, '');
   checkDownloaded(html);

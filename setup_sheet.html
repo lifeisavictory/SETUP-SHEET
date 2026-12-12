@@ -26,7 +26,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-7KbPa1PZyIr7pHVsVMVUMBB/Ez5ggpv4sTd0b5D+Or4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-9ub9PhnZhkoi2rm0pUjVP2Io8sjw3ckTLIJXmwQx1R4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -47,14 +47,13 @@
   .dropzone code { background: rgba(255, 255, 255, .18); color: #fff; padding: 1px 6px; border-radius: 4px; }
   /* highlights the drop zone while a file is dragged over the page (class "dragging" is set in part 8) */
   body.dragging .dropzone { background: rgba(127, 179, 245, .28); border-color: #fff; }
-  .button, .actions button {
+  /* blue buttons = loading input (files, folder, empty sheet); the output buttons are styled apart (.actions) */
+  .button {
     display: inline-block; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600;
     background: #3B82F6; color: #fff; border: none; border-radius: 6px; padding: 8px 18px; margin: 6px 8px 0 0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
   }
-  .button:hover, .actions button:hover { background: #2563EB; }
-  .actions button.secondary       { background: #fff; color: #1E3A5F; }
-  .actions button.secondary:hover { background: #DCE8F8; }
+  .button:hover { background: #2563EB; }
   .small        { font-size: 12px; color: #BFD3EE; }
   .blank-row    { margin: 14px 0 0; font-size: 13px; color: #DCE8F8; }
   .blank-row input[type="number"] { width: 52px; font: inherit; padding: 5px 6px; margin: 0 4px; border: none; border-radius: 4px; }
@@ -74,11 +73,26 @@
   .status .info::before    { content: "\2714\00A0\00A0"; color: #16A34A; font-weight: bold; }
   .status .warning::before { content: "\26A0\00A0\00A0"; color: #CA8A04; font-weight: bold; }
   .status .error::before   { content: "\2716\00A0\00A0"; color: #DC2626; }
-  .actions        { margin-top: 24px; }
-  .actions button { margin-top: 0; }
+  /* output of the finished sheet (print, download): a light bar of its own with gold buttons (a warm contrast
+     to the dark blue panel), so it is not mistaken for the blue buttons that load input above it;
+     display: flex needs [hidden] to be restated */
+  .actions        { margin-top: 24px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px;
+                    background: #F8FAFC; color: #1F2937; border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+  .actions[hidden] { display: none; }
+  .actions-label  { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #4B5563; margin-right: 6px; }
+  .actions button { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600;
+                    padding: 9px 20px; border: 2px solid #E0A21F; border-radius: 8px; background: #F5B83D; color: #1E3A5F;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .actions button:hover            { background: #E0A21F; }
+  .actions button.secondary        { background: #fff; border-color: #F5B83D; }
+  .actions button.secondary:hover  { background: #FEF3DC; }
+  .actions button::before          { font-size: 18px; line-height: 1; }
+  #print::before                   { content: "\2399"; }   /* ⎙ print symbol */
+  #download::before                { content: "\2913"; }   /* ⤓ download arrow */
   .actions .option[hidden] { display: none; }
-  .actions .option { display: inline-block; margin-left: 8px; font-size: 13px; cursor: pointer; }
+  .actions .option { display: inline-block; margin-left: 6px; font-size: 13px; color: #374151; cursor: pointer; }
   .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
+  .actions-hint   { flex-basis: 100%; margin: 0; font-size: 13px; color: #4B5563; }   /* own row under the buttons */
 
   /* sheet preview: white paper with a shadow; hidden while #output is empty */
   .desk          { padding: 0 8px; min-width: 948px; }
@@ -87,10 +101,19 @@
   #output        { width: 900px; margin: 0 auto 40px; padding: 24px; background: #fff;
                    box-shadow: 0 4px 18px rgba(0, 0, 0, .18); }
   #output:empty  { display: none; }
+  /* under an empty sheet: adds one more empty tool block; centred below the paper */
+  .add-tool      { width: 948px; margin: -24px auto 40px; text-align: center; }
+  .add-tool .button { margin: 0; }
+  .add-tool .button:disabled { background: #94A3B8; cursor: default; }
+  /* empty sheet: fields to fill in on screen; only in the preview (these styles are not printed or downloaded) */
+  @media screen {
+    #output [contenteditable]:hover { background: #FFFBE6; cursor: text; }
+    #output [contenteditable]:focus { background: #FFFBE6; outline: 2px solid #3B82F6; outline-offset: -2px; }
+  }
 
   /* when printing, the controls disappear and only the sheet remains */
   @media print  {
-    .ui, .preview-title { display: none; }
+    .ui, .preview-title, .add-tool { display: none; }
     body    { background: #fff; }
     .desk   { padding: 0; min-width: 0; }
     #output { width: auto; margin: 0; padding: 0; box-shadow: none; }
@@ -143,6 +166,10 @@
   /* empty sheet for tools added by hand: taller rows to write in */
   .sheet.blank .tool-info td { height: 22px; }
   .sheet.blank .ops td       { height: 26px; }
+  /* cells that can be filled in on screen (see FILLING IN in the script): a typed line break ("\n") is kept,
+     also in the print and in the downloaded sheet, where the cells are static again (hence a rule on all cells),
+     and a long word wraps where possible */
+  .sheet td, .sheet .tool-info .head th { white-space: pre-wrap; overflow-wrap: break-word; }
 
   /* total project time */
   .sheet .total th   { background: #EEF2EC; text-align: left; }
@@ -185,14 +212,16 @@
   </div>
   <!-- without an export: a sheet of empty tool blocks to fill in by hand (tools added on the machine) -->
   <p class="blank-row">Bez exportu – prázdné bloky pro ručně přidané nástroje:
-    <label>počet <input type="number" id="blankCount" min="1" max="30" value="3"></label>
+    <label>počet <input type="number" id="blankCount" min="1" max="30" value="1"></label>
     <label class="option"><input type="checkbox" id="blankHeader"> s prázdnou hlavičkou</label>
     <button type="button" id="blankSheet" class="button">Vytvořit prázdný list</button></p>
   <div class="status" id="status" hidden></div>
   <div class="actions" id="actions" hidden>
+    <span class="actions-label">Hotový list</span>
     <button type="button" id="print">Tisk / uložit jako PDF</button>
     <button type="button" id="download" class="secondary">Stáhnout HTML</button>
     <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
+    <p class="actions-hint">Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu.</p>
   </div>
  </div>
 </div>
@@ -201,6 +230,8 @@
 <div class="desk">
   <div class="preview-title" id="previewTitle" hidden>Náhled seřizovacího listu</div>
   <div id="output"></div>
+  <!-- only under an empty sheet: one more empty tool block (outside #output, so not printed or downloaded) -->
+  <p class="add-tool" id="addToolRow" hidden><button type="button" id="addBlankTool" class="button">+ Přidat prázdný nástroj</button></p>
 </div>
 
 <script>
@@ -221,12 +252,13 @@ const MAX_FILES = 100;                    // safety limit in case someone drops 
 const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export
 const MAX_IMAGE = 10 * 1024 * 1024;       // one image; images from VISI have kilobytes to hundreds of kB
 const MAX_IMAGES_TOTAL = 100 * 1024 * 1024; // all images in the sheet together (they stay in memory and in the download)
-const MAX_DIRS = 200;
+const MAX_DIRS = 200;                     // folders walked in a dropped folder (e.g. deeply nested empty folders)
 const MAX_BLANK_TOOLS = 30;               // empty tool blocks in a sheet without an export
-const BLANK_OP_ROWS = 6;                  // empty operation rows in each of them                     // folders walked in a dropped folder (e.g. deeply nested empty folders)
+const BLANK_OP_ROWS = 6;                  // empty operation rows in each of them
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];   // first 8 bytes of every PNG
 
-// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName } – for rebuilding and download
+// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName } – for rebuilding and download;
+// an empty sheet also has blank: { count, withHeader } – for adding more tool blocks
 let current = null;
 
 // An exceeded safety limit; its message is shown to the user as it is (not as "the browser cannot read …").
@@ -500,7 +532,8 @@ function sheetIntro(sheet, prj, logoUrl, hidePrivate) {
   const fields = [['Název projektu', 1, true], ['Jméno autora', 2, true], ['Datum', 3], ['Adresář projektu', 4, true],
                   ['Postprocesor', 5], ['Popis stroje', 6], ['Nástrojová knihovna', 7]];
   fields.forEach(([label, i, isPrivate], row) => {
-    const tr = el('tr', {}, el('th', {}, label), el('td', {}, cell(isPrivate && hidePrivate ? '' : prj[i])));
+    // class "private" marks the cell for the edits on screen: it stays empty while the details are hidden
+    const tr = el('tr', {}, el('th', {}, label), el('td', isPrivate ? { class: 'private' } : {}, cell(isPrivate && hidePrivate ? '' : prj[i])));
     if (row === 0) tr.append(el('td', { class: 'logo', rowspan: '7' },
                                 logoUrl ? el('img', { src: logoUrl, width: '300', alt: 'Logo' }) : null));
     hdr.append(tr);
@@ -578,11 +611,85 @@ function buildSheet(data, logoUrl, images, hidePrivate = false) {
 function buildBlankSheet(count, withHeader = false) {
   const sheet = el('div', { class: 'sheet blank' });
   if (withHeader) sheetIntro(sheet, Array(11).fill(''), '', false);   // empty project header, no logo
-  for (let i = 0; i < count; i++) {
-    const rows = Array.from({ length: BLANK_OP_ROWS }, () => el('tr', {}, ...COLUMN_HEADERS.map(() => el('td', {}, NBSP))));
-    sheet.append(el('div', { class: 'tool' }, toolInfo({}, ''), opsTable(rows)));
-  }
+  for (let i = 0; i < count; i++) sheet.append(blankTool());
   return sheet;
+}
+
+// one empty tool block: parameters + BLANK_OP_ROWS empty operation rows
+function blankTool() {
+  const rows = Array.from({ length: BLANK_OP_ROWS }, () => el('tr', {}, ...COLUMN_HEADERS.map(() => el('td', {}, NBSP))));
+  return el('div', { class: 'tool' }, toolInfo({}, ''), opsTable(rows));
+}
+
+
+/* ----- FILLING IN THE SHEET ON SCREEN (before printing) -----
+   Both the sheet from an export and the empty sheet can be filled in or corrected right in the preview.
+   How it is done – no input fields and no HTML from the user, only the browser's own text editing:
+
+   1. setEditable(sheet, true) puts contenteditable="plaintext-only" on every value cell (td) and on the head row
+      of each tool block; labels (th), the sheet title and the logo stay fixed. "plaintext-only" makes the browser
+      accept only typed, pasted or dropped PLAIN TEXT: pasted formatting, HTML, links or images are dropped by the
+      browser itself, so no element can get into the sheet this way (Chrome puts in text nodes only, a new line
+      is "\n", kept by white-space: pre-wrap in #sheet-css). A browser that does not know "plaintext-only"
+      treats the value as invalid, so the cell simply stays not editable (safe fallback).
+      No script runs on what the user types, it is never read as HTML; the page CSP stays unchanged.
+
+   2. Three event handlers, registered once with addEventListener on the #output container (part 8; event
+      delegation – the handlers stay valid when the sheet inside is rebuilt or a tool block is added):
+      - focusin:  an empty cell holds a non-breaking space (NBSP, keeps the row height); when the user clicks
+                  into it, the NBSP is removed, so typed text does not start with a space,
+      - focusout: a cell left empty gets its NBSP back,
+      - input:    the typed text is remembered in current.edits (cell number → text), see 3.
+
+   3. The sheet is rebuilt by the "Skrýt název projektu…" option (showSheet). So that nothing typed is lost,
+      showSheet() puts the remembered texts back into the new sheet by cell number (the cells are always the
+      same – hidden rows stay in place, empty). Only a hidden private cell (class "private") stays empty while
+      the option is on; when it is turned off again, the text typed there comes back. Loading another export or
+      creating a new empty sheet starts with no edits. "+ Přidat prázdný nástroj" appends a block without
+      rebuilding, so the numbers of the existing cells do not change.
+
+   4. The downloaded file stays a plain static document: downloadSheet() takes contenteditable off for the
+      moment of serializing the sheet (the typed texts stay, saved as text) and puts it back afterwards.
+*/
+
+// Value cells and tool head rows that the user may fill in; labels (th), the sheet title and the logo are not.
+const EDITABLE = 'td:not(.title):not(.logo), .tool-info .head th';
+
+// on = true: makes the cells editable (plain text only); on = false: makes them static again (for the download),
+// an empty cell gets its NBSP back, so it keeps its height in the downloaded file.
+function setEditable(root, on) {
+  for (const c of root.querySelectorAll(EDITABLE)) {
+    if (on) { c.setAttribute('contenteditable', 'plaintext-only'); continue; }
+    c.removeAttribute('contenteditable');
+    if (c.textContent === '') c.textContent = NBSP;
+  }
+}
+
+// number of an editable cell in the shown sheet (its key in current.edits), -1 if it is not one
+function editableIndex(c) {
+  return current && current.sheet ? [...current.sheet.querySelectorAll(EDITABLE)].indexOf(c) : -1;
+}
+
+// puts the remembered edits back into a rebuilt sheet; a private cell stays empty while hidePrivate is on
+function applyEdits(sheet, edits, hidePrivate) {
+  const cells = sheet.querySelectorAll(EDITABLE);
+  for (const [i, text] of edits) {
+    const c = cells[i];
+    if (c && !(hidePrivate && c.classList.contains('private'))) c.textContent = text === '' ? NBSP : text;
+  }
+}
+
+// handlers of point 2 above (registered on #output in part 8)
+const isEditableCell = t => t instanceof Element && t.matches('[contenteditable]');
+function onCellFocusIn(e) {
+  if (isEditableCell(e.target) && e.target.textContent === NBSP) e.target.textContent = '';
+}
+function onCellFocusOut(e) {
+  if (isEditableCell(e.target) && e.target.textContent === '') e.target.textContent = NBSP;
+}
+function onCellInput(e) {
+  const i = editableIndex(e.target);
+  if (i >= 0) current.edits.set(i, e.target.textContent);
 }
 
 
@@ -597,25 +704,60 @@ function showStatus(messages) {
 }
 
 // (Re)builds the shown sheet with the current options and shows it; print and download use this sheet.
+// The sheet is made editable and what the user has typed into it so far is put back (see FILLING IN above).
 function showSheet() {
   if (!current) return;
   const hidePrivate = document.getElementById('hidePrivate').checked;
   current.sheet = current.build(hidePrivate);
+  setEditable(current.sheet, true);
+  applyEdits(current.sheet, current.edits, hidePrivate);
   current.fileName = current.name(hidePrivate);
   document.getElementById('output').replaceChildren(current.sheet);
   document.getElementById('previewTitle').hidden = false;
   document.getElementById('actions').hidden = false;
   document.getElementById('hidePrivateOption').hidden = !current.hasPrivate;   // nothing to hide in an empty sheet
+  showAddTool();
+}
+
+// "+ Přidat prázdný nástroj" under the preview: only for an empty sheet, disabled at MAX_BLANK_TOOLS.
+function showAddTool() {
+  const blank = current && current.blank;
+  const button = document.getElementById('addBlankTool');
+  document.getElementById('addToolRow').hidden = !blank;
+  button.disabled = !blank || blank.count >= MAX_BLANK_TOOLS;
+  button.title = button.disabled && blank ? `Nejvýše ${MAX_BLANK_TOOLS} nástrojů.` : '';
 }
 
 // Shows a sheet of `count` empty tool blocks (1 to MAX_BLANK_TOOLS; anything else is brought into that range),
 // with an empty project header if withHeader is true.
 function createBlankSheet(count, withHeader = false) {
   const n = Math.min(Math.max(Math.round(Number(count)) || 1, 1), MAX_BLANK_TOOLS);
-  current = { build: () => buildBlankSheet(n, withHeader), name: () => 'blank_setup_sheet.html', hasPrivate: false, sheet: null, fileName: '' };
+  const blank = { count: n, withHeader };
+  current = { build: () => buildBlankSheet(blank.count, blank.withHeader), name: () => 'blank_setup_sheet.html',
+              hasPrivate: false, sheet: null, fileName: '', edits: new Map(), blank };
   showSheet();
-  showStatus([['info', `Prázdný list pro ručně přidané nástroje: ${n} × blok nástroje, ${withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]]);
+  showBlankStatus();
   return n;
+}
+
+function showBlankStatus() {
+  const { count, withHeader } = current.blank;
+  showStatus([['info', `Prázdný list pro ručně přidané nástroje: ${count} × blok nástroje, ${withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]]);
+}
+
+// Appends one empty tool block to the shown empty sheet (up to MAX_BLANK_TOOLS). The sheet is not rebuilt,
+// so what the user has already filled in stays. Returns the number of blocks, or 0 when no empty sheet is shown.
+function addBlankTool() {
+  if (!current || !current.blank) return 0;
+  if (current.blank.count < MAX_BLANK_TOOLS) {
+    const block = blankTool();
+    setEditable(block, true);
+    current.sheet.append(block);
+    current.blank.count++;
+    showAddTool();
+    showBlankStatus();
+  }
+  return current.blank.count;
 }
 
 // Processes the given files: finds the export, reads it, looks up the logo and images, builds the sheet
@@ -623,6 +765,7 @@ function createBlankSheet(count, withHeader = false) {
 async function processFiles(files) {
   document.getElementById('actions').hidden = true;
   document.getElementById('previewTitle').hidden = true;
+  document.getElementById('addToolRow').hidden = true;
   showStatus([['progress', 'Zpracovávám…']]);
   try {
     if (files.length === 0) throw new Error('Nebyl předán žádný soubor.');
@@ -693,7 +836,8 @@ async function processFiles(files) {
     // VISI names the export after the project, so with hidden details the downloaded file gets a neutral name
     // (still ending in _setup_sheet.html, so it is ignored when loaded again)
     current = { build: hide => buildSheet(data, logoUrl, images, hide),
-                name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '' };
+                name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '',
+                edits: new Map() };
     showSheet();
 
     // summary: what was loaded and what is missing
@@ -714,15 +858,18 @@ async function processFiles(files) {
 // ===== 7) HTML DOWNLOAD =====
 // Serializes the finished sheet back to HTML, adds the sheet styles and a policy that forbids scripts
 // and network access in the downloaded file, and offers it for download as <export>_setup_sheet.html.
-// Images are embedded as text, so the file is standalone and portable.
+// Images are embedded as text, so the file is standalone and portable. What the user typed into the sheet
+// on screen is included as text; the cells are made static (no contenteditable) just while it is serialized.
 function downloadSheet() {
   if (!current) return;
   const css = document.getElementById('sheet-css').textContent;
+  setEditable(current.sheet, false);
   const html =
     '<!DOCTYPE html>\n<html lang="cs"><head>\n<meta charset="utf-8">\n' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">\n' +
     '<title>Seřizovací list</title>\n<style>\nbody { background: #fff; margin: 16px; }\n@media print { body { margin: 0; } }\n' +
     css + '</style>\n</head>\n<body>\n' + current.sheet.outerHTML + '\n</body>\n</html>\n';
+  setEditable(current.sheet, true);
   const blob = new Blob(['﻿' + html], { type: 'text/html;charset=utf-8' });   // UTF-8 with BOM so older programs open it correctly
   const url = URL.createObjectURL(blob);
   const a = el('a', { href: url, download: current.fileName });
@@ -765,10 +912,24 @@ document.getElementById('download').addEventListener('click', downloadSheet);
 // "Skrýt název projektu, adresář projektu a jméno autora" – rebuilds the preview, the print and the download follow it
 document.getElementById('hidePrivate').addEventListener('change', showSheet);
 
+// filling in the sheet on screen (see FILLING IN in part 5): one set of handlers on the container #output,
+// not on each cell – focusin/focusout/input bubble up from the cell, so they also cover a rebuilt sheet
+// and added tool blocks; e.target is the cell being edited
+const output = document.getElementById('output');
+output.addEventListener('focusin', onCellFocusIn);
+output.addEventListener('focusout', onCellFocusOut);
+output.addEventListener('input', onCellInput);
+
 // "Vytvořit prázdný list" – empty tool blocks without an export
 document.getElementById('blankSheet').addEventListener('click', () => {
   const input = document.getElementById('blankCount');
   input.value = String(createBlankSheet(input.value, document.getElementById('blankHeader').checked));
+});
+
+// "+ Přidat prázdný nástroj" under an empty sheet – one more block; the count field follows it
+document.getElementById('addBlankTool').addEventListener('click', () => {
+  const n = addBlankTool();
+  if (n) document.getElementById('blankCount').value = String(n);
 });
 </script>
 </body>
