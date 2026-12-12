@@ -46,6 +46,10 @@ body { background: #fff; margin: 16px; }
   .sheet .ops .description { text-align: left; font-weight: bold; background: #F3F7F1; }
   .sheet .tool .ops  { margin-top: -2px; }
 
+  /* empty sheet for tools added by hand: taller rows to write in */
+  .sheet.blank .tool-info td { height: 22px; }
+  .sheet.blank .ops td       { height: 26px; }
+
   /* total project time */
   .sheet .total th   { background: #EEF2EC; text-align: left; }
   .sheet .total      { margin-top: 16px; }

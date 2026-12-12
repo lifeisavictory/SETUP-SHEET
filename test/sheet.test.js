@@ -131,6 +131,99 @@ test('downloaded HTML is standalone: sheet styles, embedded images, UTF-8 with B
 });
 
 
+test('option "Skrýt název projektu, adresář projektu a jméno autora" removes them from the preview and the download', async () => {
+  const w = openPage();
+  const header = () => Object.fromEntries([...sheetOf(w).querySelectorAll('.hdr th')].map(th => [th.textContent, th.nextElementSibling.textContent]));
+  const toggle = checked => {
+    const box = w.document.getElementById('hidePrivate');
+    box.checked = checked;
+    box.dispatchEvent(new w.Event('change'));
+  };
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(header()['Jméno autora'], 'lifeisavictory');
+  assert.equal(header()['Adresář projektu'], 'C:\\VISI2025.4\\WORKF\\');
+
+  assert.equal(header()['Název projektu'], 'ABCD2026');
+  assert.equal((await download(w)).fileName, 'generated_setup_sheet.html');
+
+  toggle(true);
+  assert.equal(header()['Název projektu'], '\u00A0');        // empty cell, the row stays
+  assert.equal(header()['Jméno autora'], '\u00A0');
+  assert.equal(header()['Adresář projektu'], '\u00A0');
+  assert.equal(header()['Popis stroje'], 'generic-headhead'); // the other fields stay
+  assert.equal(sheetOf(w).querySelectorAll('.img-op img').length, 14);
+  const { fileName, html } = await download(w);
+  assert.equal(fileName, 'anonymized_setup_sheet.html', 'the export file name is the project name – not used');
+  for (const s of ['ABCD2026', 'lifeisavictory', 'WORKF']) assert.ok(!html.includes(s), `the downloaded sheet must not contain ${s}`);
+
+  toggle(false);
+  assert.equal(header()['Název projektu'], 'ABCD2026');
+  assert.equal(header()['Jméno autora'], 'lifeisavictory');
+  const shown = await download(w);
+  assert.ok(shown.html.includes('WORKF'));
+  assert.equal(shown.fileName, 'generated_setup_sheet.html');
+
+  // the option stays on for the next export loaded
+  toggle(true);
+  await w.processFiles(sampleFiles(w, ''));
+  assert.equal(header()['Adresář projektu'], '\u00A0');
+});
+
+
+test('empty sheet for tools added by hand: tool blocks only, no project header', async () => {
+  const w = openPage();
+  w.document.getElementById('blankCount').value = '2';
+  w.document.getElementById('blankSheet').click();
+  const sheet = sheetOf(w);
+  assert.ok(sheet.classList.contains('blank'));
+  assert.equal(sheet.querySelector('.hdr, .notes, .total, .images'), null, 'no project header, notes, total or images');
+  const tools = sheet.querySelectorAll('.tool');
+  assert.equal(tools.length, 2);
+  for (const tool of tools) {
+    assert.equal(tool.querySelector('.head th').textContent, '\u00A0', 'the head row is empty, no "T |"');
+    assert.ok([...tool.querySelectorAll('.tool-info td')].every(td => td.textContent === '\u00A0'), 'parameters are empty');
+    const rows = tool.querySelectorAll('.ops tbody tr');
+    assert.equal(rows.length, 6);
+    assert.ok([...rows].every(r => r.children.length === 9 && r.textContent === '\u00A0'.repeat(9)), 'operation rows are empty');
+  }
+  assert.equal(w.document.getElementById('actions').hidden, false, 'print and download are offered');
+  assert.equal(w.document.getElementById('hidePrivateOption').hidden, true, 'nothing to hide in an empty sheet');
+  assert.equal(messages(w)[0][0], 'info');
+  assert.equal((await download(w)).fileName, 'blank_setup_sheet.html');
+
+  // the number is kept in range 1–30 and written back to the field
+  for (const [given, n] of [['0', 1], ['-5', 1], ['abc', 1], ['', 1], ['2.6', 3], ['999', 30]]) {
+    assert.equal(w.createBlankSheet(given), n, given);
+    assert.equal(sheetOf(w).querySelectorAll('.tool').length, n);
+  }
+  w.document.getElementById('blankCount').value = '999';
+  w.document.getElementById('blankSheet').click();
+  assert.equal(w.document.getElementById('blankCount').value, '30');
+
+  // with "s prázdnou hlavičkou": the project header, program numbers, note and TK/TC/TP come first, all empty
+  w.document.getElementById('blankCount').value = '2';
+  w.document.getElementById('blankHeader').checked = true;
+  w.document.getElementById('blankSheet').click();
+  const withHeader = sheetOf(w);
+  assert.equal(withHeader.firstElementChild.className, 'hdr');
+  const labels = [...withHeader.querySelectorAll('.hdr th')].map(th => th.textContent);
+  assert.deepEqual(labels, ['Název projektu', 'Jméno autora', 'Datum', 'Adresář projektu', 'Postprocesor', 'Popis stroje', 'Nástrojová knihovna']);
+  assert.ok([...withHeader.querySelectorAll('.hdr th')].every(th => th.nextElementSibling.textContent === '\u00A0'), 'header values are empty');
+  assert.equal(withHeader.querySelector('.hdr img'), null, 'no logo');
+  assert.equal(withHeader.querySelectorAll('.notes').length, 2, 'program numbers, note and TK/TC/TP');
+  assert.equal(withHeader.querySelectorAll('.tool').length, 2);
+  assert.equal(withHeader.querySelector('.total, .images'), null);
+  assert.match(messages(w)[0][1], /s prázdnou hlavičkou projektu/);
+  w.document.getElementById('blankHeader').checked = false;
+
+  // loading an export afterwards replaces the empty sheet as usual
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.ok(!sheetOf(w).classList.contains('blank'));
+  assert.equal(w.document.getElementById('hidePrivateOption').hidden, false);
+  assert.equal((await download(w)).fileName, 'generated_setup_sheet.html');
+});
+
+
 // ===== dropping files and folders (drag & drop) =====
 // The browser is simulated here: dataTransfer.items with getAsFile / webkitGetAsEntry / getAsFileSystemHandle.
 // Chrome and Edge do not allow entry.file() or readEntries() on file:// pages – simulated by `brokenEntry`.
@@ -210,6 +303,31 @@ test('drop: when the browser cannot read the folder at all, the message points t
   assert.equal(type, 'error');
   assert.match(text, /Vybrat složku…/);
   assert.match(text, /EncodingError/);
+});
+
+// A folder nested `depth` levels deep with no files, for both folder APIs.
+function deepFolderItem(depth) {
+  const handle = level => ({ kind: 'directory', name: `d${level}`,
+    async *values() { if (level < depth) yield handle(level + 1); } });
+  const entry = level => ({ isFile: false, isDirectory: true, name: `d${level}`, fullPath: `/d${level}`,
+    createReader: () => { let done = level >= depth; return { readEntries: resolve => { resolve(done ? [] : [entry(level + 1)]); done = true; } }; } });
+  return { kind: 'file', getAsFile: () => null, webkitGetAsEntry: () => entry(0), getAsFileSystemHandle: async () => handle(0) };
+}
+
+test('drop: a folder with too many subfolders stops with a message (both folder APIs)', async () => {
+  for (const legacy of [false, true]) {
+    const w = openPage();
+    const item = deepFolderItem(500);
+    if (legacy) delete item.getAsFileSystemHandle;
+    await drop(w, [item]);
+    const [type, text] = messages(w)[0];
+    assert.equal(type, 'error');
+    assert.match(text, /více než 200 podsložek/);
+    assert.doesNotMatch(text, /nedovolil/, 'a limit is not a browser restriction');
+  }
+  const w = openPage();
+  await drop(w, [deepFolderItem(50)]);   // within the limit: walked to the end, just no files in it
+  assert.deepEqual(messages(w), [['error', 'Nebyl předán žádný soubor.']]);
 });
 
 test('drop: export file together with its _files folder (nothing moved) → complete sheet', async () => {

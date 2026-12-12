@@ -19,13 +19,14 @@
   Output:   sheet preview on the page, print/PDF, or download as a standalone HTML file
 
   The Content-Security-Policy below forbids any network communication. Only the script and styles
-  written in this file and images embedded as text (data:) are allowed.
+  written in this file and images embedded as text (data:) are allowed. The script is allowed by its
+  SHA-256 hash, so no other script can run; after every change of the script run: npm run csp-hash
   The security rules of this page and of the downloaded sheet are enforced by test/security.test.js (npm test).
 
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-skFc51W/K8CNUfaZKSp5/o5VqV9xIp1txxInZniY4p8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -55,6 +56,11 @@
   .actions button.secondary       { background: #fff; color: #1E3A5F; }
   .actions button.secondary:hover { background: #DCE8F8; }
   .small        { font-size: 12px; color: #BFD3EE; }
+  .blank-row    { margin: 14px 0 0; font-size: 13px; color: #DCE8F8; }
+  .blank-row input[type="number"] { width: 52px; font: inherit; padding: 5px 6px; margin: 0 4px; border: none; border-radius: 4px; }
+  .blank-row .option { margin-left: 8px; cursor: pointer; }
+  .blank-row .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
+  .blank-row .button { margin: 0 0 0 8px; padding: 6px 14px; font-size: 13px; }
 
   /* status messages: blue = ok, orange = warning, red = error; the ✔ ⚠ ✖ mark is added via ::before */
   .status         { margin: 24px 0; font-size: 13px; }
@@ -68,6 +74,9 @@
   .status .error::before   { content: "\2716\00A0\00A0"; color: #DC2626; }
   .actions        { margin-top: 24px; }
   .actions button { margin-top: 0; }
+  .actions .option[hidden] { display: none; }
+  .actions .option { display: inline-block; margin-left: 8px; font-size: 13px; cursor: pointer; }
+  .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
 
   /* sheet preview: white paper with a shadow; hidden while #output is empty */
   .desk          { padding: 0 8px; min-width: 948px; }
@@ -129,6 +138,10 @@
   .sheet .ops .description { text-align: left; font-weight: bold; background: #F3F7F1; }
   .sheet .tool .ops  { margin-top: -2px; }
 
+  /* empty sheet for tools added by hand: taller rows to write in */
+  .sheet.blank .tool-info td { height: 22px; }
+  .sheet.blank .ops td       { height: 26px; }
+
   /* total project time */
   .sheet .total th   { background: #EEF2EC; text-align: left; }
   .sheet .total      { margin-top: 16px; }
@@ -168,10 +181,16 @@
     </p>
     <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
   </div>
+  <!-- without an export: a sheet of empty tool blocks to fill in by hand (tools added on the machine) -->
+  <p class="blank-row">Bez exportu – prázdné bloky pro ručně přidané nástroje:
+    <label>počet <input type="number" id="blankCount" min="1" max="30" value="3"></label>
+    <label class="option"><input type="checkbox" id="blankHeader"> s prázdnou hlavičkou</label>
+    <button type="button" id="blankSheet" class="button">Vytvořit prázdný list</button></p>
   <div class="status" id="status" hidden></div>
   <div class="actions" id="actions" hidden>
     <button type="button" id="print">Tisk / uložit jako PDF</button>
     <button type="button" id="download" class="secondary">Stáhnout HTML</button>
+    <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
   </div>
  </div>
 </div>
@@ -198,9 +217,18 @@
 const NBSP = ' ';                    // non-breaking space – keeps the height of an empty cell
 const MAX_FILES = 100;                    // safety limit in case someone drops e.g. a whole drive
 const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export
+const MAX_IMAGE = 10 * 1024 * 1024;       // one image; images from VISI have kilobytes to hundreds of kB
+const MAX_IMAGES_TOTAL = 100 * 1024 * 1024; // all images in the sheet together (they stay in memory and in the download)
+const MAX_DIRS = 200;
+const MAX_BLANK_TOOLS = 30;               // empty tool blocks in a sheet without an export
+const BLANK_OP_ROWS = 6;                  // empty operation rows in each of them                     // folders walked in a dropped folder (e.g. deeply nested empty folders)
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];   // first 8 bytes of every PNG
 
-let current = null;                       // last built sheet { sheet, fileName } – for download
+// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName } – for rebuilding and download
+let current = null;
+
+// An exceeded safety limit; its message is shown to the user as it is (not as "the browser cannot read …").
+class LimitError extends Error {}
 
 
 // ===== 1) HELPERS =====
@@ -217,9 +245,12 @@ const clean = s => String(s ?? '').trim();                             // trims 
 const cell  = s => { const t = clean(s); return t === '' ? NBSP : t; }; // empty value → non-breaking space
 
 // Strictly converts text to a number: decimal point only, otherwise NaN.
+// The digits before and after the point can be split only one way, so the test takes linear time
+// even for a very long string from a crafted export (no ReDoS); the length limit is an extra guard.
 function parseNumber(s) {
   s = String(s ?? '').trim();
-  return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+  if (s.length > 64) return NaN;          // no sensible number is longer
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
 }
 
 // Rounds to an integer, exact halves to the even number (2.5 → 2, 3.5 → 4).
@@ -271,37 +302,49 @@ async function readDroppedFolder({ folder, handle }, result) {
   try {
     const h = handle ? await handle : null;
     if (h && h.kind === 'directory') { await walkDirectoryHandle(h, h.name + '/', result); return; }
-  } catch { result.length = start; }        // newer API failed → try the legacy one
+  } catch (error) {                         // newer API failed → try the legacy one
+    if (error instanceof LimitError) throw error;
+    result.length = start;
+  }
   try {
     await walkEntry(folder, result);
   } catch (error) {
+    if (error instanceof LimitError) throw error;
     result.length = start;
     throw new Error(`Složku „${folder.name}“ prohlížeč nedovolil přečíst přetažením (${error && error.name ? error.name : error}). ` +
                     'Použijte tlačítko „Vybrat složku…“ a vyberte složku, ve které leží export i složka report_name_files.');
   }
 }
 
+// Counts a walked folder; too many folders (e.g. a whole drive dropped) stop the walk with a message.
+// `state` is one object shared by all levels of the recursion (a plain number would be copied).
+function countFolder(state) {
+  if (++state.dirs > MAX_DIRS) throw new LimitError(`Přetažená složka obsahuje více než ${MAX_DIRS} podsložek. Přetáhněte jen export a jeho složku report_name_files.`);
+}
+
 // Walks a folder via FileSystemDirectoryHandle (newer API, read-only), including subfolders.
-async function walkDirectoryHandle(directory, path, result) {
+async function walkDirectoryHandle(directory, path, result, state = { dirs: 0 }) {
+  countFolder(state);
   for await (const h of directory.values()) {
     if (result.length > MAX_FILES) return;
     if (h.kind === 'file') result.push({ file: await h.getFile(), path: path + h.name });
-    else if (h.kind === 'directory') await walkDirectoryHandle(h, path + h.name + '/', result);
+    else if (h.kind === 'directory') await walkDirectoryHandle(h, path + h.name + '/', result, state);
   }
 }
 
 // Walks a folder via the legacy API (FileSystemEntry), including subfolders, and adds all files to the list.
-async function walkEntry(entry, result) {
+async function walkEntry(entry, result, state = { dirs: 0 }) {
   if (result.length > MAX_FILES) return;
   if (entry.isFile) {
     const f = await new Promise((resolve, reject) => entry.file(resolve, reject));
     result.push({ file: f, path: entry.fullPath.replace(/^\//, '') });
   } else if (entry.isDirectory) {
+    countFolder(state);
     const reader = entry.createReader();
     for (;;) {                                           // folder contents arrive in batches; an empty batch = end
       const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
       if (batch.length === 0) break;
-      for (const e of batch) await walkEntry(e, result);
+      for (const e of batch) await walkEntry(e, result, state);
     }
   }
 }
@@ -317,11 +360,14 @@ function decodeText(buffer) {
 }
 
 // Converts a PNG into a "data:image/png;base64,…" string that goes straight into <img src>,
-// so the image is embedded in the HTML. A file that does not start with the PNG signature is rejected.
-async function pngDataUrl(file) {
-  if (!file || file.size > MAX_SIZE) return '';
+// so the image is embedded in the HTML. A file that does not start with the PNG signature or is larger
+// than MAX_IMAGE is rejected. `budget` = { left: bytes } shared by all images of one sheet (MAX_IMAGES_TOTAL).
+async function pngDataUrl(file, budget) {
+  if (!file || file.size > MAX_IMAGE) return '';
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
   if (!PNG_SIGNATURE.every((byte, i) => head[i] === byte)) return '';
+  if (file.size > budget.left) throw new LimitError(`Obrázky mají dohromady více než ${MAX_IMAGES_TOTAL / 1024 / 1024} MB, seřizovací list by byl příliš velký.`);
+  budget.left -= file.size;
   const url = await new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result));
@@ -416,17 +462,43 @@ function row4(label1, value1, label2, value2) {
   return el('tr', {}, el('th', {}, label1), el('td', {}, cell(value1)), el('th', {}, label2), el('td', {}, cell(value2)));
 }
 
-function buildSheet(data, logoUrl, images) {
-  const { prj, tools, sortedKeys } = data;
-  const sheet = el('div', { class: 'sheet' });
+// column headers of the operations table
+const COLUMN_HEADERS = ['#', 'Operace', 'Chlazení', 'Otáčky', 'Posuv', 'Přídavek bok', 'Přídavek dno', 'Min Z', 'Čas posuvu'];
 
-  // project header: 7 rows of PRJ data, logo on the right spanning all 7 rows (rowspan)
+// tool parameters table including the total time; an empty tool ({}) gives empty cells to fill in by hand,
+// including the head row (no "T |", the tool number and name are written there by hand)
+function toolInfo(tool, totalTime) {
+  const head = tool.t === undefined ? NBSP : `T ${clean(tool.t)} | ${clean(tool.code)}`;
+  return el('table', { class: 'tool-info' },
+    el('tr', { class: 'head' }, el('th', { colspan: '4' }, head)),
+    row4('Int.označ.1', tool.code, 'Délka nástroje', tool.length),
+    row4('Průměr', tool.diameter, 'Vyložení', tool.overhang),
+    row4('Poloměr zaoblení rohu', tool.radius, 'Užitečná délka', tool.usableLength),
+    el('tr', {}, el('th', {}, 'Materiál nástroje'), el('td', {}, NBSP),
+                 el('th', {}, 'Celkový čas'), el('td', { class: 'sum' }, cell(totalTime))),
+    el('tr', { class: 'memo' }, el('th', {}, 'Zápis seřizovny'), el('td', { colspan: '3' }, NBSP)));
+}
+
+// operations table: column headers + the given rows
+function opsTable(rows) {
+  return el('table', { class: 'ops' },
+    el('thead', {}, el('tr', {}, ...COLUMN_HEADERS.map(h => el('th', {}, h)))), el('tbody', {}, ...rows));
+}
+
+// hidePrivate = leave out the project name, the project folder and the author's name (a sheet sent outside
+// the company): the project name is often a real order or part number, the folder path often contains
+// a Windows user name or a server name.
+// Start of the sheet: project header with logo, then the fields filled in by hand (program numbers, note, TK/TC/TP).
+// prj = fields of the PRJ line (all '' for an empty header), logoUrl = '' for no logo.
+function sheetIntro(sheet, prj, logoUrl, hidePrivate) {
+  // project header: 7 rows of PRJ data, logo on the right spanning all 7 rows (rowspan);
+  // private rows stay in place with an empty value, so the layout does not change
   const hdr = el('table', { class: 'hdr' });
   hdr.append(el('tr', {}, el('td', { class: 'title', colspan: '3' }, el('b', {}, 'SEŘIZOVACÍ LIST'))));
-  const fields = [['Název projektu', 1], ['Jméno autora', 2], ['Datum', 3], ['Adresář projektu', 4],
+  const fields = [['Název projektu', 1, true], ['Jméno autora', 2, true], ['Datum', 3], ['Adresář projektu', 4, true],
                   ['Postprocesor', 5], ['Popis stroje', 6], ['Nástrojová knihovna', 7]];
-  fields.forEach(([label, i], row) => {
-    const tr = el('tr', {}, el('th', {}, label), el('td', {}, cell(prj[i])));
+  fields.forEach(([label, i, isPrivate], row) => {
+    const tr = el('tr', {}, el('th', {}, label), el('td', {}, cell(isPrivate && hidePrivate ? '' : prj[i])));
     if (row === 0) tr.append(el('td', { class: 'logo', rowspan: '7' },
                                 logoUrl ? el('img', { src: logoUrl, width: '300', alt: 'Logo' }) : null));
     hdr.append(tr);
@@ -439,25 +511,17 @@ function buildSheet(data, logoUrl, images) {
     el('tr', {}, el('th', {}, 'Poznámka'), el('td', { class: 'note' }))));
   sheet.append(el('table', { class: 'notes times' },
     el('tr', {}, el('th', {}, 'TK'), el('td'), el('th', {}, 'TC'), el('td'), el('th', {}, 'TP'), el('td'))));
+}
 
-  // one block per tool (in T order)
-  const columnHeaders = ['#', 'Operace', 'Chlazení', 'Otáčky', 'Posuv', 'Přídavek bok', 'Přídavek dno', 'Min Z', 'Čas posuvu'];
+function buildSheet(data, logoUrl, images, hidePrivate = false) {
+  const { prj, tools, sortedKeys } = data;
+  const sheet = el('div', { class: 'sheet' });
+  sheetIntro(sheet, prj, logoUrl, hidePrivate);
+
+  // one block per tool (in T order): parameters (from its first operation) + operations
   for (const key of sortedKeys) {
-    const ops = tools.get(key), tool = ops[0];   // tool parameters are taken from its first operation
-    const totalTime = sumTimes(ops.map(o => o.time));
-
-    // tool parameters table including the total time
-    const info = el('table', { class: 'tool-info' },
-      el('tr', { class: 'head' }, el('th', { colspan: '4' }, `T ${clean(tool.t)} | ${clean(tool.code)}`)),
-      row4('Int.označ.1', tool.code, 'Délka nástroje', tool.length),
-      row4('Průměr', tool.diameter, 'Vyložení', tool.overhang),
-      row4('Poloměr zaoblení rohu', tool.radius, 'Užitečná délka', tool.usableLength),
-      el('tr', {}, el('th', {}, 'Materiál nástroje'), el('td', {}, NBSP),
-                   el('th', {}, 'Celkový čas'), el('td', { class: 'sum' }, cell(totalTime))),
-      el('tr', { class: 'memo' }, el('th', {}, 'Zápis seřizovny'), el('td', { colspan: '3' }, NBSP)));
-
-    // the tool's operations table
-    const body = el('tbody');
+    const ops = tools.get(key), tool = ops[0];
+    const rows = [];
     for (const o of ops) {
       const description = clean(o.description);
       const values = [o.operation, o.coolant, o.spindleSpeed, o.feedRate, o.sideAllowance, o.bottomAllowance, o.minZ, o.time]
@@ -465,18 +529,16 @@ function buildSheet(data, logoUrl, images) {
       if (description !== '' && description !== '-') {
         // operation with a description = 2 rows: the number spans both rows (rowspan),
         // the description spans 8 columns on top (colspan), the operation values below
-        body.append(el('tr', {}, el('td', { class: 'no', rowspan: '2' }, String(o.no)),
-                                 el('td', { class: 'description', colspan: '8' }, description)));
-        body.append(el('tr', {}, ...values));
+        rows.push(el('tr', {}, el('td', { class: 'no', rowspan: '2' }, String(o.no)),
+                               el('td', { class: 'description', colspan: '8' }, description)));
+        rows.push(el('tr', {}, ...values));
       } else {
         // operation without a description = 1 row: number + values
-        body.append(el('tr', {}, el('td', { class: 'no' }, String(o.no)), ...values));
+        rows.push(el('tr', {}, el('td', { class: 'no' }, String(o.no)), ...values));
       }
     }
-    const opsTable = el('table', { class: 'ops' },
-      el('thead', {}, el('tr', {}, ...columnHeaders.map(h => el('th', {}, h)))), body);
-
-    sheet.append(el('div', { class: 'tool', 'data-t': clean(tool.t) }, info, opsTable));
+    sheet.append(el('div', { class: 'tool', 'data-t': clean(tool.t) },
+      toolInfo(tool, sumTimes(ops.map(o => o.time))), opsTable(rows)));
   }
 
   // total project time (from the PRJ line)
@@ -509,6 +571,19 @@ function buildSheet(data, logoUrl, images) {
 }
 
 
+// Sheet without an export: empty tool blocks to fill in by hand (tools added on the machine), without total time
+// and images. withHeader = start with an empty project header, program numbers, note and TK/TC/TP.
+function buildBlankSheet(count, withHeader = false) {
+  const sheet = el('div', { class: 'sheet blank' });
+  if (withHeader) sheetIntro(sheet, Array(11).fill(''), '', false);   // empty project header, no logo
+  for (let i = 0; i < count; i++) {
+    const rows = Array.from({ length: BLANK_OP_ROWS }, () => el('tr', {}, ...COLUMN_HEADERS.map(() => el('td', {}, NBSP))));
+    sheet.append(el('div', { class: 'tool' }, toolInfo({}, ''), opsTable(rows)));
+  }
+  return sheet;
+}
+
+
 // ===== 6) MAIN FLOW =====
 
 // Shows status messages; the type 'info' | 'warning' | 'error' sets the colour.
@@ -516,6 +591,28 @@ function showStatus(messages) {
   const status = document.getElementById('status');
   status.replaceChildren(...messages.map(([type, text]) => el('div', { class: type }, text)));
   status.hidden = messages.length === 0;
+}
+
+// (Re)builds the shown sheet with the current options and shows it; print and download use this sheet.
+function showSheet() {
+  if (!current) return;
+  const hidePrivate = document.getElementById('hidePrivate').checked;
+  current.sheet = current.build(hidePrivate);
+  current.fileName = current.name(hidePrivate);
+  document.getElementById('output').replaceChildren(current.sheet);
+  document.getElementById('previewTitle').hidden = false;
+  document.getElementById('actions').hidden = false;
+  document.getElementById('hidePrivateOption').hidden = !current.hasPrivate;   // nothing to hide in an empty sheet
+}
+
+// Shows a sheet of `count` empty tool blocks (1 to MAX_BLANK_TOOLS; anything else is brought into that range),
+// with an empty project header if withHeader is true.
+function createBlankSheet(count, withHeader = false) {
+  const n = Math.min(Math.max(Math.round(Number(count)) || 1, 1), MAX_BLANK_TOOLS);
+  current = { build: () => buildBlankSheet(n, withHeader), name: () => 'blank_setup_sheet.html', hasPrivate: false, sheet: null, fileName: '' };
+  showSheet();
+  showStatus([['info', `Prázdný list pro ručně přidané nástroje: ${n} × blok nástroje, ${withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]]);
+  return n;
 }
 
 // Processes the given files: finds the export, reads it, looks up the logo and images, builds the sheet
@@ -536,7 +633,8 @@ async function processFiles(files) {
       byName.get(k).push(f);
     }
 
-    // export = text file with OP|… lines; images, our own output and large files are not read
+    // export = text file with OP|… lines; images, our own output and large files are not read.
+    // Only the first export keeps its text in memory, the others are just reported by path.
     const exports = [];
     for (const f of files) {
       const name = f.file.name;
@@ -544,7 +642,7 @@ async function processFiles(files) {
       if (/_setup_sheet\.html?$/i.test(name)) continue;
       if (f.file.size > MAX_SIZE) continue;
       const { text, encoding } = decodeText(await f.file.arrayBuffer());
-      if (/^[ \t]*OP\|/im.test(text)) exports.push({ ...f, text, encoding });
+      if (/^[ \t]*OP\|/im.test(text)) exports.push(exports.length === 0 ? { ...f, text, encoding } : f);
     }
     if (exports.length === 0) throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony data_export_report.htm?');
 
@@ -573,7 +671,8 @@ async function processFiles(files) {
     // logo: file name from the path VISI stored in PRJ; if missing, logo.png is used
     const logoName = String(data.prj[9] || '').split(/[\\/]/).pop().trim();
     const logoFile = (logoName && find(logoName)) || find('logo.png');
-    const logoUrl = logoFile ? await pngDataUrl(logoFile.file) : '';
+    const budget = { left: MAX_IMAGES_TOTAL };
+    const logoUrl = logoFile ? await pngDataUrl(logoFile.file, budget) : '';
 
     // operation images operation_image<operation number>.png; the appendix is created only if at least one was provided
     let images = null, found = 0;
@@ -582,16 +681,17 @@ async function processFiles(files) {
       images = new Map();
       for (const ops of data.tools.values()) for (const o of ops) {
         const f = find(`operation_image${o.no}.png`);
-        const url = f ? await pngDataUrl(f.file) : '';
+        const url = f ? await pngDataUrl(f.file, budget) : '';
         if (url) { images.set(o.no, url); found++; }
       }
     }
 
     // build the sheet and insert it into the page – only now does the browser render it
-    const sheet = buildSheet(data, logoUrl, images);
-    document.getElementById('output').replaceChildren(sheet);
-    document.getElementById('previewTitle').hidden = false;
-    current = { sheet, fileName: baseName + '_setup_sheet.html' };
+    // VISI names the export after the project, so with hidden details the downloaded file gets a neutral name
+    // (still ending in _setup_sheet.html, so it is ignored when loaded again)
+    current = { build: hide => buildSheet(data, logoUrl, images, hide),
+                name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '' };
+    showSheet();
 
     // summary: what was loaded and what is missing
     messages.unshift(['info', `Export: ${exp.path} (kódování ${exp.encoding}) – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
@@ -658,6 +758,15 @@ for (const id of ['pickFiles', 'pickFolder']) {
 // print and download buttons
 document.getElementById('print').addEventListener('click', () => window.print());
 document.getElementById('download').addEventListener('click', downloadSheet);
+
+// "Skrýt název projektu, adresář projektu a jméno autora" – rebuilds the preview, the print and the download follow it
+document.getElementById('hidePrivate').addEventListener('change', showSheet);
+
+// "Vytvořit prázdný list" – empty tool blocks without an export
+document.getElementById('blankSheet').addEventListener('click', () => {
+  const input = document.getElementById('blankCount');
+  input.value = String(createBlankSheet(input.value, document.getElementById('blankHeader').checked));
+});
 </script>
 </body>
 </html>

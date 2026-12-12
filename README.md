@@ -82,7 +82,9 @@ Soubory potřebné ke spuštění:
 | 2️⃣ | **Otevřete soubor `setup_sheet.html`** v prohlížeči. |
 | 3️⃣ | **Označte soubor `<projekt>.htm` a složku `<projekt>_files` a přetáhněte je najednou do okna aplikace.** Lze přetáhnout i nadřazenou složku, ve které obojí leží, nebo ji vybrat tlačítkem *Vybrat složku…*. Pokud prohlížeč přetažení složky nepovolí, aplikace zobrazí hlášení; v takovém případě použijte tlačítko. |
 | 4️⃣ | **Zkontrolujte stavová hlášení** nad náhledem: počet nalezených nástrojů, operací a obrázků a upozornění na chybějící soubory. |
-| 5️⃣ | Pro tisk použijte tlačítko **Tisk / uložit jako PDF**, pro uložení tlačítko **Stáhnout HTML**. Stažený soubor `<projekt>_setup_sheet.html` obsahuje obrázky v textové podobě a lze jej archivovat nebo předat bez dalších souborů. |
+| 5️⃣ | Pro tisk použijte tlačítko **Tisk / uložit jako PDF**, pro uložení tlačítko **Stáhnout HTML**. Stažený soubor `<projekt>_setup_sheet.html` obsahuje obrázky v textové podobě a lze jej archivovat nebo předat bez dalších souborů. Před předáním listu mimo firmu lze zaškrtnout volbu **Skrýt název projektu, adresář projektu a jméno autora**; tyto údaje se pak nezobrazí v náhledu, v tisku ani ve staženém souboru a stažený soubor dostane neutrální název `anonymized_setup_sheet.html`. |
+
+**Prázdný list pro ručně přidané nástroje:** bez načtení exportu lze pod oblastí pro přetažení zadat počet nástrojů (1–30) a použít tlačítko **Vytvořit prázdný list**. Vznikne list s prázdnými bloky nástrojů (parametry a šest řádků operací) k ručnímu vyplnění, bez celkového času a obrázků. Hlavička projektu, čísla programů, poznámka a pole TK/TC/TP se vloží prázdné pouze při zaškrtnutí volby **s prázdnou hlavičkou**. Tisk a stažení fungují stejně jako u běžného listu; stažený soubor má název `blank_setup_sheet.html`.
 
 Podporované kódování exportu: windows-1250 (výchozí kódování VISI v české verzi Windows) a UTF-8. Kódování se rozpozná automaticky.
 
@@ -95,10 +97,13 @@ Export z VISI je zpracováván jako nedůvěryhodný vstup. Aplikace ani stažen
 | Pravidlo | Technické zajištění |
 |---|---|
 | 🚫 **Bez síťové komunikace** | `Content-Security-Policy` v obou souborech blokuje veškerou síťovou komunikaci i načítání externích zdrojů. Data z exportu neopouštějí počítač. |
+| 🔐 **Jen vlastní skript** | CSP aplikace povoluje pouze skript se shodným otiskem SHA-256. Jakýkoli jiný skript, například vložený z dat, prohlížeč odmítne. |
 | 🔤 **Data pouze jako text** | Obsah exportu se do stránky vkládá výhradně jako text, nikoli jako HTML. Kód obsažený v exportu se nespustí. |
-| 🖼️ **Obrázky** | Přijímají se pouze soubory PNG (kontrola signatury souboru) do velikosti 50 MB. Obrázky jsou vloženy přímo do seřizovacího listu. |
+| 🖼️ **Obrázky** | Přijímají se pouze soubory PNG (kontrola signatury souboru) do velikosti 10 MB, všechny obrázky listu dohromady do 100 MB. Obrázky jsou vloženy přímo do seřizovacího listu. |
+| 🧯 **Odolnost proti zahlcení** | Počet načítaných souborů (100), velikost souboru exportu (50 MB) a počet procházených podsložek (200) jsou omezeny. Čtení čísel z exportu probíhá v lineárním čase, takže ani podvržená dlouhá hodnota stránku nezablokuje. |
 | 📄 **Stažený list** | Neobsahuje skripty ani odkazy; slouží pouze k zobrazení a tisku. |
 | 📝 **Šablona reportu** | `data_export_report.htm` obsahuje pouze prostý text a proměnné VISI, bez skriptů, odkazů a atributů. |
+| 🕶️ **Skrytí interních údajů** | Volba **Skrýt název projektu, adresář projektu a jméno autora** odstraní z listu název projektu (často skutečné číslo zakázky nebo dílu), cestu k projektu (často obsahuje uživatelské jméno nebo název serveru) a jméno autora. Název staženého souboru, který jinak vychází z názvu projektu, se nahradí neutrálním `anonymized_setup_sheet.html`. |
 | 💾 **Žádné ukládání dat** | Aplikace nepoužívá cookies ani úložiště prohlížeče. Jediným zápisem na disk je stažení listu na pokyn uživatele. |
 
 Dodržení pravidel ověřují automatické testy v `test/security.test.js`, které se spouštějí před každým commitem.
@@ -110,13 +115,15 @@ Dodržení pravidel ověřují automatické testy v `test/security.test.js`, kte
 
 | Test | Ověřovaná vlastnost |
 |---|---|
-| 🛡️ **CSP aplikace** | Pravidla CSP odpovídají specifikaci a uplatní se před načtením stylů a skriptu |
+| 🛡️ **CSP aplikace** | Pravidla CSP odpovídají specifikaci, skript je povolen pouze otiskem SHA-256 a pravidla se uplatní před načtením stylů a skriptu |
 | 🌐 **Externí zdroje** | Stránka neobsahuje internetové adresy, externí soubory, rizikové značky (`iframe`, `form`, `svg` aj.) ani obsluhy událostí typu `onclick` |
 | 🧑‍💻 **Kód skriptu** | Skript nekomunikuje po síti, nespouští text jako kód, neukládá data v prohlížeči a nepřistupuje k disku ani ke schránce |
 | 🧱 **Tvorba prvků** | Prvky stránky vznikají pouze z povoleného seznamu značek; jediným odkazem je tlačítko pro stažení |
 | 📑 **Ukázkový export** | Náhled i stažený soubor splňují všechna pravidla |
 | ☠️ **Podvržený export** | Škodlivý kód v datech, v názvu souboru a v podvržených obrázcích se nespustí a zobrazí se pouze jako text |
-| 🐘 **Příliš velký soubor** | Soubor nad 50 MB je odmítnut i v případě, že má signaturu PNG |
+| 🐘 **Příliš velký obrázek** | Obrázek nad 10 MB je odmítnut i v případě, že má signaturu PNG; obrázky nad 100 MB dohromady zastaví zpracování s hlášením |
+| ⏱️ **Dlouhé hodnoty v exportu** | Číslo o 200 000 číslicích se zpracuje bez zablokování stránky (ochrana proti ReDoS) |
+| 📂 **Hluboko vnořená složka** | Složka s více než 200 podsložkami zastaví zpracování se srozumitelným hlášením (v `test/sheet.test.js`) |
 
 </details>
 
@@ -143,6 +150,7 @@ cd SETUP-SHEET
 npm install     # instalace jsdom pro testy a aktivace pre-commit hooku
 npm test        # spuštění funkčních a bezpečnostních testů
 npm run example # nové sestavení ukázky výsledku example/generated_setup_sheet.html
+npm run csp-hash # přepočet otisku skriptu v CSP po změně skriptu v setup_sheet.html
 ```
 
 | Cesta | Obsah |
@@ -153,13 +161,14 @@ npm run example # nové sestavení ukázky výsledku example/generated_setup_she
 | 🧾 `example/generated_setup_sheet.html` | Ukázka výsledku: seřizovací list sestavený z testovacích dat |
 | 🧪 `test/sheet.test.js` | Funkční testy (nástroje, časy, obrázky, přetažení souborů, stažený list, aktuálnost ukázky výsledku) |
 | ⚙️ `test/build_example.js` | Sestavení ukázky výsledku (`npm run example`) |
+| ⚙️ `test/csp_hash.js` | Výpočet otisku skriptu pro CSP (`npm run csp-hash`) |
 | 🔒 `test/security.test.js` | Bezpečnostní testy |
 | 🪝 `.githooks/pre-commit` | Spouští testy před každým commitem; při chybě commit zastaví |
 | 🤖 `CLAUDE.md` | Pokyny pro AI asistenta Claude Code |
 
 Změna pořadí polí v šabloně `data_export_report.htm` vyžaduje odpovídající úpravu funkce `parseExport()` v `setup_sheet.html`; shodu ověřuje test v `test/security.test.js`.
 
-Ukázku výsledku je po každé změně `setup_sheet.html` nebo testovacích dat nutné znovu sestavit příkazem `npm run example`; test v `test/sheet.test.js` jinak selže a pre-commit hook commit zastaví.
+Ukázku výsledku je po každé změně `setup_sheet.html` nebo testovacích dat nutné znovu sestavit příkazem `npm run example`; test v `test/sheet.test.js` jinak selže a pre-commit hook commit zastaví. Po každé změně skriptu v `setup_sheet.html` je dále nutné přepočítat otisk v CSP příkazem `npm run csp-hash`; se zastaralým otiskem prohlížeč skript nespustí a test v `test/security.test.js` selže.
 
 Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění, bez testů, ukázkových dat a ukázky výsledku (nastavení v `.gitattributes`).
 

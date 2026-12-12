@@ -17,9 +17,11 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { ROOT, PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
 const { EXAMPLE } = require('./build_example');
+const { scriptHash } = require('./csp_hash');
 
 // Expected CSP rules – changing them is a security decision, not a test update.
-const PAGE_CSP  = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+// The page allows only its own script by hash; when the script changes, run: npm run csp-hash
+const PAGE_CSP  = `default-src 'none'; script-src ${scriptHash(PAGE)}; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'`;
 const SHEET_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 
 // Tags that must not appear in the page or the sheet (they load foreign content, run code or submit data).
@@ -41,7 +43,8 @@ test('page: CSP is correct and takes effect before any style or script loads', (
   const csp = [...d.querySelectorAll('meta[http-equiv]')];
   assert.equal(csp.length, 1, 'exactly one meta http-equiv (CSP), no refresh etc.');
   assert.equal(csp[0].getAttribute('http-equiv'), 'Content-Security-Policy');
-  assert.equal(csp[0].getAttribute('content'), PAGE_CSP);
+  assert.doesNotMatch(csp[0].getAttribute('content'), /script-src[^;]*unsafe/, 'scripts allowed only by hash, never unsafe-inline/unsafe-eval');
+  assert.equal(csp[0].getAttribute('content'), PAGE_CSP, 'the script hash in the CSP is out of date – run: npm run csp-hash');
   assert.equal(csp[0].parentElement, d.head);
   const pos = re => PAGE.search(re);
   assert.ok(pos(/<meta http-equiv="Content-Security-Policy"/) < pos(/<style/), 'CSP must come before the first <style>');
@@ -130,6 +133,15 @@ test('sample export: the sheet on the page and the downloaded file are safe', as
   checkDownloaded((await download(w)).html);
 });
 
+test('empty sheet for tools added by hand: the page and the downloaded file are safe', async () => {
+  const w = openPage();
+  for (const withHeader of [false, true]) {
+    w.createBlankSheet(3, withHeader);
+    checkDom(w.document.getElementById('output'), 'empty sheet preview');
+    checkDownloaded((await download(w)).html);
+  }
+});
+
 test('example result in example/ is safe like any downloaded sheet', () => {
   const html = fs.readFileSync(EXAMPLE, 'utf8').replace(/^\uFEFF/, '');
   checkDownloaded(html);
@@ -178,9 +190,9 @@ test('malicious export: code in the data is never executed or inserted as HTML',
   assert.equal(executed, 0, 'nothing may be executed');
 });
 
-test('oversized file (over 50 MB) is rejected, even if it looks like a PNG', async () => {
+test('oversized image (over 10 MB) is rejected, even if it looks like a PNG', async () => {
   const w = openPage();
-  const hugePng = Buffer.alloc(51 * 1024 * 1024);
+  const hugePng = Buffer.alloc(11 * 1024 * 1024);
   Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]).copy(hugePng);   // PNG signature at the start
   await w.processFiles([
     makeFile(w, 'a.htm', 'OP|1|Type|K|10|0|80|60|40|Op|Kap|1000|100|0|0|0|00:00:30|'),
@@ -190,6 +202,35 @@ test('oversized file (over 50 MB) is rejected, even if it looks like a PNG', asy
   assert.ok(sheet);
   assert.equal(sheet.querySelector('img[alt="Operace 1"]'), null);
   assert.ok(sheet.querySelector('.img-missing'));
+});
+
+test('images together over 100 MB stop processing with a message instead of filling the memory', async () => {
+  const w = openPage();
+  const png = fs.readFileSync(path.join(SAMPLE_DIR, 'operation_image1.png'));
+  const op = n => `OP|1|Type|K|10|0|80|60|40|Op|Kap|1000|100|0|0|0|00:00:30|${n}`;
+  const files = [makeFile(w, 'a.htm', Array.from({ length: 11 }, (_, i) => op(i + 1)).join('\n'))];
+  for (let i = 1; i <= 11; i++) {
+    const f = makeFile(w, `operation_image${i}.png`, png);
+    Object.defineProperty(f.file, 'size', { value: 9.5 * 1024 * 1024 });   // 11 × 9.5 MB, each under the 10 MB limit
+    files.push(f);
+  }
+  await w.processFiles(files);
+  assert.equal(w.document.querySelector('#output .sheet'), null);
+  assert.match(w.document.getElementById('status').textContent, /Obrázky mají dohromady více než 100 MB/);
+});
+
+test('crafted export with very long numbers does not freeze the page (no ReDoS)', async () => {
+  const w = openPage();
+  const long = '1'.repeat(200000) + 'x';   // took minutes with the former regular expression
+  let t = Date.now();
+  assert.ok(Number.isNaN(w.parseNumber(long)));
+  assert.equal(w.sumTimes([long + ':00']), '-');
+  await w.processFiles([makeFile(w, 'a.htm', `OP|${long}|Type|K|10|0|80|60|40|Op|Kap|1000|100|0|0|0|${long}|`)]);
+  assert.ok(w.document.querySelector('#output .sheet'));
+  assert.ok(Date.now() - t < 1000, `processing took ${Date.now() - t} ms`);
+  // the numbers accepted stay the same
+  for (const [s, v] of [['12', 12], ['12.5', 12.5], ['5.', 5], ['.5', 0.5], ['-3.2e4', -32000], [' +7 ', 7]]) assert.equal(w.parseNumber(s), v, s);
+  for (const s of ['1.2.3', 'e5', '.', '', '1,5', '00:10', '0x10', 'Infinity']) assert.ok(Number.isNaN(w.parseNumber(s)), s);
 });
 
 
