@@ -31,7 +31,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-aDd5d5LBjmwNeKEjN/XmnaTUlTHR1Ni5IbmcPmL7GQc='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-6wqAeZEeaTZ3Oo9Swiq0kJDDwZJD7Grzq+tj+ptMJcM='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -284,7 +284,7 @@
      the sheet already shown stays until a new one is made. -->
 <header class="topbar">
  <div class="topbar-content">
-  <h1>Seřizovací list z exportu VISI <span class="version" id="appVersion">verze 1.1.0+dev</span></h1>
+  <h1>Seřizovací list z exportu VISI <span class="version" id="appVersion">verze 2.0.0</span></h1>
   <nav class="menu" role="tablist" aria-label="Způsob sestavení listu">
     <button type="button" role="tab" id="tabReport" data-panel="report" aria-controls="panelReport" aria-selected="true">List z reportu</button>
     <button type="button" role="tab" id="tabBlank" data-panel="blank" aria-controls="panelBlank" aria-selected="false">Prázdný list</button>
@@ -423,7 +423,7 @@ const NBSP = ' ';                    // non-breaking space – keeps the height
 // tells which version made it. A release has "X.Y.Z" (the latest release of CHANGELOG.md); between releases, with
 // changes under "Nevydáno", the development branch has "X.Y.Z+dev" (X.Y.Z = the last release). A test checks both,
 // and that the top bar (#appVersion) shows the same.
-const APP_VERSION = '1.1.0+dev';
+const APP_VERSION = '2.0.0';
 const MAX_FILES = 500;                    // safety limit in case someone drops e.g. a whole drive; enough for an export
                                           // with a few hundred operations (one image each)
 const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export

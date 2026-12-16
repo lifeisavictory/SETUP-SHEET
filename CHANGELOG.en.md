@@ -16,6 +16,10 @@ Changes in the development branch `dev` that are not yet in `main` are recorded 
 
 ## [Unreleased]
 
+No changes yet.
+
+## [2.0.0] - 2026-12-16
+
 ### Added
 
 - The last line of the setup sheet states the version of the application that made it; it is printed and saved. A merged sheet also states the versions of the merged sheets. **Editace listu** (Sheet editing) reports the version that made an opened sheet.

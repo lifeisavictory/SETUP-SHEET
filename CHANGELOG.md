@@ -16,6 +16,10 @@ Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují 
 
 ## [Nevydáno]
 
+Zatím žádné změny.
+
+## [2.0.0] - 2026-12-16
+
 ### Přidáno
 
 - Poslední řádek seřizovacího listu uvádí verzi aplikace, ve které list vznikl; tiskne se i ukládá. Spojený list uvádí i verze spojených listů. **Editace listu** po otevření hlásí verzi, ve které list vznikl.
