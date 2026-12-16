@@ -30,6 +30,8 @@ npm-debug.log*
 .claude/
 # local session log, kept only on this computer (the rest of docs/ is the documentation and belongs here)
 /docs/session-log.md
+# local notes and copies of third-party documentation (e.g. the VISI help on report variables), not published
+/local/
 
 # ===== system files =====
 Thumbs.db
