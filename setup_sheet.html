@@ -15,7 +15,8 @@
             a <project>_files folder with the logo and operation images. The user drops both as they
             are (nothing has to be moved); this page then builds the setup sheet entirely in the browser.
   Input:    <project>.htm together with the <project>_files folder (or the folder containing both);
-            an export moved into <project>_files works as well
+            an export moved into <project>_files works as well;
+            menu "Editace listu": a downloaded sheet opened again; "Spojení listů": several downloaded sheets → one
   Output:   sheet preview on the page, print/PDF, or download as a standalone HTML file
 
   The Content-Security-Policy below forbids any network communication. Only the script and styles
@@ -26,7 +27,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-9ub9PhnZhkoi2rm0pUjVP2Io8sjw3ckTLIJXmwQx1R4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-Kg9H5RzblKTdgDNw+f/EQkLGTBU0DJv5iBr9ws77bCA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -38,9 +39,41 @@
   .ui           { background: linear-gradient(135deg, #1E3A5F, #2B5288); color: #fff;
                   padding: 22px 8px 24px; min-width: 948px; box-shadow: 0 3px 10px rgba(0, 0, 0, .3); }
   .ui-content   { width: 948px; margin: 0 auto; }
-  .ui h1        { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: .3px; }
-  .subtitle     { margin: 0 0 16px; font-size: 13px; color: #BFD3EE; }
-  .dropzone     { border: 2px dashed #7FB3F5; background: rgba(255, 255, 255, .08);
+
+  /* header: title on the left, menu on the right; a lighter blue bar of its own, so that it stands out from the
+     (often dark) browser toolbar above and from the dark panel below, separated from the panel by a light blue line;
+     sticky = stays at the top of the window while the sheet preview is scrolled */
+  .topbar       { position: sticky; top: 0; z-index: 10; background: #33629F; color: #fff;
+                  padding: 12px 8px; min-width: 948px; border-bottom: 3px solid #7FB3F5;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  .topbar-content { width: 948px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center;
+                  justify-content: space-between; gap: 10px 24px; }
+  .topbar h1    { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .3px; }
+  /* menu: items as plain text separated by a vertical line (frame on the right only, none after the last);
+     not bold; the selected item is white with a thin white line under the text */
+  .menu         { display: flex; flex-wrap: wrap; align-items: center; }
+  .menu button  { cursor: pointer; font: inherit; font-size: 14px; font-weight: 400; padding: 4px 16px;
+                  background: none; color: #E3ECF8; border: none; border-right: 1px solid rgba(255, 255, 255, .45);
+                  border-radius: 0; }
+  .menu button:last-child { border-right: none; padding-right: 0; }
+  .menu button:hover { color: #fff; }
+  .menu button[aria-selected="true"] { color: #fff; cursor: default;
+                  text-decoration: underline; text-decoration-color: #fff; text-decoration-thickness: 1px;
+                  text-underline-offset: 5px; }
+  .menu button:focus-visible { outline: 2px solid #F5B83D; outline-offset: 2px; }
+  /* warning under the menu before an unsaved sheet is discarded (confirmDiscard, part 8): full width, yellow
+     like a warning message; [hidden] must win over display: flex */
+  .leave-warning { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+                  padding: 8px 12px; border-radius: 6px; border-left: 6px solid #EAB308;
+                  background: #FEF9C3; color: #713F12; font-size: 13px; }
+  .leave-warning[hidden] { display: none; }
+  .leave-warning span { flex: 1 1 auto; }
+  .leave-warning button { cursor: pointer; font: inherit; font-weight: 600; border-radius: 6px; padding: 5px 12px;
+                  border: 1px solid #A16207; background: #fff; color: #713F12; }
+  .leave-warning button:hover { background: #FEF08A; }
+  .leave-warning button:focus-visible { outline: 2px solid #13263F; outline-offset: 2px; }
+  /* panel of the selected menu item (drop area or the empty sheet settings): the same solid frame for all */
+  .dropzone, .panel { border: 2px solid #7FB3F5; background: rgba(255, 255, 255, .08);
                   padding: 16px 20px; border-radius: 10px; transition: background .15s; }
   .dropzone p   { margin: 6px 0; }
   .dropzone .hint { margin-top: 14px; }   /* instructions set apart from the main sentence above */
@@ -55,7 +88,8 @@
   }
   .button:hover { background: #2563EB; }
   .small        { font-size: 12px; color: #BFD3EE; }
-  .blank-row    { margin: 14px 0 0; font-size: 13px; color: #DCE8F8; }
+  .blank-row    { margin: 0; font-size: 13px; color: #DCE8F8; }
+  .panel .small { margin: 12px 0 0; }
   .blank-row input[type="number"] { width: 52px; font: inherit; padding: 5px 6px; margin: 0 4px; border: none; border-radius: 4px; }
   .blank-row .option { margin-left: 8px; cursor: pointer; }
   .blank-row .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
@@ -94,6 +128,27 @@
   .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
   .actions-hint   { flex-basis: 100%; margin: 0; font-size: 13px; color: #4B5563; }   /* own row under the buttons */
 
+  /* pairing table of "Spojení listů": a light card like the output bar; rows of one block share a background,
+     a block starts with a darker line, values that differ within a block are yellow */
+  .pairing        { margin-top: 24px; padding: 14px 18px; background: #F8FAFC; color: #1F2937; border-radius: 10px;
+                    box-shadow: 0 2px 10px rgba(0, 0, 0, .3); font-size: 13px; }
+  .pairing[hidden] { display: none; }
+  .pairing-hint   { margin: 6px 0 12px; color: #4B5563; }
+  .pairing table  { border-collapse: collapse; width: 100%; }
+  .pairing th     { text-align: left; font-weight: 600; color: #4B5563; border-bottom: 2px solid #94A3B8; padding: 4px 6px; }
+  .pairing td     { padding: 4px 6px; border-top: 1px solid #E2E8F0; }
+  .pairing tr.odd td  { background: #fff; }
+  .pairing tr.even td { background: #EEF2F7; }
+  .pairing tr.block-start td { border-top: 2px solid #94A3B8; }
+  .pairing td.diff { background: #FEF9C3; font-weight: 600; }
+  .pairing select { font: inherit; padding: 2px 4px; max-width: 230px; }
+  .pairing-files  { margin: 0 0 12px; padding: 8px 12px; background: #EEF2F7; border-left: 4px solid #94A3B8; border-radius: 4px; }
+  .pairing-files b { display: block; margin-bottom: 2px; }
+  .pairing td.file { white-space: nowrap; }
+  .pairing .build { cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; padding: 9px 20px; margin-top: 6px;
+                    border: 2px solid #E0A21F; border-radius: 8px; background: #F5B83D; color: #1E3A5F; }
+  .pairing .build:hover { background: #E0A21F; }
+
   /* sheet preview: white paper with a shadow; hidden while #output is empty */
   .desk          { padding: 0 8px; min-width: 948px; }
   .preview-title { width: 948px; margin: 28px auto 8px; font-size: 12px; font-weight: 600;
@@ -113,10 +168,11 @@
 
   /* when printing, the controls disappear and only the sheet remains */
   @media print  {
-    .ui, .preview-title, .add-tool { display: none; }
+    .topbar, .ui, .preview-title, .add-tool { display: none; }   /* .ui includes the pairing table */
     body    { background: #fff; }
     .desk   { padding: 0; min-width: 0; }
     #output { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    body.print-no-images #output .images { display: none; }   /* "Netisknout obrázky operací": preview and download keep them */
   }
 </style>
 
@@ -150,6 +206,7 @@
   /* tool block = parameters + operations; never split across two printed pages */
   .sheet .tool               { margin-bottom: 32px; page-break-inside: avoid; }
   .sheet .tool-info .head th { background: #fff; text-align: left; font-size: 17px; padding: 8px 8px; text-transform: none; }
+  .sheet .tool-info .head .t-label { background: #E1ECDB; }   /* label "T", the number and the name beside it */
   .sheet .tool-info th       { background: #E1ECDB; text-align: left; width: 25%; }
   .sheet .tool-info td       { text-align: center; width: 25%; }
   .sheet .tool-info .sum     { font-weight: bold; }
@@ -191,18 +248,37 @@
 </head>
 <body>
 
+<!-- header: title and menu, stays at the top of the window while scrolling (sticky); not printed.
+     Each menu button shows its own panel below and hides the others (showPanel, part 8);
+     the sheet already shown stays until a new one is made. -->
+<header class="topbar">
+ <div class="topbar-content">
+  <h1>Seřizovací list z exportu VISI</h1>
+  <nav class="menu" role="tablist" aria-label="Způsob sestavení listu">
+    <button type="button" role="tab" id="tabReport" data-panel="report" aria-controls="panelReport" aria-selected="true">List z reportu</button>
+    <button type="button" role="tab" id="tabBlank" data-panel="blank" aria-controls="panelBlank" aria-selected="false">Prázdný list</button>
+    <button type="button" role="tab" id="tabEdit" data-panel="edit" aria-controls="panelEdit" aria-selected="false">Editace listu</button>
+    <button type="button" role="tab" id="tabMerge" data-panel="merge" aria-controls="panelMerge" aria-selected="false">Spojení listů</button>
+  </nav>
+  <div class="leave-warning" id="leaveWarning" role="alertdialog" aria-labelledby="leaveWarningText" hidden>
+    <span id="leaveWarningText">Rozpracovaný list není uložený. Pokud nebude stažen tlačítkem „Stáhnout HTML“, pokračováním se ztratí.</span>
+    <button type="button" id="leaveDiscard">Pokračovat bez uložení</button>
+    <button type="button" id="leaveStay">Zpět k listu</button>
+  </div>
+ </div>
+</header>
+
 <!-- control panel; elements marked "hidden" are shown by JavaScript once there is something to show -->
 <div class="ui" id="ui">
  <div class="ui-content">
-  <h1>Seřizovací list z exportu VISI</h1>
-  <p class="subtitle">Nástroj pro sestavení listu – tato část se netiskne ani neukládá.</p>
-  <div class="dropzone">
+  <!-- one export → one sheet -->
+  <div class="dropzone" id="panelReport" role="tabpanel" aria-labelledby="tabReport">
     <p><b>Přetáhněte sem export <code>report_name.htm</code> VISI reportu uskutečněný přes <code>data_export_report.htm</code>
        spolu se složkou <code>report_name_files</code>,
        ve které jsou logo a obrázky operací.</b></p>
-    <p class="hint">Nic není potřeba přesouvat.<br>
-       Obojí označte a přetáhněte najednou.<br>
-       Případně přetáhněte složku, ve které obojí leží.</p>
+    <p class="hint">Obojí označte a přetáhněte najednou.<br>
+       Případně přetáhněte složku, ve které obojí leží.<br>
+       Pokud nechcete ukládat obrázky operací, vyberte jen samotný soubor reportu.</p>
     <p>
       <!-- hidden file inputs; opened by clicking the button (label) -->
       <label class="button">Vybrat soubory…<input type="file" id="pickFiles" multiple hidden></label>
@@ -211,16 +287,52 @@
     <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
   </div>
   <!-- without an export: a sheet of empty tool blocks to fill in by hand (tools added on the machine) -->
-  <p class="blank-row">Bez exportu – prázdné bloky pro ručně přidané nástroje:
-    <label>počet <input type="number" id="blankCount" min="1" max="30" value="1"></label>
-    <label class="option"><input type="checkbox" id="blankHeader"> s prázdnou hlavičkou</label>
-    <button type="button" id="blankSheet" class="button">Vytvořit prázdný list</button></p>
+  <div class="panel" id="panelBlank" role="tabpanel" aria-labelledby="tabBlank" hidden>
+    <p class="blank-row">Bez exportu – prázdné bloky pro ručně přidané nástroje:
+      <label>počet <input type="number" id="blankCount" min="1" max="30" value="1"></label>
+      <label class="option"><input type="checkbox" id="blankHeader"> s prázdnou hlavičkou</label>
+      <button type="button" id="blankSheet" class="button">Vytvořit prázdný list</button></p>
+    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
+  </div>
+  <!-- a sheet downloaded earlier → corrections; reads the data the sheet carries (editSheet, part 7) -->
+  <div class="dropzone" id="panelEdit" role="tabpanel" aria-labelledby="tabEdit" hidden>
+    <p><b>Přetáhněte sem dříve stažený seřizovací list <code>…_setup_sheet.html</code>.</b></p>
+    <p class="hint">List se otevře v náhledu se všemi hodnotami, ručními zápisy a obrázky.<br>
+       Hodnoty opravte kliknutím do buňky a list znovu vytiskněte nebo stáhněte.<br>
+       Otevřít lze list stažený tlačítkem „Stáhnout HTML“ od verze aplikace s touto záložkou.</p>
+    <p><label class="button">Vybrat list…<input type="file" id="pickSheet" accept=".html,.htm" hidden></label></p>
+    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
+  </div>
+  <!-- several downloaded sheets → one common sheet (mergeSheets, part 7) -->
+  <div class="dropzone" id="panelMerge" role="tabpanel" aria-labelledby="tabMerge" hidden>
+    <p><b>Přetáhněte sem několik dříve stažených seřizovacích listů <code>…_setup_sheet.html</code>.
+       Vznikne z nich jeden společný seřizovací list.</b></p>
+    <p class="hint">Převezmou se i ručně vyplněné hodnoty a obrázky, které listy obsahují.<br>
+       Po načtení se zobrazí párování nástrojů: návrh spojí nástroje se stejným číslem T, upravit ho lze ručně.<br>
+       Operace se číslují průběžně, listy v abecedním pořadí podle cesty. Případně přetáhněte složku, ve které listy leží.</p>
+    <p>
+      <label class="button">Vybrat listy…<input type="file" id="pickMergeFiles" accept=".html,.htm" multiple hidden></label>
+      <label class="button">Vybrat složku…<input type="file" id="pickMergeFolder" webkitdirectory hidden></label>
+    </p>
+    <p class="small">Vše se zpracuje jen v tomto prohlížeči. Obsah se nikam neodesílá.</p>
+  </div>
   <div class="status" id="status" hidden></div>
+  <!-- "Spojení listů": which tools of the exports share a block; filled in by showPairing() (part 6), not printed -->
+  <div class="pairing" id="pairing" hidden>
+    <span class="actions-label">Párování nástrojů</span>
+    <p class="pairing-hint">Nástroje se stejným blokem se v listu spojí do jednoho. Návrh je podle čísla T; v prvním sloupci lze nástroj přesunout
+       do jiného bloku nebo do samostatného. Hodnoty, které se v bloku liší, jsou zvýrazněné – v listu budou uvedené všechny.</p>
+    <div class="pairing-files" id="pairingFiles"></div>
+    <div id="pairingTable"></div>
+    <p><button type="button" id="buildMerged" class="build">Sestavit spojený list</button></p>
+  </div>
   <div class="actions" id="actions" hidden>
     <span class="actions-label">Hotový list</span>
     <button type="button" id="print">Tisk / uložit jako PDF</button>
     <button type="button" id="download" class="secondary">Stáhnout HTML</button>
     <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
+    <!-- only for a sheet with the image appendix; leaves it out of the print and the PDF (class on <body>, see @media print) -->
+    <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> Netisknout obrázky operací</label>
     <p class="actions-hint">Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu.</p>
   </div>
  </div>
@@ -239,27 +351,39 @@
   PROCESSING FLOW
    files (drop / picker)   → part 2  read files and decode text
    export text             → part 3  parse PRJ|… and OP|… lines, group operations by tool
+                                     ("Spojení listů": tools of several downloaded sheets joined into one)
                              part 4  sum the times of each tool
    data                    → part 5  build the sheet (tables)
    finished sheet          → part 6  insert into the page and report status
-                             part 7  download as an HTML file
+                             part 7  download as an HTML file (with the data for later editing);
+                                     "Editace listu": open such a downloaded sheet again
    processFiles() in part 6 drives the whole process; the event handlers in part 8 call it.
 */
 'use strict';
 
 const NBSP = ' ';                    // non-breaking space – keeps the height of an empty cell
-const MAX_FILES = 100;                    // safety limit in case someone drops e.g. a whole drive
+const MAX_FILES = 500;                    // safety limit in case someone drops e.g. a whole drive; enough for an export
+                                          // with a few hundred operations (one image each)
 const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export
 const MAX_IMAGE = 10 * 1024 * 1024;       // one image; images from VISI have kilobytes to hundreds of kB
 const MAX_IMAGES_TOTAL = 100 * 1024 * 1024; // all images in the sheet together (they stay in memory and in the download)
 const MAX_DIRS = 200;                     // folders walked in a dropped folder (e.g. deeply nested empty folders)
+const MAX_MERGE = 20;                     // downloaded sheets joined into one ("Spojení listů")
+const MAX_OPS = 5000;                     // operations (and tools) in the data a downloaded sheet carries ("Editace listu", part 7)
+const MAX_TEXT = 5000;                    // characters of one text in that data
+const PRIVATE_PRJ = [1, 2, 4];            // PRJ fields hidden by "Skrýt název projektu…": project name, author, folder
 const MAX_BLANK_TOOLS = 30;               // empty tool blocks in a sheet without an export
 const BLANK_OP_ROWS = 6;                  // empty operation rows in each of them
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];   // first 8 bytes of every PNG
 
-// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName } – for rebuilding and download;
-// an empty sheet also has blank: { count, withHeader } – for adding more tool blocks
+// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName, edits } – for rebuilding
+// and download (edits = texts typed into the cells, in memory only); a sheet from an export also has kind ('report' or
+// 'merged'), data, logoUrl, images, baseName (reportSheet), an empty sheet blank: { count, withHeader } – for adding more
+// tool blocks (blankSheet)
 let current = null;
+// number of the current processing run; clearAll() raises it, so a processFiles() or a drop still running
+// for the previous menu item sees that it is out of date and drops its result
+let run = 0;
 
 // An exceeded safety limit; its message is shown to the user as it is (not as "the browser cannot read …").
 class LimitError extends Error {}
@@ -421,43 +545,154 @@ async function pngDataUrl(file, budget) {
     "2|V6|6"    → [ operation #2, operation #4 ]
   Finally the tools are sorted by T number (2 before 10). Operation numbers keep the machining order.
 */
+// fields of an operation (all text) in the order of the OP line after "OP|"; the last one, the operation
+// description entered by the user, is optional
+const OP_FIELDS = ['t', 'type', 'code', 'diameter', 'radius', 'length', 'overhang', 'usableLength', 'operation', 'coolant',
+                   'spindleSpeed', 'feedRate', 'sideAllowance', 'bottomAllowance', 'minZ', 'time', 'description'];
+
 function parseExport(text) {
   const prj = Array(11).fill('');
-  const tools = new Map();                // keeps insertion order (like LinkedHashMap in Java)
-  let order = 0;
+  const ops = [];
   for (const line of text.split(/\r\n|\n|\r/)) {
     const p = line.trim().split('|');
     const kind = p[0].toUpperCase();
     if (kind === 'PRJ') { for (let i = 0; i < p.length && i < 11; i++) prj[i] = p[i]; continue; }
     if (kind !== 'OP' || p.length < 17) continue;   // any other export lines are skipped
-    order++;
-    const op = {
-      no: order, t: p[1], type: p[2], code: p[3], diameter: p[4], radius: p[5],
-      length: p[6], overhang: p[7], usableLength: p[8],
-      operation: p[9], coolant: p[10], spindleSpeed: p[11], feedRate: p[12],
-      sideAllowance: p[13], bottomAllowance: p[14], minZ: p[15], time: p[16],
-      description: p.length > 17 ? p[17] : ''   // operation description entered by the user (optional)
-    };
-    const key = `${op.t}|${op.code}|${op.diameter}`;
+    const op = { no: ops.length + 1 };
+    OP_FIELDS.forEach((field, i) => { op[field] = p[i + 1] ?? ''; });
+    ops.push(op);
+  }
+  return groupOps(prj, ops);
+}
+
+// Sheet data from the PRJ fields and the operations (in the order of their numbers): operations grouped by tool
+// with the key T|Code|Diameter, tools sorted by T number. Also used for merged exports and for a sheet opened
+// for editing (part 7).
+function groupOps(prj, ops) {
+  const tools = new Map();                // keeps insertion order (like LinkedHashMap in Java)
+  for (const op of ops) {
+    // a merged sheet: the block number keeps apart blocks the user wants apart, even with the same parameters
+    const key = `${op.t}|${op.code}|${op.diameter}` + (op.block ? `|${op.block}` : '');
     if (!tools.has(key)) tools.set(key, []);
     tools.get(key).push(op);
   }
-  // sort by T number; an unreadable T goes last
-  const toolNumber = key => { const n = parseNumber(key.split('|')[0]); return Number.isNaN(n) ? Infinity : n; };
-  const sortedKeys = [...tools.keys()].sort((a, b) => (toolNumber(a) - toolNumber(b)) || a.localeCompare(b, 'cs'));
-  return { prj, tools, sortedKeys, operationCount: order };
+  return { prj, tools, sortedKeys: sortToolKeys(tools), operationCount: ops.length };
+}
+
+// The number of an operation as the sheet shows it: from an export its number; in a merged sheet "sheet/number"
+// (label) – the number of the joined sheet and the number the operation had there, see "Spojení listů" below.
+const opLabel = o => o.label ?? String(o.no);
+
+// Tool keys sorted by T number (a merged block with several T numbers "9 / 12" by the first one); an unreadable T goes last.
+// Operations with block numbers (a merged sheet, a sheet opened for editing) keep the order of their blocks.
+function sortToolKeys(tools) {
+  const block = key => tools.get(key)[0].block;
+  if ([...tools.keys()].every(key => block(key))) return [...tools.keys()].sort((a, b) => block(a) - block(b));
+  const toolNumber = key => { const n = parseNumber(key.split('|')[0].split(' / ')[0]); return Number.isNaN(n) ? Infinity : n; };
+  return [...tools.keys()].sort((a, b) => (toolNumber(a) - toolNumber(b)) || a.localeCompare(b, 'cs'));
+}
+
+/*
+  "Spojení listů": several downloaded setup sheets joined into one (reading them: sheetModel() in part 7).
+    - each tool of each sheet is one entry { source (sheet index), tool, material, memo, ops, block } (sheetEntries),
+    - the sheets are numbered in the order of their paths (sheetOffsets) and each operation is shown as "sheet/number"
+      (label): operation 1 of the second sheet is "2/1", so operations with the same number in different programs
+      do not mix up; a merged sheet joined again goes first (before the paths) and keeps its numbers "1/…", "2/…",
+      the next sheets go after them;
+      the legend "Spojené listy" under the notes says which sheet is which (sources: name and program numbers),
+    - inside, the operations are numbered on in a row (no: sheet 1 → 1…n, sheet 2 → n+1…, each keeping the order it
+      had in its sheet) – that number keeps the order and pairs an operation with its image in memory,
+    - which tools share one block is decided by the user in the pairing table (part 6); proposeBlocks() suggests the
+      blocks – the same T number = the same block (T is the position in the tool magazine), a tool without a T number
+      gets a block of its own; the user can then move any tool to another block or to a block of its own,
+    - a block's parameters (T, code, diameter, …) are the distinct values of its tools joined by " / " (one value
+      if they agree, numbers compared as numbers, so 20 = 20.000); each operation carries its block number, so two
+      blocks stay apart even when their parameters are the same,
+    - each header field lists the distinct values of all sheets separated by ", " (one value if they agree),
+    - the total time is the sum of the total times of the sheets.
+*/
+
+// tool parameters shown in the tool block (the operation fields that are the same for all operations of a tool)
+const TOOL_FIELDS = ['t', 'code', 'diameter', 'radius', 'length', 'overhang', 'usableLength'];
+// a value for comparing: a number as a number (20 = 20.000), text without case and surrounding spaces
+const sameValue = v => { const n = parseNumber(v); return Number.isNaN(n) ? clean(v).toLowerCase() : String(n); };
+
+// Suggests the blocks: tools with the same T number (compared as numbers) share a block; no T number = own block.
+function proposeBlocks(entries) {
+  const byT = new Map();
+  entries.forEach((e, i) => {
+    const t = clean(e.tool.t) === '' ? `#${i}` : sameValue(e.tool.t);
+    if (!byT.has(t)) byT.set(t, byT.size + 1);
+    e.block = byT.get(t);
+  });
+  renumberBlocks(entries);
+}
+
+// Numbers the blocks 1, 2, 3 … in the order of their lowest T number (as in the sheet), so the numbers stay
+// without gaps after the user moves a tool.
+function renumberBlocks(entries) {
+  // a tool of a merged sheet may have several T numbers ("1 / 5"): the first one, as sortToolKeys() takes it
+  const toolNumber = e => { const n = parseNumber(String(e.tool.t).split(' / ')[0]); return Number.isNaN(n) ? Infinity : n; };
+  const order = [...new Set(entries.map(e => e.block))].map(b => {
+    const members = entries.filter(e => e.block === b);
+    return { b, t: Math.min(...members.map(toolNumber)), first: entries.indexOf(members[0]) };
+  }).sort((x, y) => (x.t - y.t) || (x.first - y.first));
+  const number = new Map(order.map((x, i) => [x.b, i + 1]));
+  for (const e of entries) e.block = number.get(e.block);
+}
+
+// Distinct values among texts (first-seen spelling), joined by `separator`; empty values are left out.
+function joinValues(values, separator = ' / ') {
+  const seen = new Map();
+  for (const value of values) { const v = clean(value); if (v !== '' && !seen.has(sameValue(v))) seen.set(sameValue(v), v); }
+  return [...seen.values()].join(separator);
+}
+
+// Joins the sheets into one data object (as parseExport() gives) with the blocks set in `entries`.
+function mergeSheetData(models, entries) {
+  const prj = Array(11).fill('');
+  for (let i = 1; i < 8; i++) prj[i] = [...new Set(models.map(m => clean(m.prj[i])).filter(v => v !== ''))].join(', ');
+  const totals = models.map(m => clean(m.prj[8])).filter(t => t !== '');
+  prj[8] = totals.length ? sumTimes(totals) : '';
+  const ops = [];
+  for (const b of new Set(entries.map(e => e.block))) {
+    const members = entries.filter(e => e.block === b);
+    const params = Object.fromEntries(TOOL_FIELDS.map(f => [f, joinValues(members.map(m => m.tool[f]))]));
+    for (const m of members) for (const o of m.ops) ops.push({ ...o, ...params, block: b });
+  }
+  const data = groupOps(prj, ops.sort((a, b) => a.no - b.no));
+  const offsets = sheetOffsets(models);
+  data.sources = models.flatMap((m, i) => m.sources.map(s => ({ ...s, sheet: offsets[i] + s.sheet })));
+  return data;
+}
+
+// The number each sheet starts after in a merged sheet: a sheet counts one, a merged sheet as many as it joined.
+function sheetOffsets(models) {
+  let next = 0;
+  return models.map(m => { const offset = next; next += m.sources.length; return offset; });
+}
+
+// The legend of a merged sheet: "1 = <sheet> (<program numbers>), 2 = …"; the sheet names are export names, that is
+// project names, so they are left out with the details hidden.
+function sourcesText(sources, hidePrivate) {
+  return sources.map(s => {
+    const name = hidePrivate ? '' : clean(s.name), programs = clean(s.programs);
+    const what = name && programs ? `${name} (${programs})` : name || programs;
+    return what ? `${s.sheet} = ${what}` : String(s.sheet);
+  }).join(', ');
 }
 
 
 // ===== 4) SUMMING TIMES =====
 // Sums the times of one tool. "hh:mm:ss" times are converted to seconds and the result is returned as hh:mm:ss
 // again (e.g. 00:03:10 + 00:02:20 = 00:05:30). Times without a colon are summed as decimal numbers.
-// If any time is unreadable, returns "-".
+// If any time is unreadable, returns "-"; if there is no time at all (e.g. a tool added by hand), returns "".
 function sumTimes(times) {
-  let total = 0, clock = false, decimals = 0;
+  let total = 0, clock = false, decimals = 0, any = false;
   for (let t of times) {
     t = String(t ?? '').trim();
     if (t === '') continue;
+    any = true;
     if (t.includes(':')) {
       clock = true;
       let seconds = 0;
@@ -476,6 +711,7 @@ function sumTimes(times) {
       total += v;
     }
   }
+  if (!any) return '';
   if (!clock) return total.toFixed(Math.min(decimals, 20));
   const s = roundHalfEven(total);
   const two = n => String(n).padStart(2, '0');
@@ -499,12 +735,15 @@ function row4(label1, value1, label2, value2) {
 // column headers of the operations table
 const COLUMN_HEADERS = ['#', 'Operace', 'Chlazení', 'Otáčky', 'Posuv', 'Přídavek bok', 'Přídavek dno', 'Min Z', 'Čas posuvu'];
 
-// tool parameters table including the total time; an empty tool ({}) gives empty cells to fill in by hand,
-// including the head row (no "T |", the tool number and name are written there by hand)
+// tool parameters table including the total time; an empty tool ({}) gives empty cells to fill in by hand.
+// Its head row has the label "T", a cell of its own for the T number (.t-no) and one for the tool name (.t-name) –
+// the same for a tool from an export and for a block filled in by hand, so that both kinds of sheet have one form
+// (they are merged together) and the T number is always a value of its own, not a part of a free text.
 function toolInfo(tool, totalTime) {
-  const head = tool.t === undefined ? NBSP : `T ${clean(tool.t)} | ${clean(tool.code)}`;
+  const head = el('tr', { class: 'head' }, el('th', { class: 't-label' }, 'T'), el('th', { class: 't-no' }, cell(tool.t)),
+                  el('th', { class: 't-name', colspan: '2' }, cell(tool.code)));
   return el('table', { class: 'tool-info' },
-    el('tr', { class: 'head' }, el('th', { colspan: '4' }, head)),
+    head,
     row4('Int.označ.1', tool.code, 'Délka nástroje', tool.length),
     row4('Průměr', tool.diameter, 'Vyložení', tool.overhang),
     row4('Poloměr zaoblení rohu', tool.radius, 'Užitečná délka', tool.usableLength),
@@ -523,15 +762,17 @@ function opsTable(rows) {
 // the company): the project name is often a real order or part number, the folder path often contains
 // a Windows user name or a server name.
 // Start of the sheet: project header with logo, then the fields filled in by hand (program numbers, note, TK/TC/TP).
-// prj = fields of the PRJ line (all '' for an empty header), logoUrl = '' for no logo.
-function sheetIntro(sheet, prj, logoUrl, hidePrivate) {
+// prj = fields of the PRJ line (all '' for an empty header), logoUrl = '' for no logo, sources = the joined sheets
+// of a merged sheet (their legend goes under the note; not filled in by hand).
+function sheetIntro(sheet, prj, logoUrl, hidePrivate, sources = null) {
   // project header: 7 rows of PRJ data, logo on the right spanning all 7 rows (rowspan);
   // private rows stay in place with an empty value, so the layout does not change
   const hdr = el('table', { class: 'hdr' });
   hdr.append(el('tr', {}, el('td', { class: 'title', colspan: '3' }, el('b', {}, 'SEŘIZOVACÍ LIST'))));
-  const fields = [['Název projektu', 1, true], ['Jméno autora', 2, true], ['Datum', 3], ['Adresář projektu', 4, true],
+  const fields = [['Název projektu', 1], ['Jméno autora', 2], ['Datum', 3], ['Adresář projektu', 4],
                   ['Postprocesor', 5], ['Popis stroje', 6], ['Nástrojová knihovna', 7]];
-  fields.forEach(([label, i, isPrivate], row) => {
+  fields.forEach(([label, i], row) => {
+    const isPrivate = PRIVATE_PRJ.includes(i);
     // class "private" marks the cell for the edits on screen: it stays empty while the details are hidden
     const tr = el('tr', {}, el('th', {}, label), el('td', isPrivate ? { class: 'private' } : {}, cell(isPrivate && hidePrivate ? '' : prj[i])));
     if (row === 0) tr.append(el('td', { class: 'logo', rowspan: '7' },
@@ -543,7 +784,8 @@ function sheetIntro(sheet, prj, logoUrl, hidePrivate) {
   // empty fields to fill in by hand: program numbers, note, TK/TC/TP
   sheet.append(el('table', { class: 'notes' },
     el('tr', {}, el('th', {}, 'Čísla programů'), el('td', { class: 'programs' })),
-    el('tr', {}, el('th', {}, 'Poznámka'), el('td', { class: 'note' }))));
+    el('tr', {}, el('th', {}, 'Poznámka'), el('td', { class: 'note' })),
+    sources ? el('tr', {}, el('th', {}, 'Spojené listy'), el('td', { class: 'sources' }, cell(sourcesText(sources, hidePrivate)))) : null));
   sheet.append(el('table', { class: 'notes times' },
     el('tr', {}, el('th', {}, 'TK'), el('td'), el('th', {}, 'TC'), el('td'), el('th', {}, 'TP'), el('td'))));
 }
@@ -551,7 +793,7 @@ function sheetIntro(sheet, prj, logoUrl, hidePrivate) {
 function buildSheet(data, logoUrl, images, hidePrivate = false) {
   const { prj, tools, sortedKeys } = data;
   const sheet = el('div', { class: 'sheet' });
-  sheetIntro(sheet, prj, logoUrl, hidePrivate);
+  sheetIntro(sheet, prj, logoUrl, hidePrivate, data.sources);
 
   // one block per tool (in T order): parameters (from its first operation) + operations
   for (const key of sortedKeys) {
@@ -564,15 +806,15 @@ function buildSheet(data, logoUrl, images, hidePrivate = false) {
       if (description !== '' && description !== '-') {
         // operation with a description = 2 rows: the number spans both rows (rowspan),
         // the description spans 8 columns on top (colspan), the operation values below
-        rows.push(el('tr', {}, el('td', { class: 'no', rowspan: '2' }, String(o.no)),
+        rows.push(el('tr', {}, el('td', { class: 'no', rowspan: '2' }, opLabel(o)),
                                el('td', { class: 'description', colspan: '8' }, description)));
         rows.push(el('tr', {}, ...values));
       } else {
         // operation without a description = 1 row: number + values
-        rows.push(el('tr', {}, el('td', { class: 'no' }, String(o.no)), ...values));
+        rows.push(el('tr', {}, el('td', { class: 'no' }, opLabel(o)), ...values));
       }
     }
-    sheet.append(el('div', { class: 'tool', 'data-t': clean(tool.t) },
+    sheet.append(el('div', { class: 'tool' },
       toolInfo(tool, sumTimes(ops.map(o => o.time))), opsTable(rows)));
   }
 
@@ -584,17 +826,19 @@ function buildSheet(data, logoUrl, images, hidePrivate = false) {
     const section = el('div', { class: 'images' },
       el('table', { class: 'hdr' }, el('tr', {}, el('td', { class: 'title' }, el('b', {}, 'OBRÁZKY OPERACÍ')))));
     for (const key of sortedKeys) {
-      const ops = tools.get(key), tool = ops[0];
+      // a merged sheet leaves out the operations of an export given without its images folder (noImage)
+      const tool = tools.get(key)[0], ops = tools.get(key).filter(o => !o.noImage);
+      if (ops.length === 0) continue;
       const grid = el('div', { class: 'img-grid' });
       for (const o of ops) {
-        let title = `#${o.no}`;
+        let title = `#${opLabel(o)}`;
         const description = clean(o.description);
         if (description !== '' && description !== '-') title += ' | ' + description;
         const src = images.get(o.no);
         grid.append(el('div', { class: 'img-op' },
           el('div', { class: 'img-title' }, title),
           el('div', { class: 'img-spec' }, cell(o.operation)),
-          src ? el('img', { src, alt: `Operace ${o.no}` }) : el('div', { class: 'img-missing' }, 'Obrázek nenalezen')));
+          src ? el('img', { src, alt: `Operace ${opLabel(o)}` }) : el('div', { class: 'img-missing' }, 'Obrázek nenalezen')));
       }
       section.append(el('div', { class: 'img-tool' },
         el('table', { class: 'img-head' }, el('tr', {}, el('th', {}, `T ${clean(tool.t)} | ${clean(tool.code)}`))),
@@ -650,10 +894,14 @@ function blankTool() {
 
    4. The downloaded file stays a plain static document: downloadSheet() takes contenteditable off for the
       moment of serializing the sheet (the typed texts stay, saved as text) and puts it back afterwards.
+      The data stored in it (part 7) are read from the cells: a corrected value replaces the one from the export,
+      current.edits themselves are never stored.
 */
 
-// Value cells and tool head rows that the user may fill in; labels (th), the sheet title and the logo are not.
-const EDITABLE = 'td:not(.title):not(.logo), .tool-info .head th';
+// Value cells and tool head rows that the user may fill in; labels (th, the "T" of an empty block), the sheet title,
+// the logo, the number of an operation from an export (it pairs the operation with its image) and the legend
+// of a merged sheet are not.
+const EDITABLE = 'td:not(.title):not(.logo):not(.no):not(.sources), .tool-info .head th:not(.t-label)';
 
 // on = true: makes the cells editable (plain text only); on = false: makes them static again (for the download),
 // an empty cell gets its NBSP back, so it keeps its height in the downloaded file.
@@ -689,7 +937,7 @@ function onCellFocusOut(e) {
 }
 function onCellInput(e) {
   const i = editableIndex(e.target);
-  if (i >= 0) current.edits.set(i, e.target.textContent);
+  if (i >= 0) { current.edits.set(i, e.target.textContent); unsaved = true; }
 }
 
 
@@ -707,7 +955,7 @@ function showStatus(messages) {
 // The sheet is made editable and what the user has typed into it so far is put back (see FILLING IN above).
 function showSheet() {
   if (!current) return;
-  const hidePrivate = document.getElementById('hidePrivate').checked;
+  const hidePrivate = hidingPrivate();
   current.sheet = current.build(hidePrivate);
   setEditable(current.sheet, true);
   applyEdits(current.sheet, current.edits, hidePrivate);
@@ -716,8 +964,12 @@ function showSheet() {
   document.getElementById('previewTitle').hidden = false;
   document.getElementById('actions').hidden = false;
   document.getElementById('hidePrivateOption').hidden = !current.hasPrivate;   // nothing to hide in an empty sheet
+  document.getElementById('noImagesOption').hidden = !current.images;          // only a sheet with the image appendix
   showAddTool();
 }
+
+// "Skrýt název projektu…" applies to the shown sheet (an empty sheet has nothing to hide, its header is filled in by hand)
+const hidingPrivate = () => !!current && current.hasPrivate && document.getElementById('hidePrivate').checked;
 
 // "+ Přidat prázdný nástroj" under the preview: only for an empty sheet, disabled at MAX_BLANK_TOOLS.
 function showAddTool() {
@@ -732,12 +984,26 @@ function showAddTool() {
 // with an empty project header if withHeader is true.
 function createBlankSheet(count, withHeader = false) {
   const n = Math.min(Math.max(Math.round(Number(count)) || 1, 1), MAX_BLANK_TOOLS);
-  const blank = { count: n, withHeader };
-  current = { build: () => buildBlankSheet(blank.count, blank.withHeader), name: () => 'blank_setup_sheet.html',
-              hasPrivate: false, sheet: null, fileName: '', edits: new Map(), blank };
+  current = blankSheet({ count: n, withHeader });
+  unsaved = false;                       // nothing to lose until something is filled in or a block is added
   showSheet();
   showBlankStatus();
   return n;
+}
+
+// state of a shown empty sheet (see `current`); blank = { count, withHeader }, edits = what was typed in so far
+function blankSheet(blank, edits = new Map()) {
+  return { build: () => buildBlankSheet(blank.count, blank.withHeader), name: () => 'blank_setup_sheet.html',
+           hasPrivate: false, sheet: null, fileName: '', edits, blank };
+}
+
+// state of a shown sheet from an export (see `current`); kind = 'report' or 'merged', baseName = start of the file name
+function reportSheet(kind, data, logoUrl, images, baseName, edits = new Map()) {
+  // VISI names the export after the project, so with hidden details the downloaded file gets a neutral name
+  // (still ending in _setup_sheet.html, so it is ignored when loaded as an export)
+  return { build: hide => buildSheet(data, logoUrl, images, hide),
+           name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '',
+           edits, kind, data, logoUrl, images, baseName };
 }
 
 function showBlankStatus() {
@@ -754,6 +1020,7 @@ function addBlankTool() {
     setEditable(block, true);
     current.sheet.append(block);
     current.blank.count++;
+    unsaved = true;
     showAddTool();
     showBlankStatus();
   }
@@ -761,8 +1028,11 @@ function addBlankTool() {
 }
 
 // Processes the given files: finds the export, reads it, looks up the logo and images, builds the sheet
-// and shows it. Any error is shown as a red message.
+// and shows it. With several exports the first one is used and the others are reported.
+// Any error is shown as a red message.
 async function processFiles(files) {
+  const myRun = ++run;
+  hidePairing();
   document.getElementById('actions').hidden = true;
   document.getElementById('previewTitle').hidden = true;
   document.getElementById('addToolRow').hidden = true;
@@ -790,7 +1060,16 @@ async function processFiles(files) {
       const { text, encoding } = decodeText(await f.file.arrayBuffer());
       if (/^[ \t]*OP\|/im.test(text)) exports.push(exports.length === 0 ? { ...f, text, encoding } : f);
     }
-    if (exports.length === 0) throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony data_export_report.htm?');
+    if (exports.length === 0) {
+      // which files arrived (images left out) and how big – shows e.g. an empty file from the drag source or a downloaded sheet
+      const size = n => (n === 0 ? 'prázdný soubor' : n < 1024 ? `${n} B` : `${Math.ceil(n / 1024)} kB`);
+      const given = files.filter(f => !/\.(png|jpe?g|gif|bmp|svg|webp|ico)$/i.test(f.file.name));
+      const list = given.slice(0, 5).map(f => `${f.path} (${size(f.file.size)})`).join(', ') + (given.length > 5 ? ` a dalších ${given.length - 5}` : '');
+      const sheet = given.some(f => /_setup_sheet\.html?$/i.test(f.file.name))
+        ? ' Stažený seřizovací list (…_setup_sheet.html) se otevírá v záložce „Editace listu“ nebo spojuje ve „Spojení listů“.' : '';
+      throw new Error('Mezi předanými soubory není žádný s řádky OP|... – je to export ze šablony data_export_report.htm? ' +
+                      (given.length ? `Předáno: ${list}.` : 'Předány byly jen obrázky.') + sheet);
+    }
 
     const messages = [];
     const exp = exports[0];               // with several exports, the first is used and the rest are reported
@@ -831,44 +1110,298 @@ async function processFiles(files) {
         if (url) { images.set(o.no, url); found++; }
       }
     }
+    if (myRun !== run) return;            // another menu item was chosen (or other files given) meanwhile
 
     // build the sheet and insert it into the page – only now does the browser render it
-    // VISI names the export after the project, so with hidden details the downloaded file gets a neutral name
-    // (still ending in _setup_sheet.html, so it is ignored when loaded again)
-    current = { build: hide => buildSheet(data, logoUrl, images, hide),
-                name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '',
-                edits: new Map() };
+    current = reportSheet('report', data, logoUrl, images, baseName);
+    unsaved = true;
     showSheet();
 
-    // summary: what was loaded and what is missing
+    // summary: what was loaded and what is missing; no PNG at all = only the report file on purpose
+    // ("Pokud nechcete ukládat obrázky operací…"): one neutral message instead of warnings
     messages.unshift(['info', `Export: ${exp.path} (kódování ${exp.encoding}) – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
-    messages.push(logoUrl ? ['info', `Logo: ${logoFile.path}`] : ['warning', 'Logo nenalezeno (přetáhněte spolu s exportem i složku report_name_files).']);
-    if (!hasImages) messages.push(['warning', 'Obrázky operací nebyly předány, příloha s obrázky se nevytvoří.']);
-    else messages.push([found === data.operationCount ? 'info' : 'warning', `Obrázky operací: nalezeno ${found} z ${data.operationCount}.`]);
+    if (!files.some(f => /\.png$/i.test(f.file.name))) {
+      messages.push(['info', 'Předán jen soubor reportu bez složky report_name_files – list je bez loga a bez přílohy s obrázky operací.']);
+    } else {
+      messages.push(logoUrl ? ['info', `Logo: ${logoFile.path}`] : ['warning', 'Logo nenalezeno (přetáhněte spolu s exportem i složku report_name_files).']);
+      if (!hasImages) messages.push(['warning', 'Obrázky operací nebyly předány, příloha s obrázky se nevytvoří.']);
+      else messages.push([found === data.operationCount ? 'info' : 'warning', `Obrázky operací: nalezeno ${found} z ${data.operationCount}.`]);
+    }
     showStatus(messages);
     document.getElementById('actions').hidden = false;
   } catch (e) {
+    if (myRun !== run) return;
     current = null;
+    unsaved = false;                      // nothing left on screen
     document.getElementById('output').replaceChildren();
     showStatus([['error', e && e.message ? e.message : String(e)]]);
   }
 }
 
 
-// ===== 7) HTML DOWNLOAD =====
-// Serializes the finished sheet back to HTML, adds the sheet styles and a policy that forbids scripts
-// and network access in the downloaded file, and offers it for download as <export>_setup_sheet.html.
+/* ----- PAIRING TOOLS ("Spojení listů") -----
+   After the sheets are loaded (mergeSheets, part 7), a table on screen (not printed) lists every tool of every sheet,
+   one row each, grouped by the block it is in (suggested by proposeBlocks(): the same T number). In the first column
+   a drop-down list moves the tool to another block or to a new block of its own; values that differ within a block
+   are highlighted. "Sestavit spojený list" builds the sheet from the blocks (mergeSheetData) and fills in what was
+   typed by hand in the sheets (material, setup shop record, program numbers, note, TK/TC/TP). Changing the pairing
+   after that removes the shown sheet – its cells would no longer fit – and it is built again with the button.
+   The table is built the same way as the sheet (part 5): the values from the sheets are only text.
+*/
+// columns of the pairing table after the block: [operation field, header]
+const PAIRING_COLUMNS = [['t', 'T'], ['code', 'Označení'], ['diameter', 'Průměr'], ['radius', 'R'], ['length', 'Délka'],
+                         ['overhang', 'Vyložení'], ['usableLength', 'Užitečná délka']];
+// pairing in progress { models, entries, logoUrl, images, messages, paths, counts } – see mergeSheets(); null otherwise
+let pairing = null;
+
+function hidePairing() {
+  pairing = null;
+  document.getElementById('pairing').hidden = true;
+  document.getElementById('pairingTable').replaceChildren();
+  document.getElementById('pairingFiles').replaceChildren();
+}
+
+// Draws the pairing table from pairing.entries (again after every change).
+function showPairing() {
+  const { entries, paths } = pairing;
+  const blocks = [...new Set(entries.map(e => e.block))].sort((a, b) => a - b);
+  const options = blocks.map(b => {
+    const first = entries.find(e => e.block === b).tool;
+    return [String(b), `${b}: T ${clean(first.t)} | ${clean(first.code)}`];
+  });
+  const rows = [];
+  for (const b of blocks) {
+    const members = entries.filter(e => e.block === b);
+    const differs = field => new Set(members.map(m => sameValue(m.tool[field]))).size > 1;
+    members.forEach((m, i) => {
+      const select = el('select', { 'data-entry': String(entries.indexOf(m)), 'aria-label': 'Blok nástroje' },
+        ...options.map(([value, label]) => el('option', value === String(b) ? { value, selected: '' } : { value }, label)),
+        el('option', { value: 'new' }, 'samostatně (nový blok)'));
+      rows.push(el('tr', { class: (b % 2 ? 'odd' : 'even') + (i === 0 ? ' block-start' : '') },
+        el('td', {}, select),
+        ...PAIRING_COLUMNS.map(([field]) => el('td', differs(field) ? { class: 'diff' } : {}, cell(m.tool[field]))),
+        el('td', { class: 'file' }, paths[m.source]),
+        el('td', {}, m.ops.map(opLabel).join(', '))));
+    });
+  }
+  document.getElementById('pairingTable').replaceChildren(
+    el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Blok'), ...PAIRING_COLUMNS.map(([, h]) => el('th', {}, h)),
+                                   el('th', {}, 'Soubor'), el('th', {}, 'Operace'))),
+      el('tbody', {}, ...rows)));
+  // the files being merged, above the table: name, tools and operations, the sheet numbers of its operations
+  // in the merged sheet (2/…; a merged sheet joined again keeps a number for each sheet it joined)
+  const offsets = sheetOffsets(pairing.models);
+  document.getElementById('pairingFiles').replaceChildren(el('b', {}, 'Spojované soubory'),
+    ...paths.map((p, i) => {
+      const { tools, ops } = pairing.counts[i], count = pairing.models[i].sources.length;
+      const numbers = count === 1 ? `${offsets[i] + 1}/…` : `${offsets[i] + 1}/… až ${offsets[i] + count}/…`;
+      return el('div', {}, `${i + 1}. ${p} – ${tools} nástrojů, ${ops} operací (ve spojeném listu ${numbers})`);
+    }));
+  document.getElementById('pairing').hidden = false;
+}
+
+// A drop-down list changed: the tool moves to the chosen block ('new' = a block of its own), the table is drawn
+// again and a sheet built before is removed (it no longer matches the pairing).
+function onPairingChange(e) {
+  if (!pairing || !(e.target instanceof Element) || !e.target.matches('select[data-entry]')) return;
+  const entry = pairing.entries[Number(e.target.dataset.entry)];
+  if (!entry) return;
+  const value = e.target.value;
+  entry.block = value === 'new' ? Math.max(...pairing.entries.map(x => x.block)) + 1 : Number(value);
+  renumberBlocks(pairing.entries);
+  unsaved = true;
+  showPairing();
+  if (current) {
+    current = null;
+    document.getElementById('output').replaceChildren();
+    for (const id of ['actions', 'previewTitle']) document.getElementById(id).hidden = true;
+    showStatus([['warning', 'Párování se změnilo – sestavte spojený list znovu tlačítkem „Sestavit spojený list“.']]);
+  }
+}
+
+// "Sestavit spojený list": builds and shows the merged sheet from the blocks in the pairing table, then fills in
+// what was typed by hand in the sheets: per block the material and the setup shop record of its tools, for the sheet
+// the program numbers, the note and TK/TC/TP of all sheets (distinct values). They are entered like values typed
+// on screen (current.edits), so they can be corrected, are kept when the details are hidden and go into the download.
+function buildMergedSheet() {
+  if (!pairing) return;
+  const { models, entries } = pairing;
+  const data = mergeSheetData(models, entries);
+  current = reportSheet('merged', data, pairing.logoUrl, pairing.images, 'merged');
+  unsaved = true;
+  showSheet();
+  const fill = (c, text) => {
+    if (!c || text === '') return;
+    c.textContent = text;
+    current.edits.set(editableIndex(c), text);
+  };
+  const sheet = current.sheet;
+  fill(sheet.querySelector('.notes .programs'), joinValues(models.map(m => m.notes.programs), ', '));
+  fill(sheet.querySelector('.notes .note'), joinValues(models.map(m => m.notes.note), '\n'));
+  sheet.querySelectorAll('.times td').forEach((c, k) => fill(c, joinValues(models.map(m => m.notes.times[k]))));
+  sheet.querySelectorAll(':scope > .tool').forEach((toolBlock, i) => {
+    const block = data.tools.get(data.sortedKeys[i])[0].block;
+    const members = entries.filter(e => e.block === block);
+    const td = toolBlock.querySelectorAll('.tool-info td');   // …, [6] material, [7] total time, [8] setup shop record
+    fill(td[6], joinValues(members.map(m => m.material)));
+    fill(td[8], joinValues(members.map(m => m.memo), '\n'));
+  });
+  showStatus([['info', `Spojený list sestaven – ${data.tools.size} nástrojů, ${data.operationCount} operací.`], ...pairing.messages]);
+}
+
+// ===== 7) HTML DOWNLOAD AND EDITING A DOWNLOADED SHEET =====
+/*
+  DATA FOR LATER EDITING
+  The downloaded sheet carries its content as data, so that it can be opened again in "Editace listu", corrected and
+  printed or downloaded once more, or joined with other sheets in "Spojení listů". They are readable JSON in an HTML
+  comment at the end of <body>, one line for the header, one for each tool and one for each operation:
+      <!-- SETUP-SHEET-DATA v2
+      {"v":2,"kind":"report","name":"…","logo":true,"images":true,
+      "header":{"project":"…",…,"totalTime":"…"},
+      "notes":{"programs":"…","note":"…","tk":"…","tc":"…","tp":"…"},
+      "tools":[
+      {"t":"4","name":"…","code":"…",…,"material":"…","totalTime":"…","memo":"…",
+       "ops":[
+        {"no":1,"operation":"…",…,"time":"…","description":"…"},
+        …]},
+      …]}
+      -->
+  The data are what the sheet shows and nothing else: the values as they are in its cells, after any correction on
+  screen. A corrected value replaces the one from the export – the sheet is not a database, it keeps neither earlier
+  values nor their changes. The JSON holds text, whole numbers and true/false only:
+    - kind = 'report' (from an export), 'merged' ("Spojení listů") or 'blank' (empty sheet),
+    - name = start of the file name (the export name, "merged" or "anonymized"), logo and images = whether the sheet
+      has a logo and the image appendix (not in an empty sheet); the images themselves are not copied, they are in
+      the sheet as <img src="data:image/png;base64,…" alt="Operace N"> (alt="Logo") and are taken from there,
+    - header = the project header (DOC_HEADER) with the total time of the sheet, notes = program numbers, note and
+      TK/TC/TP (DOC_NOTES); both are missing in an empty sheet without a header,
+    - tools = the tool blocks in the order of the sheet: T and name from the head row, the parameters (DOC_TOOL) and
+      ops = the operations (OP_VALUES): in a sheet from an export with "no" = the number of the operation and of its
+      image, the description, and noImage for an operation left out of the image appendix of a merged sheet; in an empty
+      sheet only the rows with something filled in, "no" = the text of its first column.
+  With "Skrýt název projektu…" on, the hidden details are empty; the logo path from VISI (PRJ field 9) is never stored.
+  The characters < and > are written as \u003c and \u003e, so nothing in the data can end the comment early ("-->")
+  or be read as HTML.
+
+  Opening (editSheet) never parses the HTML: the file is read as text, the comment and the images are found by fixed
+  patterns (linear time), the JSON is checked strictly (checkSheetData: types, lengths, counts), the images go through
+  pngDataUrl() again (PNG signature and limits) and the sheet is built by the same code as the first time; the values
+  that the build does not give (typed in by hand, corrected) are put into its cells as if typed in. So it is the same
+  sheet, and downloading it again gives the same file. A changed or crafted file can at worst give a wrong sheet or
+  a message – it never gets anything other than text into the page.
+*/
+const DATA_START = '<!-- SETUP-SHEET-DATA v2\n';
+const DATA_END = '\n-->';
+// no < or > inside (they are escaped), so the pattern stops at the first ">" and runs in linear time
+const DATA_PATTERN = /<!-- SETUP-SHEET-DATA v2\r?\n([^<>]*)\r?\n-->/;
+const OLD_DATA = /<!-- SETUP-SHEET-DATA v1 /;
+// images exactly as the sheet has them (part 5): src first, the logo has width="300", alt last
+const IMAGE_PATTERN = /<img src="data:image\/png;base64,([A-Za-z0-9+/]*={0,2})"(?: width="300")? alt="(Logo|Operace (?:\d{1,4}\/)?\d{1,6})">/g;
+
+// keys of the stored data: [key, PRJ field] of the project header, the notes, [key, cell of .tool-info td] of a tool,
+// the columns of an operation row after the number (in the order of COLUMN_HEADERS)
+const DOC_HEADER = [['project', 1], ['author', 2], ['date', 3], ['folder', 4], ['postprocessor', 5], ['machine', 6], ['library', 7]];
+const DOC_NOTES = ['programs', 'note', 'tk', 'tc', 'tp'];
+const DOC_TOOL = [['code', 0], ['diameter', 2], ['radius', 4], ['length', 1], ['overhang', 3], ['usableLength', 5],
+                  ['material', 6], ['totalTime', 7], ['memo', 8]];
+const OP_VALUES = ['operation', 'coolant', 'spindleSpeed', 'feedRate', 'sideAllowance', 'bottomAllowance', 'minZ', 'time'];
+const cellText = c => (c ? c.textContent.replace(/ /g, ' ').trim() : '');   // the NBSP of an empty cell → ''
+
+// base64 → bytes (atob throws on anything that is not base64); for the images of a sheet
+function base64ToBytes(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+// The cells of a sheet built by this page (part 5) by what they hold – for storing the sheet and for opening it again:
+// { header: 7 cells or null, notes: 5 cells or null, total, tools: [{ tNo, tName, params, ops: [{ no, description, values }] }] }.
+// tNo and tName = the T number and the name cells of the head row of a tool.
+function sheetCells(sheet) {
+  const hdr = sheet.querySelector(':scope > .hdr');
+  const header = hdr ? [...hdr.querySelectorAll('tr')].slice(1).map(tr => tr.querySelector('td:not(.logo)')) : null;
+  const notes = hdr ? [sheet.querySelector('.notes .programs'), sheet.querySelector('.notes .note'), ...sheet.querySelectorAll('.times td')] : null;
+  const tools = [...sheet.querySelectorAll(':scope > .tool')].map(block => {
+    const head = block.querySelector('.tool-info .head');
+    const ops = [];
+    for (const tr of block.querySelectorAll('.ops tbody tr')) {
+      // an operation with a description has it in a row of its own above its values (the number spans both rows)
+      const description = tr.querySelector('.description');
+      const last = ops[ops.length - 1];
+      if (description) ops.push({ no: tr.querySelector('.no'), description, values: null });
+      else if (last && last.values === null) last.values = [...tr.children];
+      else ops.push({ no: tr.children[0], description: null, values: [...tr.children].slice(1) });
+    }
+    return { tNo: head.querySelector('.t-no'), tName: head.querySelector('.t-name'),
+             params: [...block.querySelectorAll('.tool-info td')], ops };
+  });
+  return { header, notes, total: sheet.querySelector(':scope > .total td'), tools };
+}
+
+// The data stored in the downloaded sheet (see above), read from the cells of the shown sheet;
+// hidePrivate = the sheet is downloaded with hidden details.
+function sheetData(hidePrivate) {
+  const cells = sheetCells(current.sheet);
+  const blank = !!current.blank;
+  const d = { v: 2, kind: blank ? 'blank' : current.kind };
+  if (!blank) Object.assign(d, { name: hidePrivate ? 'anonymized' : current.baseName, logo: current.logoUrl !== '', images: current.images !== null });
+  if (cells.header) {
+    d.header = Object.fromEntries(DOC_HEADER.map(([key, i], row) => [key, hidePrivate && PRIVATE_PRJ.includes(i) ? '' : cellText(cells.header[row])]));
+    if (cells.total) d.header.totalTime = cellText(cells.total);
+    d.notes = Object.fromEntries(DOC_NOTES.map((key, i) => [key, cellText(cells.notes[i])]));
+  }
+  if (!blank && current.data.sources) d.sources = current.data.sources.map(src => ({ ...src, name: hidePrivate ? '' : src.name }));
+  // the operations of the sheet by the number in their row: from an export the number, in a merged sheet "sheet/number"
+  const byLabel = new Map(blank ? [] : [...current.data.tools.values()].flat().map(o => [opLabel(o), o]));
+  d.tools = cells.tools.map(tool => {
+    const [t, name] = [cellText(tool.tNo), cellText(tool.tName)];
+    const ops = tool.ops.map(o => {
+      const values = Object.fromEntries(OP_VALUES.map((f, i) => [f, cellText(o.values[i])]));
+      if (blank) return { no: cellText(o.no), ...values };
+      const op = byLabel.get(o.no.textContent);
+      return { no: op.label ?? op.no, ...values, description: o.description ? cellText(o.description) : '', ...(op.noImage ? { noImage: true } : {}) };
+    }).filter(o => !blank || Object.values(o).some(v => v !== ''));   // an empty row of the form is not stored
+    return { t, name, ...Object.fromEntries(DOC_TOOL.map(([key, i]) => [key, cellText(tool.params[i])])), ops };
+  });
+  return d;
+}
+
+// The stored data as text for the comment: JSON with one line per tool and per operation, < and > escaped (see above).
+function formatData(d) {
+  const json = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+  const members = v => json(v).slice(1, -1);   // an object's members without the braces
+  const { sources, header, notes, tools, ...top } = d;
+  const lines = [`{${members(top)},`];
+  if (sources) lines.push(`"sources":${json(sources)},`);
+  if (header) lines.push(`"header":${json(header)},`, `"notes":${json(notes)},`);
+  if (tools.length === 0) return lines.join('\n') + '\n"tools":[]}';
+  lines.push('"tools":[');
+  tools.forEach(({ ops, ...tool }, i) => {
+    const end = i < tools.length - 1 ? '},' : '}]}';
+    lines.push(`{${members(tool)},`);
+    if (ops.length === 0) { lines.push(` "ops":[]${end}`); return; }
+    lines.push(' "ops":[');
+    ops.forEach((o, j) => lines.push(`  ${json(o)}${j < ops.length - 1 ? ',' : ']' + end}`));
+  });
+  return lines.join('\n');
+}
+
+// Serializes the finished sheet back to HTML, adds the sheet styles, a policy that forbids scripts and network access
+// in the downloaded file and the data for later editing, and offers it for download as <export>_setup_sheet.html.
 // Images are embedded as text, so the file is standalone and portable. What the user typed into the sheet
 // on screen is included as text; the cells are made static (no contenteditable) just while it is serialized.
 function downloadSheet() {
   if (!current) return;
   const css = document.getElementById('sheet-css').textContent;
+  const data = formatData(sheetData(hidingPrivate()));
   setEditable(current.sheet, false);
   const html =
     '<!DOCTYPE html>\n<html lang="cs"><head>\n<meta charset="utf-8">\n' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">\n' +
     '<title>Seřizovací list</title>\n<style>\nbody { background: #fff; margin: 16px; }\n@media print { body { margin: 0; } }\n' +
-    css + '</style>\n</head>\n<body>\n' + current.sheet.outerHTML + '\n</body>\n</html>\n';
+    css + '</style>\n</head>\n<body>\n' + current.sheet.outerHTML + '\n' + DATA_START + data + DATA_END + '\n</body>\n</html>\n';
   setEditable(current.sheet, true);
   const blob = new Blob(['﻿' + html], { type: 'text/html;charset=utf-8' });   // UTF-8 with BOM so older programs open it correctly
   const url = URL.createObjectURL(blob);
@@ -876,38 +1409,448 @@ function downloadSheet() {
   document.body.append(a);
   a.click();
   a.remove();
+  unsaved = false;                       // what is on screen is now in the downloaded file
   setTimeout(() => URL.revokeObjectURL(url), 10000);   // frees the memory after a while
+}
+
+// Checks the data read from a sheet and returns a clean copy with only the expected fields; anything unexpected
+// (wrong type, too long, too many, numbers out of order) throws an error with a message for the user.
+function checkSheetData(d) {
+  const need = ok => { if (!ok) throw new Error('Data v seřizovacím listu jsou poškozená nebo změněná, list nelze otevřít.'); };
+  const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const isText = v => typeof v === 'string' && v.length <= MAX_TEXT;
+  // an object with the given text fields → a copy with just them
+  const texts = (o, keys) => { need(isObject(o) && keys.every(k => isText(o[k]))); return Object.fromEntries(keys.map(k => [k, o[k]])); };
+  need(isObject(d) && d.v === 2 && ['report', 'merged', 'blank'].includes(d.kind));
+  const blank = d.kind === 'blank';
+  const stored = { kind: d.kind };
+  if (!blank) {
+    // name becomes part of the file name: no folders, no characters Windows does not allow
+    need(typeof d.name === 'string' && /^[^\\/:*?"<>|\x00-\x1f]{1,200}$/.test(d.name));
+    need(typeof d.logo === 'boolean' && typeof d.images === 'boolean' && d.header !== undefined);
+    Object.assign(stored, { name: d.name, logo: d.logo, images: d.images });
+  }
+  if (d.header !== undefined) {
+    stored.header = texts(d.header, [...DOC_HEADER.map(([key]) => key), ...(blank ? [] : ['totalTime'])]);
+    stored.notes = texts(d.notes, DOC_NOTES);
+  } else need(d.notes === undefined);
+  // merged sheet: the joined sheets numbered 1…n (the legend) – the operations are numbered "sheet/number" by them
+  const merged = d.kind === 'merged';
+  if (merged) {
+    need(Array.isArray(d.sources) && d.sources.length >= 1 && d.sources.length <= MAX_OPS);
+    stored.sources = d.sources.map((src, i) => {
+      need(isObject(src) && src.sheet === i + 1);
+      return { sheet: src.sheet, ...texts(src, ['name', 'programs']) };
+    });
+  } else need(d.sources === undefined);
+
+  need(Array.isArray(d.tools) && d.tools.length >= 1 && d.tools.length <= (blank ? MAX_BLANK_TOOLS : MAX_OPS));
+  const numbers = new Set();
+  let count = 0;
+  stored.tools = d.tools.map(tool => {
+    const checked = texts(tool, ['t', 'name', ...DOC_TOOL.map(([key]) => key)]);
+    // a tool from an export has at least one operation; an empty block has at most its rows
+    need(Array.isArray(tool.ops) && (blank ? tool.ops.length <= BLANK_OP_ROWS : tool.ops.length >= 1));
+    count += tool.ops.length;
+    need(count <= MAX_OPS);
+    checked.ops = tool.ops.map(o => {
+      if (blank) return texts(o, ['no', ...OP_VALUES]);
+      const op = texts(o, [...OP_VALUES, 'description']);
+      need(o.noImage === undefined || o.noImage === true);   // merged sheet: operation left out of the appendix
+      const noImage = o.noImage ? { noImage: true } : {};
+      if (merged) {
+        // "sheet/number" of a joined sheet, each once; inside, the operations are numbered in the stored order
+        const label = typeof o.no === 'string' ? /^([1-9]\d{0,3})\/([1-9]\d{0,5})$/.exec(o.no) : null;
+        need(label && Number(label[1]) <= stored.sources.length && !numbers.has(o.no));
+        numbers.add(o.no);
+        return { no: numbers.size, label: o.no, ...op, ...noImage };
+      }
+      need(Number.isInteger(o.no) && o.no >= 1 && o.no <= MAX_OPS && !numbers.has(o.no));
+      numbers.add(o.no);
+      return { no: o.no, ...op, ...noImage };
+    });
+    return checked;
+  });
+  if (!blank && !merged) need(Math.max(...numbers) === count);   // distinct numbers 1…count: each operation once
+  return stored;
+}
+
+// Reads a downloaded sheet: its stored data (checked by checkSheetData), the logo and the operation images (checked
+// again as PNG, within `budget` = what is left of MAX_IMAGES_TOTAL). Errors name the file.
+// Returns { stored, logoUrl, images (Map operation number → data URL, or null), loaded (images found) }.
+async function readSheetFile(f, budget) {
+  if (f.file.size > MAX_SIZE) throw new LimitError(`Soubor „${f.path}“ je větší než ${MAX_SIZE / 1024 / 1024} MB, seřizovací list to není.`);
+  const { text } = decodeText(await f.file.arrayBuffer());
+  const found = DATA_PATTERN.exec(text);
+  if (!found && OLD_DATA.test(text)) throw new Error(`Soubor „${f.path}“ je seřizovací list ze starší verze aplikace a nelze ho otevřít. ` +
+                                                     'Sestavte ho znovu v „List z reportu“.');
+  if (!found) throw new Error(`Soubor „${f.path}“ neobsahuje data seřizovacího listu. Použít lze jen seřizovací list stažený tlačítkem ` +
+                              '„Stáhnout HTML“ ve verzi aplikace se záložkou „Editace listu“.');
+  let raw;
+  try { raw = JSON.parse(found[1]); } catch { raw = null; }
+  let stored;
+  try { stored = checkSheetData(raw); } catch (e) { throw new Error(`Soubor „${f.path}“: ${e.message}`); }
+  if (stored.kind === 'blank') return { stored, logoUrl: '', images: null, loaded: 0 };
+
+  // images of the sheet by their alt text; each one is checked again like an image from the _files folder
+  const base64 = new Map();
+  for (const m of text.matchAll(IMAGE_PATTERN)) if (!base64.has(m[2])) base64.set(m[2], m[1]);
+  const image = async alt => {
+    const b64 = base64.get(alt);
+    if (!b64 || b64.length > Math.ceil(MAX_IMAGE / 3) * 4) return '';
+    let bytes;
+    try { bytes = base64ToBytes(b64); } catch { return ''; }
+    return pngDataUrl(new Blob([bytes]), budget);
+  };
+  const logoUrl = stored.logo ? await image('Logo') : '';
+  let images = null, loaded = 0;
+  if (stored.images) {
+    images = new Map();
+    for (const tool of stored.tools) for (const o of tool.ops) {
+      if (o.noImage) continue;
+      const url = await image(`Operace ${opLabel(o)}`);
+      if (url) { images.set(o.no, url); loaded++; }
+    }
+  }
+  return { stored, logoUrl, images, loaded };
+}
+
+// Sheet data (as parseExport() gives) of stored data from an export or a merged sheet: each stored tool is a block
+// of its own (block number = its position), so the tools stay in the stored order and keep their own parameters.
+function storedSheetData(stored) {
+  const prj = Array(11).fill('');
+  for (const [key, i] of DOC_HEADER) prj[i] = stored.header[key];
+  prj[8] = stored.header.totalTime;
+  const ops = stored.tools.flatMap((tool, i) => tool.ops.map(o => ({ ...o, ...Object.fromEntries(TOOL_FIELDS.map(f => [f, tool[f]])), block: i + 1 })));
+  const data = groupOps(prj, ops.sort((a, b) => a.no - b.no));
+  if (stored.sources) data.sources = stored.sources;
+  return data;
+}
+
+// [cell, stored text] for every cell of the sheet built from stored data (sheetCells), in the order of the data
+function* storedCells(cells, stored) {
+  if (stored.header && cells.header) {
+    for (const [row, [key]] of DOC_HEADER.entries()) yield [cells.header[row], stored.header[key]];
+    if (cells.total) yield [cells.total, stored.header.totalTime];
+    for (const [i, key] of DOC_NOTES.entries()) yield [cells.notes[i], stored.notes[key]];
+  }
+  for (const [k, tool] of stored.tools.entries()) {
+    const c = cells.tools[k];
+    yield [c.tNo, tool.t];
+    yield [c.tName, tool.name];
+    for (const [key, i] of DOC_TOOL) yield [c.params[i], tool[key]];
+    // operations of a tool from an export are in the sheet in the order of their numbers
+    const ops = stored.kind === 'blank' ? tool.ops : [...tool.ops].sort((a, b) => a.no - b.no);
+    for (const [j, o] of ops.entries()) {
+      if (stored.kind === 'blank') yield [c.ops[j].no, o.no];
+      for (const [n, f] of OP_VALUES.entries()) yield [c.ops[j].values[n], o[f]];
+      if (c.ops[j].description) yield [c.ops[j].description, o.description];
+    }
+  }
+}
+
+// The shown sheet (`current`) of stored data: built by the same code as the first time; the values that the build
+// does not give (typed in by hand, corrected) go into its cells as edits, as if typed in (see FILLING IN).
+function storedSheet({ stored, logoUrl, images }) {
+  const state = stored.kind === 'blank'
+    ? blankSheet({ count: stored.tools.length, withHeader: stored.header !== undefined })
+    : reportSheet(stored.kind, storedSheetData(stored), logoUrl, images, stored.name);
+  const sheet = state.build(false);
+  const editable = [...sheet.querySelectorAll(EDITABLE)];
+  for (const [c, text] of storedCells(sheetCells(sheet), stored)) {
+    const i = editable.indexOf(c);
+    if (i >= 0 && cellText(c) !== text) state.edits.set(i, text);
+  }
+  return state;
+}
+
+// "Editace listu": opens a sheet downloaded earlier (see DATA FOR LATER EDITING above), shows it as it was downloaded
+// and lets it be corrected, printed and downloaded again. Any error is shown as a red message.
+async function editSheet(files) {
+  const myRun = ++run;
+  hidePairing();
+  for (const id of ['actions', 'previewTitle', 'addToolRow']) document.getElementById(id).hidden = true;
+  showStatus([['progress', 'Zpracovávám…']]);
+  try {
+    const sheets = files.filter(f => /\.html?$/i.test(f.file.name));
+    if (sheets.length === 0) throw new Error('Nebyl předán žádný seřizovací list (soubor …_setup_sheet.html).');
+    const f = sheets[0];
+    const read = await readSheetFile(f, { left: MAX_IMAGES_TOTAL });
+    if (myRun !== run) return;            // another menu item was chosen meanwhile
+    const { stored, logoUrl, loaded } = read;
+
+    const messages = [];
+    if (sheets.length > 1) messages.push(['warning', `Předáno více listů, otevřen „${f.path}“. Ostatní: ${sheets.slice(1).map(s => s.path).join(', ')}`]);
+    current = storedSheet(read);
+    unsaved = false;                      // the same as its file until something is changed
+    showSheet();
+    if (stored.kind === 'blank') {
+      document.getElementById('blankCount').value = String(current.blank.count);
+      messages.unshift(['info', `Otevřen prázdný list ${f.path}: ${current.blank.count} × blok nástroje, ${current.blank.withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]);
+    } else {
+      const { data } = current;
+      const withImages = stored.tools.flatMap(t => t.ops).filter(o => !o.noImage).length;
+      messages.unshift(['info', `Otevřen ${stored.kind === 'merged' ? 'spojený ' : ''}list ${f.path} – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
+      if (stored.logo && !logoUrl) messages.push(['warning', 'Logo v listu chybí nebo není platný obrázek PNG.']);
+      if (stored.images) messages.push([loaded === withImages ? 'info' : 'warning', `Obrázky operací: načteno ${loaded} z ${withImages}.`]);
+    }
+    showStatus(messages);
+  } catch (e) {
+    if (myRun !== run) return;
+    current = null;
+    unsaved = false;                      // nothing left on screen
+    document.getElementById('output').replaceChildren();
+    showStatus([['error', e && e.message ? e.message : String(e)]]);
+  }
+}
+
+/* ----- "SPOJENÍ LISTŮ": READING THE SHEETS -----
+   The stored data of a sheet are its values as they are in the sheet, including what was typed in by hand (corrected
+   parameters and operations, the T number of a tool added by hand, material, setup shop record, notes), so they are
+   taken as they are; nothing is read from the HTML of the file.
+*/
+// The values of a read sheet: { prj, notes: { programs, note, times: [TK, TC, TP] }, tools: [{ t, code, diameter,
+// radius, length, overhang, usableLength, material, memo, ops: [{ no, sheet, n, …OP_VALUES, description, image }] }],
+// sources, logoUrl, hasImages, opCount }. no = number of the operation inside (in the order of the sheet), sheet/n =
+// the number shown: a sheet is sheet 1 with its own operation numbers (an empty sheet: in the order of its rows),
+// a merged sheet keeps its "sheet/number" and its sources (the legend); empty tool blocks are left out.
+function sheetModel({ stored, logoUrl, images }) {
+  const blank = stored.kind === 'blank';
+  const prj = Array(11).fill('');
+  if (stored.header) {
+    for (const [key, i] of DOC_HEADER) prj[i] = stored.header[key];
+    prj[8] = stored.header.totalTime ?? '';
+  }
+  const n = stored.notes || {};
+  const notes = { programs: n.programs ?? '', note: n.note ?? '', times: ['tk', 'tc', 'tp'].map(k => n[k] ?? '') };
+
+  const tools = [];
+  let blankNo = 0, opCount = 0;
+  for (const tool of stored.tools) {
+    const ops = tool.ops.map(o => {
+      const no = blank ? ++blankNo : o.no;
+      const [sheet, n] = o.label ? o.label.split('/').map(Number) : [1, no];
+      return { ...Object.fromEntries(OP_VALUES.map(f => [f, o[f]])), description: blank ? '' : o.description,
+               no, sheet, n, image: (!blank && images && images.get(o.no)) || '' };
+    });
+    opCount += ops.length;
+    if (ops.length === 0 && [tool.t, tool.name, ...DOC_TOOL.map(([key]) => tool[key])].every(v => v === '')) continue;   // an empty block
+    // a tool filled in by hand without any operation: one empty operation row, so that the tool is in the sheet
+    if (ops.length === 0) {
+      ops.push({ ...Object.fromEntries(OP_VALUES.map(f => [f, ''])), description: '', no: ++blankNo, sheet: 1, n: blankNo, image: '' });
+      opCount++;
+    }
+    tools.push({ t: tool.t, code: tool.code || tool.name, diameter: tool.diameter, radius: tool.radius, length: tool.length,
+                 overhang: tool.overhang, usableLength: tool.usableLength, material: tool.material, memo: tool.memo, ops });
+  }
+  // the legend: a merged sheet has its own; a sheet is one source – its export name (not an anonymized one) and programs
+  const sources = stored.sources ||
+    [{ sheet: 1, name: blank || stored.name === 'anonymized' ? '' : stored.name, programs: notes.programs }];
+  return { prj, notes, tools, sources, merged: stored.kind === 'merged', logoUrl, hasImages: !blank && stored.images, opCount };
+}
+
+// Every tool of every sheet as an entry of the pairing (see part 3); operations numbered on from sheet to sheet inside,
+// shown as "sheet/number" (label) with the sheets numbered by sheetOffsets().
+function sheetEntries(models) {
+  const entries = [];
+  const sheets = sheetOffsets(models);
+  let offset = 0;
+  models.forEach((m, source) => {
+    for (const tool of m.tools) {
+      const params = Object.fromEntries(TOOL_FIELDS.map(f => [f, tool[f] ?? '']));
+      const ops = tool.ops.map(o => ({ ...o, ...params, no: offset + o.no, label: `${sheets[source] + o.sheet}/${o.n}`, source }));
+      entries.push({ source, tool: params, material: tool.material, memo: tool.memo, ops, block: 0 });
+    }
+    offset += m.opCount;
+  });
+  return entries;
+}
+
+// "Spojení listů": reads the given downloaded sheets (in alphabetical order of their paths) and shows the pairing table;
+// the sheet itself is built by "Sestavit spojený list" (buildMergedSheet, part 6). Any error is shown as a red message.
+async function mergeSheets(files) {
+  const myRun = ++run;
+  hidePairing();
+  for (const id of ['actions', 'previewTitle', 'addToolRow']) document.getElementById(id).hidden = true;
+  document.getElementById('output').replaceChildren();
+  current = null;
+  showStatus([['progress', 'Zpracovávám…']]);
+  try {
+    let sheets = files.filter(f => /\.html?$/i.test(f.file.name)).sort((a, b) => a.path.localeCompare(b.path, 'cs', { numeric: true }));
+    if (sheets.length === 0) throw new Error('Nebyly předány žádné seřizovací listy (soubory …_setup_sheet.html).');
+    if (sheets.length > MAX_MERGE) throw new LimitError(`Předáno více než ${MAX_MERGE} listů, do jednoho listu jich lze spojit nejvýše ${MAX_MERGE}.`);
+    const budget = { left: MAX_IMAGES_TOTAL };
+    let models = [];
+    for (const f of sheets) models.push(sheetModel(await readSheetFile(f, budget)));
+    if (myRun !== run) return;            // another menu item was chosen meanwhile
+    // a merged sheet goes first, so that it keeps its numbers "1/…", "2/…" and the other sheets go after them
+    const order = models.map((m, i) => i).sort((a, b) => Number(models[b].merged) - Number(models[a].merged) || a - b);
+    [sheets, models] = [order.map(i => sheets[i]), order.map(i => models[i])];
+    const entries = sheetEntries(models);
+    if (entries.length === 0) throw new Error('V předaných listech není žádný vyplněný nástroj.');
+    proposeBlocks(entries);
+
+    // images: the appendix is made if at least one sheet has images; the operations of a sheet without images
+    // are left out of it (noImage), a missing image of a sheet with images stays "Obrázek nenalezen"
+    const anyImages = models.some(m => m.hasImages);
+    const images = anyImages ? new Map() : null;
+    let found = 0, withImages = 0;
+    for (const e of entries) for (const o of e.ops) {
+      if (!anyImages) continue;
+      if (!models[e.source].hasImages) { o.noImage = true; continue; }
+      withImages++;
+      if (o.image) { images.set(o.no, o.image); found++; }
+    }
+    const logoUrl = (models.find(m => m.logoUrl) || { logoUrl: '' }).logoUrl;
+
+    const counts = models.map(m => ({ tools: m.tools.length, ops: m.opCount }));
+    const operations = counts.reduce((n, c) => n + c.ops, 0);
+    const paths = sheets.map(f => f.path);
+    const messages = [];
+    if (sheets.length === 1) messages.push(['warning', 'Předán jen jeden list. Pro spojení předejte alespoň dva.']);
+    const imageless = models.map((m, i) => i).filter(i => anyImages && !models[i].hasImages);
+    if (anyImages) messages.push([found === withImages ? 'info' : 'warning', `Obrázky operací: ${found} z ${withImages}.` +
+      (imageless.length ? ` Listy bez obrázků (v příloze vynechány): ${imageless.map(i => paths[i]).join(', ')}.` : '')]);
+    pairing = { models, entries, logoUrl, images, messages, paths, counts };
+    unsaved = true;
+    showPairing();
+    const blocks = new Set(entries.map(e => e.block)).size;
+    showStatus([['info', `Načteno listů: ${sheets.length} – ${entries.length} nástrojů, ${operations} operací. ` +
+                         `Návrh podle čísla T: ${blocks} nástrojů ve spojeném listu. Zkontrolujte párování a sestavte spojený list.`], ...messages]);
+  } catch (e) {
+    if (myRun !== run) return;
+    hidePairing();
+    unsaved = false;                      // nothing left on screen
+    showStatus([['error', e && e.message ? e.message : String(e)]]);
+  }
 }
 
 
 // ===== 8) CONTROLS =====
 
-// dropping files anywhere on the page (without preventDefault the browser would open the file itself)
+/* ----- WARNING BEFORE AN UNSAVED SHEET IS LOST -----
+   The page stores nothing (no browser storage, see the security rules): a sheet exists only on screen until it is
+   downloaded by "Stáhnout HTML". `unsaved` is true while there is something on screen that would be lost – a sheet
+   made from an export, loaded sheets to merge, anything typed in or changed, an added tool block – and false again
+   after the download. A new empty sheet is not unsaved until it is filled in, and a sheet just opened in
+   "Editace listu" is the same as its file, so it is not unsaved until it is changed.
+     - closing or reloading the page or going to another address: the browser itself asks (beforeunload; the text
+       of its question is the browser's own, a page cannot set it),
+     - another menu item, other files dropped or picked, a new empty sheet: the bar under the menu (#leaveWarning)
+       asks first and the action waits (confirmDiscard); "Pokračovat bez uložení" does it, "Zpět k listu" drops it.
+*/
+let unsaved = false;
+let pendingAction = null;              // the action waiting for the answer in #leaveWarning
+
+// Does `action` (which would discard the shown sheet) now, or after the user confirms it when the sheet is unsaved.
+function confirmDiscard(action) {
+  if (!unsaved) { action(); return; }
+  pendingAction = action;
+  document.getElementById('leaveWarning').hidden = false;
+  document.getElementById('leaveStay').focus();
+}
+
+// answer in #leaveWarning: go = true does the waiting action without saving, false keeps the sheet
+function answerDiscard(go) {
+  const action = pendingAction;
+  pendingAction = null;
+  document.getElementById('leaveWarning').hidden = true;
+  if (go && action) { unsaved = false; action(); }
+}
+document.getElementById('leaveDiscard').addEventListener('click', () => answerDiscard(true));
+document.getElementById('leaveStay').addEventListener('click', () => answerDiscard(false));
+
+// closing or reloading the page, or another address: the browser asks while the sheet is unsaved
+window.addEventListener('beforeunload', e => {
+  if (!unsaved) return;
+  e.preventDefault();
+  e.returnValue = '';                  // older browsers show the question only with returnValue set
+});
+
+// Forgets everything loaded or filled in: the sheet with its data and images, the edits, the status messages,
+// and the number of empty tool blocks goes back to 1. The options (hiding details, empty header) stay as set.
+// Raising `run` makes a processing still running for the previous menu item drop its result.
+function clearAll() {
+  run++;
+  current = null;
+  unsaved = false;
+  hidePairing();
+  document.getElementById('output').replaceChildren();
+  showStatus([]);
+  for (const id of ['actions', 'previewTitle', 'addToolRow']) document.getElementById(id).hidden = true;
+  document.getElementById('blankCount').value = '1';
+}
+
+// Menu in the header: shows the panel of the chosen item ('report', 'blank' or 'merge') and hides the others.
+// Choosing another item than the current one clears everything (clearAll), so nothing from one way of building
+// a sheet gets mixed into another; clicking the current item again changes nothing.
+let panel = 'report';
+function showPanel(name) {
+  if (name === panel) return;
+  if (unsaved) { confirmDiscard(() => showPanel(name)); return; }
+  clearAll();
+  panel = name;
+  for (const tab of document.querySelectorAll('.menu [role="tab"]')) {
+    const selected = tab.dataset.panel === name;
+    tab.setAttribute('aria-selected', String(selected));
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+for (const tab of document.querySelectorAll('.menu [role="tab"]')) tab.addEventListener('click', () => showPanel(tab.dataset.panel));
+
+// dropping files anywhere on the page (without preventDefault the browser would open the file itself);
+// with "Spojení listů" chosen the exports are merged, with "Editace listu" a downloaded sheet is opened, otherwise
+// one export is loaded ("Prázdný list" switches to "List z reportu", since dropped files are an export)
 document.addEventListener('dragenter', e => { e.preventDefault(); document.body.classList.add('dragging'); });
 document.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('dragging'); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
 document.addEventListener('drop', async e => {
   e.preventDefault();
   document.body.classList.remove('dragging');
+  if (panel === 'blank' && !unsaved) showPanel('report');   // dropped files are an export (an unsaved sheet: asked below)
+  const target = panel, myRun = run;
   let files;
-  try { files = await filesFromDrop(e.dataTransfer); }
-  catch (error) { showStatus([['error', 'Přetažené soubory se nepodařilo načíst: ' + (error && error.message ? error.message : error)]]); return; }
-  processFiles(files);
+  try { files = await filesFromDrop(e.dataTransfer); }   // takes dataTransfer synchronously before its first await
+  catch (error) {
+    if (myRun === run) showStatus([['error', 'Přetažené soubory se nepodařilo načíst: ' + (error && error.message ? error.message : error)]]);
+    return;
+  }
+  if (myRun !== run) return;                     // another menu item was chosen while the folder was being read
+  confirmDiscard(() => {
+    if (target === 'edit') editSheet(files);
+    else if (target === 'merge') mergeSheets(files);
+    else processFiles(files);
+  });
 });
 
-// "Vybrat soubory…" and "Vybrat složku…" buttons
-for (const id of ['pickFiles', 'pickFolder']) {
+// "Vybrat soubory…" / "Vybrat složku…" of "List z reportu" and "Vybrat listy…" / "Vybrat složku…" of "Spojení listů"
+for (const [id, handle] of [['pickFiles', processFiles], ['pickFolder', processFiles], ['pickMergeFiles', mergeSheets], ['pickMergeFolder', mergeSheets]]) {
   const input = document.getElementById(id);
   input.addEventListener('change', () => {
     const files = [...input.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }));
     input.value = '';               // so the same selection can be repeated
-    processFiles(files);
+    confirmDiscard(() => handle(files));
   });
 }
+
+// pairing table of "Spojení listů": one handler for all its drop-down lists, and the build button
+document.getElementById('pairingTable').addEventListener('change', onPairingChange);
+document.getElementById('buildMerged').addEventListener('click', buildMergedSheet);
+
+// "Vybrat list…" of "Editace listu"
+document.getElementById('pickSheet').addEventListener('change', e => {
+  const input = e.target;
+  const files = [...input.files].map(f => ({ file: f, path: f.name }));
+  input.value = '';
+  confirmDiscard(() => editSheet(files));
+});
 
 // print and download buttons
 document.getElementById('print').addEventListener('click', () => window.print());
 document.getElementById('download').addEventListener('click', downloadSheet);
+
+// "Netisknout obrázky operací" – the image appendix is left out of the print only (CSS class, the sheet is not rebuilt)
+document.getElementById('noImages').addEventListener('change', e => document.body.classList.toggle('print-no-images', e.target.checked));
 
 // "Skrýt název projektu, adresář projektu a jméno autora" – rebuilds the preview, the print and the download follow it
 document.getElementById('hidePrivate').addEventListener('change', showSheet);
@@ -921,10 +1864,10 @@ output.addEventListener('focusout', onCellFocusOut);
 output.addEventListener('input', onCellInput);
 
 // "Vytvořit prázdný list" – empty tool blocks without an export
-document.getElementById('blankSheet').addEventListener('click', () => {
+document.getElementById('blankSheet').addEventListener('click', () => confirmDiscard(() => {
   const input = document.getElementById('blankCount');
   input.value = String(createBlankSheet(input.value, document.getElementById('blankHeader').checked));
-});
+}));
 
 // "+ Přidat prázdný nástroj" under an empty sheet – one more block; the count field follows it
 document.getElementById('addBlankTool').addEventListener('click', () => {

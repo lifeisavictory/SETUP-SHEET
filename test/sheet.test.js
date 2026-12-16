@@ -10,14 +10,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { SAMPLE_DIR, openPage, sampleFiles, testDataFiles, makeFile, download } = require('./helpers');
-const { EXAMPLE, buildExample } = require('./build_example');
+const { EXAMPLE, MERGED_EXAMPLE, buildExample, buildMergedExample } = require('./build_example');
 
 const messages = w => [...w.document.querySelectorAll('#status div')].map(d => [d.className, d.textContent]);
 const sheetOf = w => w.document.querySelector('#output .sheet');
+// the head row of a tool block as one text "T <number> | <name>" (the cells: label "T", .t-no, .t-name)
+const headOf = block => ['.t-no', '.t-name'].map(c => block.querySelector(`.head ${c}`).textContent.replace(/\u00A0/g, '').trim())
+  .reduce((no, name) => `T ${no} | ${name}`);
 const toolsOf = sheet => [...sheet.querySelectorAll('.tool')].map(t => ({
-  head: t.querySelector('.head th').textContent,
+  head: headOf(t),
   time: t.querySelector('.sum').textContent,
-  ops: [...t.querySelectorAll('.ops .no')].map(td => Number(td.textContent)),
+  // the number of an operation: from an export a number, in a merged sheet "sheet/number"
+  ops: [...t.querySelectorAll('.ops .no')].map(td => (/^\d+$/.test(td.textContent) ? Number(td.textContent) : td.textContent)),
 }));
 
 test('dropped folder with export, logo and images → complete sheet', async () => {
@@ -102,12 +106,24 @@ test('images are taken from the <export>_files folder next to the export, not fr
   assert.equal(first, expected);
 });
 
-test('no images → sheet is created without the appendix, status warns', async () => {
+test('logo but no operation images → sheet is created without the appendix, status warns', async () => {
   const w = openPage();
-  await w.processFiles(sampleFiles(w, '', name => name.endsWith('.htm')));
-  assert.deepEqual(messages(w).map(m => m[0]), ['info', 'warning', 'warning']);
+  await w.processFiles(sampleFiles(w, '', name => !name.startsWith('operation_image')));
+  assert.deepEqual(messages(w).map(m => m[0]), ['info', 'info', 'warning']);
+  assert.equal(messages(w)[2][1], 'Obrázky operací nebyly předány, příloha s obrázky se nevytvoří.');
   assert.ok(sheetOf(w));
   assert.equal(sheetOf(w).querySelector('.images'), null);
+});
+
+test('only the report file, without its _files folder → sheet without logo and images, one neutral message', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, '', name => name.endsWith('.htm')));
+  assert.deepEqual(messages(w), [
+    ['info', 'Export: generated.htm (kódování windows-1250) – 8 nástrojů, 14 operací.'],
+    ['info', 'Předán jen soubor reportu bez složky report_name_files – list je bez loga a bez přílohy s obrázky operací.'],
+  ]);
+  assert.equal(sheetOf(w).querySelector('.images, .hdr .logo img'), null);
+  assert.equal(w.document.getElementById('noImagesOption').hidden, true);
 });
 
 test('file without OP| lines → error message, no sheet', async () => {
@@ -115,6 +131,10 @@ test('file without OP| lines → error message, no sheet', async () => {
   await w.processFiles([makeFile(w, 'other.htm', '<html>nothing</html>')]);
   assert.equal(messages(w)[0][0], 'error');
   assert.equal(sheetOf(w), null);
+  // the message says which files arrived and how big, and where a downloaded sheet belongs
+  assert.match(messages(w)[0][1], /Předáno: other\.htm \(20 B\)\.$/);
+  await w.processFiles([makeFile(w, 'generated.htm', ''), makeFile(w, 'x_setup_sheet.html', 'x'), makeFile(w, 'logo.png', 'x')]);
+  assert.match(messages(w)[0][1], /Předáno: generated\.htm \(prázdný soubor\), x_setup_sheet\.html \(1 B\)\. Stažený seřizovací list .* „Editace listu“ nebo spojuje ve „Spojení listů“\.$/);
 });
 
 test('downloaded HTML is standalone: sheet styles, embedded images, UTF-8 with BOM', async () => {
@@ -181,7 +201,8 @@ test('empty sheet for tools added by hand: tool blocks only, no project header',
   const tools = sheet.querySelectorAll('.tool');
   assert.equal(tools.length, 2);
   for (const tool of tools) {
-    assert.equal(tool.querySelector('.head th').textContent, ' ', 'the head row is empty, no "T |"');
+    assert.deepEqual([...tool.querySelectorAll('.head th')].map(th => [th.className, th.textContent]),
+                     [['t-label', 'T'], ['t-no', ' '], ['t-name', ' ']], 'head row: label T, empty T number and name');
     assert.ok([...tool.querySelectorAll('.tool-info td')].every(td => td.textContent === ' '), 'parameters are empty');
     const rows = tool.querySelectorAll('.ops tbody tr');
     assert.equal(rows.length, 6);
@@ -198,7 +219,7 @@ test('empty sheet for tools added by hand: tool blocks only, no project header',
     assert.equal(sheetOf(w).querySelectorAll('.tool').length, n);
   }
   w.document.getElementById('blankCount').value = '999';
-  w.document.getElementById('blankSheet').click();
+  w.document.getElementById('blankSheet').click();   // an empty sheet not filled in: nothing to lose, nothing asked
   assert.equal(w.document.getElementById('blankCount').value, '30');
 
   // with "s prázdnou hlavičkou": the project header, program numbers, note and TK/TC/TP come first, all empty
@@ -262,8 +283,10 @@ function checkEditable(sheet) {
   assert.ok(editable.every(c => c.localName === 'td' || c.closest('.head')), 'values and the tool head row only');
   assert.equal(sheet.querySelector('.hdr th[contenteditable], .ops th[contenteditable], .title[contenteditable], .logo[contenteditable], .images [contenteditable]'),
     null, 'labels, title, logo and the image appendix stay fixed');
-  for (const sel of ['.hdr td:not(.title):not(.logo)', '.notes td', '.tool-info td', '.tool-info .head th', '.ops td'])
+  assert.equal(sheet.querySelector('.head .t-label[contenteditable]'), null, 'the label "T" stays fixed');
+  for (const sel of ['.hdr td:not(.title):not(.logo)', '.notes td', '.tool-info td', '.tool-info .head th:not(.t-label)', '.ops td:not(.no)'])
     assert.ok([...sheet.querySelectorAll(sel)].every(c => c.getAttribute('contenteditable') === 'plaintext-only'), sel);
+  assert.equal(sheet.querySelector('.ops td.no[contenteditable]'), null, 'the number of an operation from an export pairs it with its image');
 }
 
 test('empty sheet: the empty fields are filled in on screen, labels stay fixed, adding a tool keeps the values', async () => {
@@ -282,16 +305,18 @@ test('empty sheet: the empty fields are filled in on screen, labels stay fixed, 
   assert.equal(memo.textContent, ' ');
 
   // what the user typed stays when a tool is added and goes into the download as static text
-  typeInto(w, sheet.querySelector('.tool-info .head th'), 'T 21 | Fréza D10\ndruhý řádek');
+  typeInto(w, sheet.querySelector('.tool-info .head .t-no'), '21');
+  typeInto(w, sheet.querySelector('.tool-info .head .t-name'), 'Fréza D10\ndruhý řádek');
   typeInto(w, sheet.querySelector('.ops td'), '1');
   w.document.getElementById('addBlankTool').click();
   assert.equal(sheetOf(w), sheet, 'the sheet is not rebuilt');
   assert.equal(sheet.querySelectorAll('.tool').length, 4);
-  assert.equal(sheet.querySelector('.tool-info .head th').textContent, 'T 21 | Fréza D10\ndruhý řádek');
+  assert.equal(sheet.querySelector('.tool-info .head .t-no').textContent, '21');
+  assert.equal(sheet.querySelector('.tool-info .head .t-name').textContent, 'Fréza D10\ndruhý řádek');
   assert.equal(sheet.querySelector('.ops td').textContent, '1');
   assert.equal(sheet.lastElementChild.querySelector('.ops td').getAttribute('contenteditable'), 'plaintext-only', 'the added block is editable too');
   const { html } = await download(w);
-  assert.match(html, /T 21 \| Fréza D10\ndruhý řádek/);
+  assert.match(html, /<th class="t-label">T<\/th><th class="t-no">21<\/th><th class="t-name" colspan="2">Fréza D10\ndruhý řádek<\/th>/);
   assert.doesNotMatch(html, /contenteditable/, 'the downloaded sheet is static');
   assert.ok(sheet.querySelector('.ops td').hasAttribute('contenteditable'), 'the preview stays editable after the download');
 });
@@ -323,6 +348,597 @@ test('sheet from an export: values are corrected on screen and the edits survive
   assert.equal(sheetOf(w).querySelector('.notes .note').textContent, '');
 });
 
+
+// ===== menu and "Spojení listů" (several exports → one common sheet) =====
+
+// the sample export as VISI writes it (generated.htm next to generated_files/), moved under `folder`;
+// images = false leaves out its generated_files folder
+const projectFiles = (w, folder, images = true) => testDataFiles(w)
+  .filter(f => images || !f.path.includes('_files/'))
+  .map(f => ({ ...f, path: f.path.replace(/^test_data\//, folder + '/') }));
+const shownPanels = w => ['panelReport', 'panelBlank', 'panelEdit', 'panelMerge'].filter(id => !w.document.getElementById(id).hidden);
+const headerOf = sheet => Object.fromEntries([...sheet.querySelectorAll('.hdr th')].map(th => [th.textContent, th.nextElementSibling.textContent]));
+
+test('menu: a header of its own with the title, each item shows its own panel, a shown sheet stays', () => {
+  const w = openPage();
+  const d = w.document;
+  assert.deepEqual([...d.querySelectorAll('.menu [role="tab"]')].map(b => b.textContent),
+                   ['List z reportu', 'Prázdný list', 'Editace listu', 'Spojení listů']);
+  const header = d.querySelector('header.topbar');
+  assert.ok(header && header.querySelector('h1') && header.querySelector('.menu'), 'title and menu in the header');
+  assert.equal(header.compareDocumentPosition(d.getElementById('ui')) & w.Node.DOCUMENT_POSITION_FOLLOWING, w.Node.DOCUMENT_POSITION_FOLLOWING,
+               'the header is above the panels');
+  assert.deepEqual(shownPanels(w), ['panelReport'], 'the report panel is shown at the start');
+  for (const [tab, panel] of [['tabBlank', 'panelBlank'], ['tabEdit', 'panelEdit'], ['tabMerge', 'panelMerge'], ['tabReport', 'panelReport']]) {
+    d.getElementById(tab).click();
+    assert.deepEqual(shownPanels(w), [panel]);
+    assert.deepEqual([...d.querySelectorAll('.menu [aria-selected="true"]')].map(b => b.id), [tab]);
+  }
+});
+
+test('menu: choosing another item clears everything loaded and filled in; the same item keeps it', async () => {
+  const w = openPage();
+  const d = w.document;
+  const cleared = () => {
+    assert.equal(sheetOf(w), null, 'no sheet');
+    assert.equal(d.getElementById('output').childNodes.length, 0);
+    for (const id of ['status', 'actions', 'previewTitle', 'addToolRow']) assert.equal(d.getElementById(id).hidden, true, id);
+    assert.equal(d.getElementById('blankCount').value, '1');
+    assert.equal((d.getElementById('download').click(), w.downloaded), null, 'nothing left to download');
+  };
+
+  // empty sheet with an added tool and a typed value
+  d.getElementById('tabBlank').click();
+  d.getElementById('blankSheet').click();
+  d.getElementById('addBlankTool').click();
+  const c = sheetOf(w).querySelector('.ops td');
+  c.textContent = 'typed';
+  c.dispatchEvent(new w.InputEvent('input', { bubbles: true }));
+  d.getElementById('tabBlank').click();
+  assert.equal(sheetOf(w).querySelector('.ops td').textContent, 'typed', 'the current item again changes nothing');
+  assert.equal(d.getElementById('blankCount').value, '2');
+  d.getElementById('tabReport').click();
+  d.getElementById('leaveDiscard').click();   // the sheet is not downloaded: asked first, see the next test
+  cleared();
+
+  // sheet from an export, then another item
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.ok(sheetOf(w));
+  d.getElementById('tabMerge').click();
+  d.getElementById('leaveDiscard').click();
+  cleared();
+
+  // switching while the files are still being processed: the result of the old run is dropped
+  const pending = w.processFiles(sampleFiles(w, 'generated_files/'), true);
+  d.getElementById('tabReport').click();
+  await pending;
+  cleared();
+});
+
+test('unsaved sheet: leaving the page or discarding it is asked first, nothing is asked once it is downloaded', async () => {
+  const w = openPage();
+  const d = w.document;
+  const warning = () => !d.getElementById('leaveWarning').hidden;
+  // closing or reloading the page: the browser asks when the beforeunload event is cancelled
+  const leaving = () => { const e = new w.Event('beforeunload', { cancelable: true }); w.dispatchEvent(e); return e.defaultPrevented; };
+  const selected = () => d.querySelector('.menu [aria-selected="true"]').id;
+  assert.equal(leaving(), false, 'nothing loaded, nothing asked');
+
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(leaving(), true, 'a sheet made from an export is not saved yet');
+  // another menu item: the bar under the menu asks, "Zpět k listu" keeps everything as it was
+  d.getElementById('tabBlank').click();
+  assert.ok(warning());
+  assert.equal(selected(), 'tabReport', 'not switched before the answer');
+  assert.ok(sheetOf(w));
+  d.getElementById('leaveStay').click();
+  assert.ok(!warning());
+  assert.equal(selected(), 'tabReport');
+  assert.ok(sheetOf(w), 'the sheet stays');
+  // other files picked: also asked first
+  const input = d.getElementById('pickFiles');
+  Object.defineProperty(input, 'files', { value: rawSampleFiles(w).filter(f => f.name.endsWith('.htm')), configurable: true });
+  input.dispatchEvent(new w.Event('change'));
+  assert.ok(warning());
+  assert.ok(sheetOf(w).querySelector('.images'), 'the sheet with images is still shown');
+  d.getElementById('leaveStay').click();
+
+  // downloaded: nothing to lose, nothing asked; a value typed in afterwards makes it unsaved again
+  await download(w);
+  assert.equal(leaving(), false);
+  typeInto(w, sheetOf(w).querySelector('.notes .note'), 'poznámka');
+  assert.equal(leaving(), true, 'typed in after the download');
+  const again = await download(w);
+  d.getElementById('tabEdit').click();
+  assert.ok(!warning());
+  assert.equal(selected(), 'tabEdit', 'switched at once');
+
+  // a sheet opened in "Editace listu" is the same as its file until something is changed
+  await w.editSheet([{ file: new w.File([again.bytes], again.fileName), path: again.fileName }]);
+  assert.equal(leaving(), false);
+  typeInto(w, sheetOf(w).querySelector('.notes .note'), 'oprava');
+  assert.equal(leaving(), true);
+  // "Pokračovat bez uložení" does what was asked
+  d.getElementById('tabMerge').click();
+  d.getElementById('leaveDiscard').click();
+  assert.equal(selected(), 'tabMerge');
+  assert.equal(sheetOf(w), null);
+  assert.equal(leaving(), false);
+
+  // loaded sheets to merge and a changed pairing are unsaved too
+  await w.mergeSheets([await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')]);
+  assert.equal(leaving(), true);
+});
+
+// a downloaded setup sheet made from export files ("List z reportu" → "Stáhnout HTML"), given to window w as a file
+// at `sheetPath`; filesFor(s) gives the export files for the page that builds it, fill(s) may type values in first
+async function downloadedSheet(w, sheetPath, filesFor, fill) {
+  const s = openPage();
+  await s.processFiles(filesFor(s));
+  if (fill) fill(s);
+  const d = await download(s);
+  return { file: new w.File([d.bytes], sheetPath.split('/').pop()), path: sheetPath };
+}
+// the sample export under folder p1, p2 … made into a downloaded sheet p1/generated_setup_sheet.html …
+const sampleSheet = (w, folder, images = true, fill) =>
+  downloadedSheet(w, `${folder}/generated_setup_sheet.html`, s => projectFiles(s, folder, images), fill);
+// "Spojení listů": merges the sheets (→ pairing table) and, with build = true, presses "Sestavit spojený list"
+async function merge(w, sheets, build = true) {
+  await w.mergeSheets(sheets);
+  if (build) w.document.getElementById('buildMerged').click();
+}
+// rows of the pairing table: block chosen, T, code, diameter, file, operations, highlighted columns
+const pairingRows = w => [...w.document.querySelectorAll('#pairingTable tbody tr')].map(tr => {
+  const td = [...tr.children];
+  return { block: td[0].querySelector('select').value, t: td[1].textContent, code: td[2].textContent, diameter: td[3].textContent,
+           file: td[8].textContent, ops: td[9].textContent, diff: td.filter(c => c.classList.contains('diff')).map(c => c.cellIndex) };
+});
+// chooses a value in the drop-down list of a row of the pairing table, as the user does
+function chooseBlock(w, row, value) {
+  const select = w.document.querySelectorAll('#pairingTable select')[row];
+  select.value = value;
+  select.dispatchEvent(new w.Event('change', { bubbles: true }));
+}
+// a downloaded sheet of a small export: one OP line per tool [T, code, diameter]
+const smallSheet = (w, name, tools) => downloadedSheet(w, name, s => [makeFile(s, 'small.htm', 'PRJ|P|A|D|C:\\x\\|pp|m|lib|00:00:10|\n' +
+  tools.map(([t, code, diameter]) => `OP|${t}|Type|${code}|${diameter}|0|80|60|40|Op|Kap|1000|100|0|0|0|00:00:05|`).join('\n'))]);
+
+test('Spojení listů: the sheets are loaded into the pairing table first, the sheet is built by the button', async () => {
+  const w = openPage();
+  await merge(w, [await sampleSheet(w, 'p2'), await sampleSheet(w, 'p1')], false);
+  assert.equal(sheetOf(w), null, 'no sheet before the pairing is confirmed');
+  assert.equal(w.document.getElementById('actions').hidden, true);
+  assert.equal(w.document.getElementById('pairing').hidden, false);
+  assert.deepEqual(messages(w), [
+    ['info', 'Načteno listů: 2 – 16 nástrojů, 28 operací. Návrh podle čísla T: 8 nástrojů ve spojeném listu. Zkontrolujte párování a sestavte spojený list.'],
+    ['info', 'Obrázky operací: 28 z 28.'],
+  ]);
+  const rows = pairingRows(w);
+  assert.equal(rows.length, 16, 'one row per tool and sheet');
+  assert.deepEqual(rows.slice(0, 2), [
+    { block: '1', t: '3', code: 'M8 - Primy zavitnik', diameter: '8', file: 'p1/generated_setup_sheet.html', ops: '1/7, 1/13', diff: [] },
+    { block: '1', t: '3', code: 'M8 - Primy zavitnik', diameter: '8', file: 'p2/generated_setup_sheet.html', ops: '2/7, 2/13', diff: [] },
+  ]);
+  assert.equal(w.document.querySelectorAll('#pairingTable select')[0].options.length, 9, '8 blocks + "samostatně"');
+  assert.deepEqual([...w.document.querySelectorAll('#pairingFiles div')].map(d => d.textContent), [
+    '1. p1/generated_setup_sheet.html – 8 nástrojů, 14 operací (ve spojeném listu 1/…)',
+    '2. p2/generated_setup_sheet.html – 8 nástrojů, 14 operací (ve spojeném listu 2/…)',
+  ], 'the files being merged are named above the table');
+  checkPairingIsText(w);
+});
+
+// the pairing table shows the values from the sheets as text only
+function checkPairingIsText(w) {
+  for (const e of w.document.querySelectorAll('#pairing *')) {
+    assert.ok(['span', 'p', 'div', 'b', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'select', 'option', 'button'].includes(e.localName), e.localName);
+    for (const a of e.attributes) assert.ok(!/^on/i.test(a.name));
+  }
+}
+
+test('Spojení listů: two sheets → one sheet, shared tools, operations numbered sheet/number, times added up, images taken over', async () => {
+  const w = openPage();
+  await merge(w, [await sampleSheet(w, 'p2'), await sampleSheet(w, 'p1')]);
+  assert.deepEqual(messages(w), [
+    ['info', 'Spojený list sestaven – 8 nástrojů, 28 operací.'],
+    ['info', 'Obrázky operací: 28 z 28.'],
+  ]);
+  const sheet = sheetOf(w);
+  const tools = toolsOf(sheet);
+  assert.equal(tools.length, 8, 'the same tool in both sheets is one block');
+  assert.deepEqual(tools[0], { head: 'T 3 | M8 - Primy zavitnik', time: '00:01:28', ops: ['1/7', '1/13', '2/7', '2/13'] });
+  assert.deepEqual(tools[7], { head: 'T 10 | D8 - kulova freza', time: '00:03:44', ops: ['1/3', '2/3'] });
+  assert.equal(sheet.querySelector('.total td').textContent, '01:18:40');
+  assert.equal(headerOf(sheet)['Název projektu'], 'ABCD2026', 'a value the sheets agree on is listed once');
+  assert.ok(sheet.querySelector('.hdr .logo img'), 'the logo of the sheets');
+  assert.equal(sheet.querySelectorAll('.img-op img').length, 28);
+  assert.equal(sheet.querySelector('img[alt="Operace 2/1"]').getAttribute('src'), sheet.querySelector('img[alt="Operace 1/1"]').getAttribute('src'),
+               'operation 1 of the second sheet has its own image');
+  assert.deepEqual([...sheet.querySelectorAll('.img-title')].slice(0, 2).map(d => d.textContent.split(' | ')[0]), ['#1/7', '#1/13'], 'the appendix uses the same numbers');
+  // the legend: which sheet is which; the sheet names are project names, hidden with the details
+  const sources = () => sheetOf(w).querySelector('.notes .sources');
+  assert.equal(sources().textContent, '1 = generated, 2 = generated');
+  assert.equal(sources().hasAttribute('contenteditable'), false, 'the legend is not filled in by hand');
+  assert.equal(w.document.getElementById('pairing').hidden, false, 'the pairing stays to be changed');
+  assert.equal((await download(w)).fileName, 'merged_setup_sheet.html');
+  w.document.getElementById('hidePrivate').click();
+  assert.equal(sources().textContent, '1, 2');
+  assert.equal((await download(w)).fileName, 'anonymized_setup_sheet.html');
+});
+
+test('Spojení listů: what was typed in by hand in the sheets is taken over', async () => {
+  const w = openPage();
+  const fill = (programs, note, memo, coolant) => s => {
+    const sheet = s.document.querySelector('#output .sheet');
+    typeInto(s, sheet.querySelector('.notes .programs'), programs);
+    typeInto(s, sheet.querySelector('.notes .note'), note);
+    typeInto(s, sheet.querySelector('.times td'), '5');
+    const t3 = sheet.querySelector('.tool');
+    typeInto(s, t3.querySelectorAll('.tool-info td')[6], 'HSS');
+    typeInto(s, t3.querySelectorAll('.tool-info td')[8], memo);
+    if (coolant) {   // the last operation row of T 3: its coolant is the 7th value from the end (a row may start with the number)
+      const row = t3.querySelector('.ops tbody tr:last-child');
+      typeInto(s, row.children[row.children.length - 7], coolant);
+    }
+  };
+  await merge(w, [await sampleSheet(w, 'p1', true, fill('O1001', 'Upnout do svěráku', 'zkontrolováno', 'Vzduch')),
+                  await sampleSheet(w, 'p2', true, fill('O1002', 'Upnout do svěráku', 'vyměnit destičky'))]);
+  const sheet = sheetOf(w);
+  assert.equal(sheet.querySelector('.notes .programs').textContent, 'O1001, O1002');
+  assert.equal(sheet.querySelector('.notes .note').textContent, 'Upnout do svěráku', 'the same note once');
+  assert.equal(sheet.querySelector('.times td').textContent, '5');
+  const t3 = sheet.querySelector('.tool');
+  assert.equal(t3.querySelectorAll('.tool-info td')[6].textContent, 'HSS');
+  assert.equal(t3.querySelectorAll('.tool-info td')[8].textContent, 'zkontrolováno\nvyměnit destičky');
+  // the coolant of the last operation of T 3 in sheet 1 (operation 13) was corrected to "Vzduch"
+  const op13 = [...t3.querySelectorAll('.ops tbody tr')].find(tr => tr.querySelector('.no') && tr.querySelector('.no').textContent === '1/13');
+  const values13 = op13.querySelector('.description') ? op13.nextElementSibling : op13;
+  assert.equal(values13.children[values13.children.length - 7].textContent, 'Vzduch', 'a corrected operation value is taken over');
+  // the taken-over values are like values typed on screen: kept in the download and in "Editace listu"
+  const d = await download(w);
+  assert.equal(storedData(d.html).tools[0].memo, 'zkontrolováno\nvyměnit destičky');
+  const w2 = openPage();
+  await w2.editSheet([{ file: new w2.File([d.bytes], d.fileName), path: d.fileName }]);
+  assert.equal((await download(w2)).html, d.html);
+});
+
+test('Spojení listů: an empty sheet filled in by hand – its T number pairs the tool', async () => {
+  const w = openPage();
+  const blank = openPage();
+  blank.document.getElementById('blankCount').value = '3';
+  blank.document.getElementById('blankSheet').click();
+  const tools = blank.document.querySelectorAll('#output .tool');
+  typeInto(blank, tools[0].querySelector('.head .t-no'), '3');
+  typeInto(blank, tools[0].querySelector('.head .t-name'), 'M8 závitník');
+  typeInto(blank, tools[0].querySelectorAll('.tool-info td')[2], '8');
+  const row = tools[0].querySelector('.ops tbody tr');
+  typeInto(blank, row.children[1], 'Závitování ručně');
+  typeInto(blank, row.children[8], '00:01:00');
+  typeInto(blank, tools[1].querySelector('.head .t-no'), '40');
+  typeInto(blank, tools[1].querySelector('.head .t-name'), 'Odjehlovač');   // a tool without operations
+  const b = await download(blank);
+  await merge(w, [await sampleSheet(w, 'p1'), { file: new w.File([b.bytes], b.fileName), path: 'z/' + b.fileName }], false);
+  assert.match(messages(w)[0][1], /^Načteno listů: 2 – 10 nástrojů, 16 operací\./, 'the third, empty block is left out');
+  assert.deepEqual(pairingRows(w).filter(r => r.t === '3').map(r => [r.block, r.code, r.file]),
+                   [['1', 'M8 - Primy zavitnik', 'p1/generated_setup_sheet.html'], ['1', 'M8 závitník', 'z/blank_setup_sheet.html']]);
+  w.document.getElementById('buildMerged').click();
+  const heads = toolsOf(sheetOf(w));
+  assert.deepEqual(heads[0], { head: 'T 3 | M8 - Primy zavitnik / M8 závitník', time: '00:01:44', ops: ['1/7', '1/13', '2/1'] });
+  assert.deepEqual(heads.at(-1), { head: 'T 40 | Odjehlovač', time: '\u00A0', ops: ['2/2'] });
+  assert.equal(sheetOf(w).querySelectorAll('.img-op').length, 14, 'the operations of the empty sheet are not in the appendix');
+});
+
+test('Spojení listů: a tool moved to a block of its own, two different T numbers joined by hand', async () => {
+  const w = openPage();
+  await merge(w, [await smallSheet(w, 'a_setup_sheet.html', [[1, 'D20 fréza', '20'], [2, 'Vrták 6.8', '6.8']]),
+                  await smallSheet(w, 'b_setup_sheet.html', [[5, 'D20 freza', '20.000'], [2, 'Vrták 7', '7']])], false);
+  // suggestion by T: T 1 | T 2 + T 2 | T 5
+  assert.deepEqual(pairingRows(w).map(r => [r.block, r.t, r.diff]), [['1', '1', []], ['2', '2', [2, 3]], ['2', '2', [2, 3]], ['3', '5', []]]);
+
+  // the two T 2 drills are different tools: the second one to a block of its own
+  w.document.getElementById('buildMerged').click();
+  assert.ok(sheetOf(w));
+  chooseBlock(w, 2, 'new');
+  assert.equal(sheetOf(w), null, 'a sheet built before is removed when the pairing changes');
+  assert.equal(w.document.getElementById('actions').hidden, true);
+  assert.match(messages(w)[0][1], /Párování se změnilo/);
+  // the D20 cutter is T 1 in one program and T 5 in the other: joined by hand
+  const t5 = pairingRows(w).findIndex(r => r.t === '5');
+  chooseBlock(w, t5, '1');
+  assert.deepEqual(pairingRows(w).map(r => [r.block, r.t, r.diff]),
+                   [['1', '1', [1, 2]], ['1', '5', [1, 2]], ['2', '2', []], ['3', '2', []]], 'blocks renumbered, differences highlighted');
+
+  w.document.getElementById('buildMerged').click();
+  const tools = toolsOf(sheetOf(w));
+  assert.deepEqual(tools.map(t => [t.head, t.ops]), [
+    ['T 1 / 5 | D20 fréza / D20 freza', ['1/1', '2/1']],
+    ['T 2 | Vrták 6.8', ['1/2']],
+    ['T 2 | Vrták 7', ['2/2']],
+  ]);
+  const diameter = [...sheetOf(w).querySelectorAll('.tool')][0].querySelectorAll('.tool-info td')[2].textContent;
+  assert.equal(diameter, '20', '20 and 20.000 are the same diameter');
+
+  // the merged sheet keeps its blocks when it is downloaded and opened for editing, and can be merged again
+  const d = await download(w);
+  const w2 = openPage();
+  await w2.editSheet([{ file: new w2.File([d.bytes], d.fileName), path: d.fileName }]);
+  assert.deepEqual(toolsOf(sheetOf(w2)), toolsOf(sheetOf(w)));
+  assert.equal((await download(w2)).html, d.html);
+  await merge(w2, [{ file: new w2.File([d.bytes], d.fileName), path: d.fileName }, await smallSheet(w2, 'c_setup_sheet.html', [[7, 'Fréza D6', '6']])]);
+  assert.deepEqual(toolsOf(sheetOf(w2)).map(t => [t.head, t.ops]), [
+    ['T 1 / 5 | D20 fréza / D20 freza', ['1/1', '2/1']],
+    ['T 2 | Vrták 6.8 / Vrták 7', ['1/2', '2/2']],
+    ['T 7 | Fréza D6', ['3/1']],
+  ], 'a merged sheet joined again keeps its numbers, the next sheet goes after them');
+  assert.deepEqual([...w2.document.querySelectorAll('#pairingFiles div')].map(d => d.textContent.replace(/^.* \(/, '(')),
+                   ['(ve spojeném listu 1/… až 2/…)', '(ve spojeném listu 3/…)']);
+  assert.equal(sheetOf(w2).querySelector('.notes .sources').textContent, '1 = small, 2 = small, 3 = small');
+});
+
+test('Spojení listů: a sheet without images is left out of the appendix, a missing image of a sheet stays missing', async () => {
+  const w = openPage();
+  await merge(w, [await sampleSheet(w, 'b', false), await sampleSheet(w, 'a')]);
+  assert.deepEqual(messages(w).at(-1), ['info', 'Obrázky operací: 14 z 14. Listy bez obrázků (v příloze vynechány): b/generated_setup_sheet.html.']);
+  const sheet = sheetOf(w);
+  assert.ok(sheet.querySelector('img[alt="Operace 1/14"]'));
+  assert.equal(sheet.querySelector('img[alt="Operace 2/1"]'), null, 'sheet b has no images');
+  assert.equal(sheet.querySelectorAll('.img-missing').length, 0, 'no "Obrázek nenalezen" for the sheet without images');
+  assert.equal(sheet.querySelectorAll('.img-op').length, 14);
+  assert.equal(toolsOf(sheet).flatMap(t => t.ops).length, 28, 'its operations stay in the tool blocks');
+
+  // opened for editing: the same appendix
+  const d = await download(w);
+  const w2 = openPage();
+  await w2.editSheet([{ file: new w2.File([d.bytes], d.fileName), path: d.fileName }]);
+  assert.deepEqual(messages(w2).at(-1), ['info', 'Obrázky operací: načteno 14 z 14.']);
+  assert.equal((await download(w2)).html, d.html);
+
+  // one image missing in a sheet (made from an export without it): still shown as missing
+  const partial = await downloadedSheet(w, 'b/generated_setup_sheet.html', s => projectFiles(s, 'b').filter(f => !f.path.endsWith('/operation_image3.png')));
+  await merge(w, [await sampleSheet(w, 'a'), partial]);
+  assert.deepEqual(messages(w).at(-1), ['warning', 'Obrázky operací: 27 z 28.']);
+  assert.equal(sheetOf(w).querySelectorAll('.img-missing').length, 1);
+
+  // no sheet with images: no appendix, no message about images
+  await merge(w, [await sampleSheet(w, 'a', false), await sampleSheet(w, 'b', false)]);
+  assert.equal(sheetOf(w).querySelector('.images'), null);
+  assert.equal(messages(w).length, 1);
+});
+
+test('Spojení listů: one sheet only → warning; too many sheets, an export or no sheet → message, no sheet', async () => {
+  const w = openPage();
+  await merge(w, [await sampleSheet(w, 'p1')]);
+  assert.ok(messages(w).some(([type, text]) => type === 'warning' && text === 'Předán jen jeden list. Pro spojení předejte alespoň dva.'));
+  assert.equal(toolsOf(sheetOf(w)).length, 8);
+
+  await merge(w, Array.from({ length: 21 }, (_, i) => makeFile(w, `s${i}_setup_sheet.html`, 'x')));
+  assert.deepEqual(messages(w), [['error', 'Předáno více než 20 listů, do jednoho listu jich lze spojit nejvýše 20.']]);
+  assert.equal(sheetOf(w), null);
+  assert.equal(w.document.getElementById('pairing').hidden, true);
+
+  await merge(w, [await sampleSheet(w, 'p1'), ...projectFiles(w, 'p2')]);
+  assert.equal(messages(w)[0][0], 'error');
+  assert.match(messages(w)[0][1], /^Soubor „p2\/generated.htm“ neobsahuje data seřizovacího listu\./, 'an export is not a sheet');
+  await merge(w, projectFiles(w, 'p2').filter(f => f.path.endsWith('.png')));
+  assert.deepEqual(messages(w), [['error', 'Nebyly předány žádné seřizovací listy (soubory …_setup_sheet.html).']]);
+
+  // "List z reportu" with two exports uses the first
+  await w.processFiles([...projectFiles(w, 'p1'), ...projectFiles(w, 'p2')]);
+  assert.equal(messages(w)[1][1], 'Nalezeno více exportů, použit „p1/generated.htm“. Ostatní: p2/generated.htm');
+  assert.equal(toolsOf(sheetOf(w)).length, 8);
+});
+
+test('a program with 100 operations: export, logo and 100 images are all loaded; merging two of them too', async () => {
+  const w = openPage();
+  const png = fs.readFileSync(path.join(SAMPLE_DIR, 'operation_image1.png'));
+  const program = (w, folder) => [
+    { file: new w.File(['PRJ|P|A|D|C:\\x\\|pp|m|lib|00:01:40|logo.png\n' +
+        Array.from({ length: 100 }, (_, i) => `OP|${i % 10 + 1}|Type|K${i % 10}|10|0|80|60|40|Op ${i + 1}|Kap|1000|100|0|0|0|00:00:01|`).join('\n')], 'big.htm'),
+      path: `${folder}/big.htm` },
+    { file: new w.File([png], 'logo.png'), path: `${folder}/big_files/logo.png` },
+    ...Array.from({ length: 100 }, (_, i) => ({ file: new w.File([png], `operation_image${i + 1}.png`), path: `${folder}/big_files/operation_image${i + 1}.png` })),
+  ];
+  await w.processFiles(program(w, 'a'));
+  assert.equal(messages(w)[0][1], 'Export: a/big.htm (kódování UTF-8) – 10 nástrojů, 100 operací.');
+  assert.deepEqual(messages(w).at(-1), ['info', 'Obrázky operací: nalezeno 100 z 100.']);
+
+  await merge(w, [await downloadedSheet(w, 'a/big_setup_sheet.html', s => program(s, 'a')),
+                  await downloadedSheet(w, 'b/big_setup_sheet.html', s => program(s, 'b'))]);
+  assert.equal(messages(w)[0][1], 'Spojený list sestaven – 10 nástrojů, 200 operací.');
+  assert.deepEqual(messages(w).at(-1), ['info', 'Obrázky operací: 200 z 200.']);
+  assert.equal(sheetOf(w).querySelector('.total td').textContent, '00:03:20');
+});
+
+test('Spojení listů: test_data_merge – two downloaded sheets with 20 + 30 tools, the suggestion by T and its manual correction', async () => {
+  const w = openPage();
+  const dir = path.join(__dirname, '..', 'test_data_merge');
+  const sheets = fs.readdirSync(dir).map(n => ({ file: new w.File([fs.readFileSync(path.join(dir, n))], n), path: 'test_data_merge/' + n }));
+  await merge(w, sheets, false);
+  assert.deepEqual(messages(w), [
+    ['info', 'Načteno listů: 2 – 50 nástrojů, 95 operací. Návrh podle čísla T: 30 nástrojů ve spojeném listu. Zkontrolujte párování a sestavte spojený list.'],
+    ['info', 'Obrázky operací: 95 z 95.'],
+  ]);
+  const byT = t => pairingRows(w).filter(r => r.t === t);
+  assert.deepEqual(byT('3').map(r => [r.diameter, r.diff]), [['20', []], ['20.000', []]], '20 = 20.000');
+  assert.deepEqual(byT('9').map(r => r.diff), [[2], [2]], 'the name is written differently');
+  assert.deepEqual(byT('5').map(r => r.diff), [[6], [6]], 'another overhang');
+  assert.deepEqual(byT('19').map(r => [r.code, r.file]),
+                   [['D8H7 - vystruznik', 'test_data_merge/ABCD2026_OP10_setup_sheet.html'], ['D16 R0.5 - torusova freza', 'test_data_merge/ABCD2026_OP20_setup_sheet.html']],
+                   'the suggestion by T joins two different tools');
+
+  // correction: the torus cutter of program OP20 to a block of its own, the reamer of OP20 (T 24) to the reamer of OP10
+  chooseBlock(w, pairingRows(w).findIndex(r => r.code === 'D16 R0.5 - torusova freza'), 'new');
+  const reamer = pairingRows(w).find(r => r.code === 'D8H7 - vystruznik' && r.file.endsWith('OP10_setup_sheet.html')).block;
+  chooseBlock(w, pairingRows(w).findIndex(r => r.t === '24'), reamer);
+  w.document.getElementById('buildMerged').click();
+  const sheet = sheetOf(w);
+  const heads = toolsOf(sheet).map(t => t.head);
+  assert.equal(heads.length, 30, '20 shared + 10 tools of program OP20 only');
+  assert.ok(heads.includes('T 19 / 24 | D8H7 - vystruznik'));
+  assert.ok(heads.includes('T 19 | D16 R0.5 - torusova freza'));
+  assert.ok(heads.includes('T 9 | D12 R1 - torusova freza / D12 R1 - torus. freza'));
+  assert.equal(sheet.querySelectorAll('.img-op img').length, 95);
+  // typed in by hand in the sheets
+  assert.equal(sheet.querySelector('.notes .programs').textContent, 'O1010, O1020');
+  assert.equal(sheet.querySelector('.notes .note').textContent, 'Upnout do svěráku, doraz vlevo.\nOtočit díl, upnout za hotovou plochu.');
+  const t = n => [...sheet.querySelectorAll('.tool')].find(b => headOf(b).startsWith(`T ${n} |`));
+  assert.equal(t(1).querySelectorAll('.tool-info td')[6].textContent, 'SK', 'the same material once');
+  assert.equal(t(3).querySelectorAll('.tool-info td')[8].textContent, 'Nová fréza, vyměněno 12/2026.\nKontrola opotřebení po 20 ks.');
+  assert.ok(t(2).textContent.includes('Vzduch'), 'the corrected coolant of OP20');
+  // both programs have operations 1, 2, …: in the merged sheet they are "1/…" and "2/…", each once, each with its own image
+  const labels = toolsOf(sheet).flatMap(x => x.ops);
+  assert.equal(labels.length, 95);
+  assert.equal(new Set(labels).size, 95, 'no number twice');
+  assert.deepEqual(toolsOf(sheet).find(x => x.head.startsWith('T 1 |')).ops, ['1/6', '2/1', '2/4', '2/12']);
+  const src = alt => sheet.querySelector(`img[alt="${alt}"]`).getAttribute('src');
+  assert.notEqual(src('Operace 1/1'), src('Operace 2/1'), 'operation 1 of OP10 and operation 1 of OP20 keep their own images');
+  assert.equal(sheet.querySelector('.notes .sources').textContent, '1 = ABCD2026_OP10 (O1010), 2 = ABCD2026_OP20 (O1020)');
+});
+
+
+test('"Netisknout obrázky operací": offered only with the image appendix, leaves it out of the print only', async () => {
+  const w = openPage();
+  const option = () => w.document.getElementById('noImagesOption').hidden;
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(option(), false, 'a sheet with images');
+  const box = w.document.getElementById('noImages');
+  box.checked = true;
+  box.dispatchEvent(new w.Event('change'));
+  assert.ok(w.document.body.classList.contains('print-no-images'));
+  const css = [...w.document.querySelectorAll('style')].map(s => s.textContent).join('');
+  assert.match(css, /@media print[\s\S]*body\.print-no-images #output \.images \{ display: none; \}/);
+  assert.ok(sheetOf(w).querySelector('.images'), 'the preview keeps the images');
+  assert.equal(((await download(w)).html.match(/alt="Operace /g) || []).length, 14, 'the download keeps the images');
+  await w.processFiles(sampleFiles(w, 'generated_files/', name => !name.startsWith('operation_image')));
+  assert.equal(option(), true, 'no images, no option');
+  w.createBlankSheet(1);
+  assert.equal(option(), true, 'an empty sheet has no images');
+});
+
+// ===== "Editace listu" (opening a downloaded sheet again) =====
+
+// the downloaded sheet as a file given to editSheet(); the data it carries, decoded
+const asFile = (w, d) => ({ file: new w.File([d.bytes], d.fileName), path: d.fileName });
+const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
+const storedData = html => JSON.parse(DATA.exec(html)[1]);
+
+test('Editace listu: a downloaded sheet opens with its values, typed texts and images; downloading it again gives the same file', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  typeInto(w, sheetOf(w).querySelector('.notes .note'), 'Upnout do svěráku\ndruhý řádek');
+  typeInto(w, sheetOf(w).querySelector('.tool .memo td'), 'zkontrolováno');
+  const row = sheetOf(w).querySelector('.tool .ops tbody tr:last-child');   // the last operation of T 3 (no. 13)
+  typeInto(w, row.children[row.children.length - 7], 'Vzduch');
+  const first = await download(w);
+  const data = storedData(first.html);
+  assert.equal(data.kind, 'report');
+  assert.equal(data.tools.length, 8);
+  assert.equal(data.tools.flatMap(t => t.ops).length, 14);
+  assert.deepEqual(Object.keys(data.header), ['project', 'author', 'date', 'folder', 'postprocessor', 'machine', 'library', 'totalTime'],
+                   'the logo path from VISI is not stored');
+  // only what the sheet shows: the corrected value replaces the one from the export, no separate edits
+  assert.deepEqual(data.tools[0].ops.map(o => [o.no, o.coolant]), [[7, 'Středem'], [13, 'Vzduch']]);
+  assert.equal(data.tools[0].memo, 'zkontrolováno');
+  assert.equal(data.notes.note, 'Upnout do svěráku\ndruhý řádek');
+  assert.equal(data.edits, undefined);
+  // readable: one line per tool and operation, Czech as it is, < and > escaped
+  const comment = DATA.exec(first.html)[1];
+  assert.ok(comment.includes('"operation":"Hrubování \\u003cHybridní\\u003e"'), 'operation with < > escaped');
+  assert.equal(comment.split('\n').length, 4 + 8 * 2 + 14);
+  assert.ok(!JSON.stringify(data).includes('base64'), 'images are not copied into the data');
+
+  const w2 = openPage();
+  w2.document.getElementById('tabEdit').click();
+  await w2.editSheet([asFile(w2, first)]);
+  assert.deepEqual(messages(w2), [
+    ['info', 'Otevřen list generated_setup_sheet.html – 8 nástrojů, 14 operací.'],
+    ['info', 'Obrázky operací: načteno 14 z 14.'],
+  ]);
+  const sheet = sheetOf(w2);
+  assert.equal(sheet.querySelector('.notes .note').textContent, 'Upnout do svěráku\ndruhý řádek');
+  assert.equal(sheet.querySelector('.tool .memo td').textContent, 'zkontrolováno');
+  assert.deepEqual(toolsOf(sheet), toolsOf(sheetOf(w)));
+  assert.equal(sheet.querySelector('.hdr .logo img').getAttribute('src'), sheetOf(w).querySelector('.hdr .logo img').getAttribute('src'));
+  assert.equal(sheet.querySelector('.notes .note').getAttribute('contenteditable'), 'plaintext-only', 'can be corrected again');
+  assert.equal(w2.document.getElementById('actions').hidden, false);
+  const again = await download(w2);
+  assert.equal(again.fileName, 'generated_setup_sheet.html');
+  assert.equal(again.html, first.html, 'nothing lost or changed on the way');
+
+  // a correction is kept in the next download
+  typeInto(w2, sheet.querySelector('.notes .note'), 'opraveno');
+  const corrected = await download(w2);
+  assert.ok(corrected.html.includes('opraveno'));
+  assert.equal(storedData(corrected.html).notes.note, 'opraveno');
+});
+
+test('Editace listu: merged sheet with hidden details – the hidden details are not stored, it opens again the same', async () => {
+  const w = openPage();
+  await merge(w, [await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')]);
+  typeInto(w, sheetOf(w).querySelector('.hdr td.private'), 'typed name');
+  w.document.getElementById('hidePrivate').click();
+  const hidden = await download(w);
+  assert.equal(hidden.fileName, 'anonymized_setup_sheet.html');
+  const data = JSON.stringify(storedData(hidden.html));
+  for (const secret of ['ABCD2026', 'lifeisavictory', 'WORKF', 'typed name', 'generated']) assert.ok(!data.includes(secret), `"${secret}" must not be stored`);
+
+  const w2 = openPage();
+  await w2.editSheet([asFile(w2, hidden)]);
+  assert.equal(messages(w2)[0][1], 'Otevřen spojený list anonymized_setup_sheet.html – 8 nástrojů, 28 operací.');
+  assert.equal(headerOf(sheetOf(w2))['Název projektu'], ' ');
+  assert.equal(sheetOf(w2).querySelectorAll('.img-op img').length, 28);
+  const again = await download(w2);
+  assert.equal(again.fileName, 'anonymized_setup_sheet.html');
+  assert.equal(again.html, hidden.html);
+});
+
+test('Editace listu: empty sheet with an added tool and typed values', async () => {
+  const w = openPage();
+  w.document.getElementById('blankHeader').checked = true;
+  w.document.getElementById('blankCount').value = '2';
+  w.document.getElementById('blankSheet').click();
+  w.document.getElementById('addBlankTool').click();
+  typeInto(w, sheetOf(w).querySelector('.hdr td.private'), 'Projekt X');
+  typeInto(w, [...sheetOf(w).querySelectorAll('.tool .head .t-no')][2], '12');
+  typeInto(w, [...sheetOf(w).querySelectorAll('.tool .head .t-name')][2], 'ručně');
+  const first = await download(w);
+  const blankData = storedData(first.html);
+  assert.equal(blankData.tools.length, 3, 'all blocks, also the empty ones');
+  assert.equal(blankData.header.project, 'Projekt X');
+  assert.deepEqual([blankData.tools[2].t, blankData.tools[2].name, blankData.tools[2].ops], ['12', 'ručně', []]);
+
+  const w2 = openPage();
+  w2.document.getElementById('hidePrivate').checked = true;   // has no effect on an empty sheet
+  await w2.editSheet([asFile(w2, first)]);
+  assert.deepEqual(messages(w2), [['info', 'Otevřen prázdný list blank_setup_sheet.html: 3 × blok nástroje, s prázdnou hlavičkou projektu.']]);
+  assert.equal(sheetOf(w2).querySelectorAll('.tool').length, 3);
+  assert.equal(sheetOf(w2).querySelector('.hdr td.private').textContent, 'Projekt X');
+  assert.equal([...sheetOf(w2).querySelectorAll('.tool .head .t-no')][2].textContent, '12');
+  assert.equal([...sheetOf(w2).querySelectorAll('.tool .head .t-name')][2].textContent, 'ručně');
+  assert.equal(w2.document.getElementById('addToolRow').hidden, false, 'more tools can be added');
+  assert.equal((await download(w2)).html, first.html);
+});
+
+test('Editace listu: a file without the data, another file or a damaged one → message, no sheet', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  const { html } = await download(w);
+  const cases = [
+    [[makeFile(w, 'old_setup_sheet.html', html.replace(DATA, ''))], /neobsahuje data seřizovacího listu/],
+    [[makeFile(w, 'generated.htm', fs.readFileSync(path.join(SAMPLE_DIR, '..', 'generated.htm')))], /neobsahuje data seřizovacího listu/],
+    [[makeFile(w, 'logo.png', 'x')], /Nebyl předán žádný seřizovací list/],
+    [[makeFile(w, 'x_setup_sheet.html', html.replace('"tools":[', '"tools":[['))], /poškozená nebo změněná/],
+    [[makeFile(w, 'x_setup_sheet.html', html.replace('"v":2', '"v":3'))], /poškozená nebo změněná/],
+    [[makeFile(w, 'old_setup_sheet.html', html.replace(DATA, '<!-- SETUP-SHEET-DATA v1 e30= -->'))], /starší verze aplikace/],
+  ];
+  for (const [files, message] of cases) {
+    await w.editSheet(files);
+    assert.equal(messages(w).length, 1);
+    assert.equal(messages(w)[0][0], 'error');
+    assert.match(messages(w)[0][1], message);
+    assert.equal(sheetOf(w), null);
+    assert.equal(w.document.getElementById('actions').hidden, true);
+  }
+});
 
 // ===== dropping files and folders (drag & drop) =====
 // The browser is simulated here: dataTransfer.items with getAsFile / webkitGetAsEntry / getAsFileSystemHandle.
@@ -442,6 +1058,35 @@ test('drop: export file together with its _files folder (nothing moved) → comp
   ]);
 });
 
+test('drop: follows the menu – "Spojení listů" merges sheets, "Prázdný list" switches to "List z reportu"', async () => {
+  const w = openPage();
+  const sheets = [await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')];
+  w.document.getElementById('tabMerge').click();
+  await drop(w, sheets.map(s => fileItem(w, s.file)));
+  assert.match(messages(w)[0][1], /^Načteno listů: 2 – 16 nástrojů, 28 operací\./);
+  w.document.getElementById('buildMerged').click();
+  assert.equal(sheetOf(w).querySelectorAll('.img-op img').length, 28);
+
+  const folders = () => ['p1', 'p2'].map(name => folderItem(w, name, rawSampleFiles(w)));
+  w.document.getElementById('tabBlank').click();
+  w.document.getElementById('leaveDiscard').click();   // the merged sheet is not downloaded
+  w.document.getElementById('status').hidden = true;   // drop() waits for a new status, not the one shown already
+  await drop(w, folders());
+  assert.deepEqual(shownPanels(w), ['panelReport']);
+  assert.match(messages(w)[0][1], /^Export: p1\/generated.htm .* 14 operací\.$/);
+});
+
+
+test('drop: with "Editace listu" chosen a dropped sheet is opened', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  const d = await download(w);
+  const w2 = openPage();
+  w2.document.getElementById('tabEdit').click();
+  await drop(w2, [fileItem(w2, new w2.File([d.bytes], d.fileName))]);
+  assert.equal(messages(w2)[0][1], 'Otevřen list generated_setup_sheet.html – 8 nástrojů, 14 operací.');
+});
+
 test('drop: an older browser without dataTransfer.items uses dataTransfer.files', async () => {
   const w = openPage();
   await drop(w, [], rawSampleFiles(w));
@@ -452,4 +1097,10 @@ test('example result in example/ is up to date with setup_sheet.html and the sam
   assert.ok(fs.existsSync(EXAMPLE), 'example/generated_setup_sheet.html is missing – run: npm run example');
   const expected = await buildExample();
   assert.ok(fs.readFileSync(EXAMPLE).equals(expected), 'example/generated_setup_sheet.html is out of date – run: npm run example');
+});
+
+test('merged example in example/ is up to date with setup_sheet.html and test_data_merge', async () => {
+  assert.ok(fs.existsSync(MERGED_EXAMPLE), 'example/merged_setup_sheet.html is missing – run: npm run example');
+  const expected = await buildMergedExample();
+  assert.ok(fs.readFileSync(MERGED_EXAMPLE).equals(expected), 'example/merged_setup_sheet.html is out of date – run: npm run example');
 });

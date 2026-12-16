@@ -20,6 +20,7 @@ const SAMPLE_EXPORT = path.join(DATA_DIR, 'generated.htm');
 function openPage() {
   const w = new JSDOM(PAGE, { runScripts: 'dangerously', pretendToBeVisual: true }).window;
   w.TextDecoder = TextDecoder;            // Node's TextDecoder supports windows-1250
+  if (!w.TextEncoder) w.TextEncoder = TextEncoder;   // jsdom has none; browsers have it
   if (!w.Blob.prototype.arrayBuffer) {
     w.Blob.prototype.arrayBuffer = function () {
       return new Promise((resolve, reject) => {

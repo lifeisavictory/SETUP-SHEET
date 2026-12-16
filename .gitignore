@@ -8,8 +8,11 @@
 *_files/
 !/test_data/generated_files/
 *_setup_sheet.html
-# except the example result built from the sample data (npm run example)
+# except the example results built from the sample data (npm run example)
 !/example/generated_setup_sheet.html
+!/example/merged_setup_sheet.html
+# and the downloaded sheets used as test data for "Spojení listů"
+!/test_data_merge/*_setup_sheet.html
 *.pdf
 
 # ===== dependencies and tool output =====

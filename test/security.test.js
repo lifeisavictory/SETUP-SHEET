@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { ROOT, PAGE, SAMPLE_DIR, openPage, sampleFiles, makeFile, download } = require('./helpers');
-const { EXAMPLE } = require('./build_example');
+const { EXAMPLE, MERGED_EXAMPLE } = require('./build_example');
 const { scriptHash } = require('./csp_hash');
 
 // Expected CSP rules – changing them is a security decision, not a test update.
@@ -74,7 +74,9 @@ test('script: uses nothing that goes over the network, runs text as code or stor
 });
 
 test('script: elements are created only from allowed tags, attributes are never event handlers', () => {
-  const ALLOWED = new Set(['div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'b', 'img', 'a']);
+  // select + option: drop-down lists of the pairing table in "Spojení listů" – allowed by the user's explicit decision
+  // (2026-12-14); they show text only, run nothing and lead nowhere
+  const ALLOWED = new Set(['div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'b', 'img', 'a', 'select', 'option']);
   const calls = [...script.matchAll(/(?<!function )\bel\(\s*([^,)]*)/g)].map(m => m[1].trim());
   assert.ok(calls.length > 10);
   for (const c of calls) {
@@ -170,13 +172,12 @@ test('sheet filled in on screen: fields accept plain text only, typed code stays
   c.checked = true;
   c.dispatchEvent(new w.Event('change'));
   checkDom(w.document.getElementById('output'), 'rebuilt filled-in sheet');
-  assert.ok(w.document.querySelector('#output .ops td').textContent === typed);
+  assert.ok(w.document.querySelector('#output .ops td:not(.no)').textContent === typed);
   assert.equal(executed, 0, 'nothing may be executed');
 });
 
-test('example result in example/ is safe like any downloaded sheet', () => {
-  const html = fs.readFileSync(EXAMPLE, 'utf8').replace(/^\uFEFF/, '');
-  checkDownloaded(html);
+test('example results in example/ are safe like any downloaded sheet', () => {
+  for (const file of [EXAMPLE, MERGED_EXAMPLE]) checkDownloaded(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 });
 
 test('malicious export: code in the data is never executed or inserted as HTML', async () => {
@@ -308,3 +309,105 @@ test('template: one PRJ and one OP line whose fields match parseExport()', () =>
     description: 'Operation_Remark',
   });
 });
+
+
+// ===== "Editace listu": a downloaded sheet opened again is untrusted input =====
+
+test('Editace listu: a crafted sheet gets only text and checked PNG images into the page, odd data is refused', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  const { html } = await download(w);
+  const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
+  const escape = json => json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+  const withData = (source, data) => source.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${escape(JSON.stringify(data))}\n-->`);
+  const data = JSON.parse(DATA.exec(html)[1]);
+  assert.doesNotMatch(DATA.exec(html)[1], /[<>]/, 'the stored data cannot end the comment early or contain HTML');
+  assert.equal(html.split('-->').length, 2, 'the data comment is the only one and ends where it should');
+
+  // code in every kind of text of the data; an SVG with a script in place of an operation image; a script added to the file
+  const attack = '<img src=x onerror=alert(1)><script>alert(2)</script>javascript:alert(3)';
+  const crafted = structuredClone(data);
+  crafted.header.machine = attack;
+  crafted.notes.note = attack;
+  crafted.tools[0].name = attack;
+  crafted.tools[0].memo = attack;
+  crafted.tools[0].ops[0].operation = attack;
+  crafted.tools[0].ops[1].description = attack;
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(4)"/>').toString('base64');
+  const file = withData(html, crafted)
+    .replace(/(<img src="data:image\/png;base64,)[A-Za-z0-9+/=]*(" alt="Operace 1">)/, `$1${svg}$2`)
+    .replace('</body>', '<script>alert(5)</script><img src=x onerror=alert(6) alt="Operace 2"></body>');
+
+  const w2 = openPage();
+  await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', file)]);
+  const output = w2.document.getElementById('output');
+  checkDom(output, 'opened crafted sheet');
+  assert.equal(w2.document.querySelectorAll('script').length, 1, 'only the page\'s own script');
+  const sheet = output.querySelector('.sheet');
+  assert.equal(sheet.textContent.split(attack).length, 9, 'the code is shown as plain text: six cells and two image titles');
+  assert.equal(sheet.querySelector('img[alt="Operace 1"]'), null, 'an SVG in place of a PNG is not used');
+  assert.ok(sheet.querySelector('img[alt="Operace 2"]').getAttribute('src').startsWith('data:image/png;base64,iVBOR'), 'the genuine PNG is used');
+  checkDownloaded((await download(w2)).html);
+
+  // HTML put into the comment unescaped is not taken as data at all
+  await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', html.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${JSON.stringify(crafted)}\n-->`))]);
+  assert.match(w2.document.getElementById('status').textContent, /neobsahuje data seřizovacího listu/);
+  assert.equal(output.querySelector('.sheet'), null);
+
+  // data that do not have the expected shape open nothing
+  const tooLong = 'x'.repeat(5001);
+  const tools = change => data.tools.map((t, i) => change(structuredClone(t), i));
+  const ops = change => tools(t => ({ ...t, ops: t.ops.map(change) }));
+  const emptyTool = { t: '', name: '', code: '', diameter: '', radius: '', length: '', overhang: '', usableLength: '', material: '', totalTime: '', memo: '', ops: [] };
+  const row = { no: '', operation: 'x', coolant: '', spindleSpeed: '', feedRate: '', sideAllowance: '', bottomAllowance: '', minZ: '', time: '' };
+  const bad = [
+    'text', [], { ...data, v: 1 }, { ...data, kind: 'other' }, { ...data, name: '../../x' }, { ...data, name: 'a\\b' },
+    { ...data, header: undefined }, { ...data, header: { ...data.header, project: 1 } }, { ...data, notes: undefined },
+    { ...data, tools: [] }, { ...data, tools: tools(t => ({ ...t, code: { toString: 'x' } })) },
+    { ...data, tools: tools((t, i) => (i === 0 ? { ...t, ops: [] } : t)) },
+    { ...data, tools: ops(o => ({ ...o, no: o.no + 1 })) }, { ...data, tools: ops(o => ({ ...o, no: o.no === 2 ? 1 : o.no })) },
+    { ...data, tools: ops(o => ({ ...o, no: String(o.no) })) }, { ...data, tools: ops(o => ({ ...o, time: 5 })) },
+    { ...data, tools: ops(o => ({ ...o, operation: tooLong })) }, { ...data, tools: ops(o => ({ ...o, noImage: 'yes' })) },
+    { ...data, logo: 'yes' },
+    { v: 2, kind: 'blank', tools: Array(31).fill(emptyTool) }, { v: 2, kind: 'blank', tools: [{ ...emptyTool, ops: Array(7).fill(row) }] },
+    { v: 2, kind: 'blank', tools: [{ ...emptyTool, ops: [{ ...row, no: 1 }] }] }, { v: 2, kind: 'blank', notes: data.notes, tools: [emptyTool] },
+  ];
+  for (const b of bad) {
+    await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', withData(html, b))]);
+    assert.match(w2.document.getElementById('status').textContent, /poškozená nebo změněná/, JSON.stringify(b).slice(0, 80));
+    assert.equal(output.querySelector('.sheet'), null);
+  }
+});
+
+test('Spojení listů: code in the sheets stays text in the pairing table, its drop-down lists and the merged sheet', async () => {
+  const attack = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+  const exportText = t => `PRJ|${attack}|a|d|p|pp|m|l|00:00:10|\nOP|${t}|${attack}|${attack}|${attack}|0|80|60|40|${attack}|Kap|1000|100|0|0|0|00:00:05|${attack}`;
+  // a downloaded sheet made from such an export, with the code typed in by hand as well
+  const sheetFrom = async (name, t) => {
+    const s = openPage();
+    await s.processFiles([makeFile(s, name, exportText(t))]);
+    for (const c of s.document.querySelectorAll('#output .memo td, #output .notes .note')) {
+      c.textContent = attack;
+      c.dispatchEvent(new s.InputEvent('input', { bubbles: true }));
+    }
+    return (await download(s)).bytes;
+  };
+  const w = openPage();
+  await w.mergeSheets([makeFile(w, 'a_setup_sheet.html', await sheetFrom('a.htm', 1)), makeFile(w, 'b_setup_sheet.html', await sheetFrom('b.htm', attack))]);
+  const pairing = w.document.getElementById('pairing');
+  assert.equal(pairing.hidden, false);
+  checkDom(pairing, 'pairing table');
+  assert.equal(pairing.querySelectorAll('img, script').length, 0);
+  assert.ok([...pairing.querySelectorAll('option')].some(o => o.textContent.includes(attack)), 'shown as text in the drop-down list');
+  assert.ok(pairing.querySelector('tbody').textContent.includes(attack), 'shown as text in the table');
+  const select = pairing.querySelectorAll('select')[1];
+  select.value = '1';
+  select.dispatchEvent(new w.Event('change', { bubbles: true }));
+  w.document.getElementById('buildMerged').click();
+  const output = w.document.getElementById('output');
+  checkDom(output, 'merged sheet');
+  assert.ok(output.querySelector('.memo td').textContent.includes(attack), 'typed code taken over as text');
+  assert.equal(w.document.querySelectorAll('script').length, 1, 'only the page\'s own script');
+  checkDownloaded((await download(w)).html);
+});
+

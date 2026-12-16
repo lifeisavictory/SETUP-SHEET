@@ -3,6 +3,8 @@
 .githooks/* text eol=lf
 # the example result is compared byte for byte with a freshly built one (test/sheet.test.js)
 example/* -text
+# downloaded sheets for "Spojení listů" – kept byte for byte, as the browser saved them
+test_data_merge/* -text
 
 # ===== what is left out of the download ZIP (GitHub "Download ZIP" / git archive) =====
 # Users get only setup_sheet.html, the data_export_report.htm template, the READMEs and LICENSE.
@@ -10,6 +12,7 @@ example/* -text
 test/                      export-ignore
 .githooks/                 export-ignore
 test_data/                 export-ignore
+test_data_merge/           export-ignore
 example/                   export-ignore
 package.json               export-ignore
 package-lock.json          export-ignore
