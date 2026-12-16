@@ -29,7 +29,7 @@ const FORBIDDEN_TAGS = ['iframe', 'frame', 'frameset', 'object', 'embed', 'apple
                         'link', 'base', 'svg', 'math', 'video', 'audio', 'source', 'track', 'portal', 'template'];
 
 const script = (() => {
-  const s = [...PAGE.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  const s = [...PAGE.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)];
   assert.equal(s.length, 1, 'the page must have exactly one <script>');
   return s[0][1];
 })();

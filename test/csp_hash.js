@@ -17,7 +17,7 @@ const CSP_META = /(<meta http-equiv="Content-Security-Policy"\s+content="[^"]*sc
 // The text of the only <script> as the browser sees it: the HTML parser turns CRLF and CR into LF
 // before hashing, so the hash is the same whether the file was checked out with CRLF or LF.
 function scriptText(html) {
-  const s = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  const s = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)];
   if (s.length !== 1) throw new Error('setup_sheet.html must have exactly one <script>');
   return s[0][1].replace(/\r\n?/g, '\n');
 }
