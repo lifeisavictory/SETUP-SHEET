@@ -313,14 +313,17 @@ test('template: one PRJ and one OP line whose fields match parseExport()', () =>
 
 // ===== "Editace listu": a downloaded sheet opened again is untrusted input =====
 
+// the data comment of a downloaded sheet, and a sheet with other data put into it (escaped as the page writes it)
+const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
+const escapeData = json => json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+const withData = (source, data) => source.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${escapeData(JSON.stringify(data))}\n-->`);
+const dataOf = html => JSON.parse(DATA.exec(html)[1]);
+
 test('Editace listu: a crafted sheet gets only text and checked PNG images into the page, odd data is refused', async () => {
   const w = openPage();
   await w.processFiles(sampleFiles(w, 'generated_files/'));
   const { html } = await download(w);
-  const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
-  const escape = json => json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
-  const withData = (source, data) => source.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${escape(JSON.stringify(data))}\n-->`);
-  const data = JSON.parse(DATA.exec(html)[1]);
+  const data = dataOf(html);
   assert.doesNotMatch(DATA.exec(html)[1], /[<>]/, 'the stored data cannot end the comment early or contain HTML');
   assert.equal(html.split('-->').length, 2, 'the data comment is the only one and ends where it should');
 
@@ -377,6 +380,62 @@ test('Editace listu: a crafted sheet gets only text and checked PNG images into 
     assert.match(w2.document.getElementById('status').textContent, /poškozená nebo změněná/, JSON.stringify(b).slice(0, 80));
     assert.equal(output.querySelector('.sheet'), null);
   }
+});
+
+test('Editace listu, Spojení listů: a crafted merged sheet – its numbers, legend and size are checked, code stays text', async () => {
+  const attack = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  const sheet = await download(w);
+  await w.mergeSheets([makeFile(w, 'a_setup_sheet.html', sheet.bytes), makeFile(w, 'b_setup_sheet.html', sheet.bytes)]);
+  w.document.getElementById('buildMerged').click();
+  const { html } = await download(w);
+  const data = dataOf(html);
+  assert.equal(data.kind, 'merged');
+
+  // code in the legend (sheet name, program numbers) stays text, opened for editing and merged again
+  const crafted = structuredClone(data);
+  crafted.sources[0].name = attack;
+  crafted.sources[1].programs = attack;
+  const file = withData(html, crafted);
+  const w2 = openPage();
+  await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', file)]);
+  const output = w2.document.getElementById('output');
+  checkDom(output, 'opened crafted merged sheet');
+  assert.equal(output.querySelector('.notes .sources').textContent.split(attack).length, 3, 'shown as text, twice');
+  checkDownloaded((await download(w2)).html);
+  await w2.mergeSheets([makeFile(w2, 'x_setup_sheet.html', file), makeFile(w2, 'c_setup_sheet.html', sheet.bytes)]);
+  checkDom(w2.document.getElementById('pairing'), 'pairing with a crafted merged sheet');
+  w2.document.getElementById('buildMerged').click();
+  checkDom(output, 'merged again');
+  assert.ok(output.querySelector('.notes .sources').textContent.includes(attack));
+  assert.equal(w2.document.querySelectorAll('script').length, 1, 'only the page\'s own script');
+
+  // numbers "sheet/number" and a legend of an unexpected shape open nothing; the number also goes into alt="Operace …"
+  const ops = change => ({ ...data, tools: data.tools.map(t => ({ ...t, ops: t.ops.map(change) })) });
+  const firstOp = no => ({ ...data, tools: data.tools.map((t, i) => (i ? t : { ...t, ops: t.ops.map((o, j) => (j ? o : { ...o, no })) })) });
+  const bad = [
+    { ...data, sources: [] }, { ...data, sources: undefined }, { ...data, sources: 'x' },
+    { ...data, sources: data.sources.map((src, i) => ({ ...src, sheet: i + 2 })) }, { ...data, sources: data.sources.map(src => ({ ...src, name: 1 })) },
+    ops(o => ({ ...o, no: 1 })), ops(() => ({ ...data.tools[0].ops[0] })),
+    firstOp('3/1'), firstOp('0/1'), firstOp('1/0'), firstOp('1/1/1'), firstOp('1/1"><script>alert(1)</script>'), firstOp(`1/${'9'.repeat(7)}`),
+    { ...dataOf(sheet.html), sources: data.sources },
+  ];
+  for (const b of bad) {
+    await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', withData(html, b))]);
+    assert.match(w2.document.getElementById('status').textContent, /poškozená nebo změněná/, JSON.stringify(b).slice(0, 120));
+    assert.equal(output.querySelector('.sheet'), null);
+  }
+
+  // a merged sheet larger than the stored data may be (MAX_OPS operations) is not made: it could not be opened again
+  const report = dataOf(sheet.html);
+  const big = n => withData(sheet.html, { ...report, images: false,
+    tools: [{ ...report.tools[0], ops: Array.from({ length: n }, (_, i) => ({ ...report.tools[0].ops[0], no: i + 1 })) }] });
+  await w2.mergeSheets([makeFile(w2, 'a_setup_sheet.html', big(2501)), makeFile(w2, 'b_setup_sheet.html', big(2500))]);
+  assert.match(w2.document.getElementById('status').textContent, /více než 5000 operací/);
+  assert.equal(w2.document.getElementById('pairing').hidden, true);
+  await w2.mergeSheets([makeFile(w2, 'a_setup_sheet.html', big(2500)), makeFile(w2, 'b_setup_sheet.html', big(2500))]);
+  assert.equal(w2.document.getElementById('pairing').hidden, false, '5000 operations are still fine');
 });
 
 test('Spojení listů: code in the sheets stays text in the pairing table, its drop-down lists and the merged sheet', async () => {

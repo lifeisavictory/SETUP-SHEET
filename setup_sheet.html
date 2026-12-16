@@ -27,7 +27,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-Kg9H5RzblKTdgDNw+f/EQkLGTBU0DJv5iBr9ws77bCA='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-hAOEw/9WyNgylr7L1G6taV8OkEcJA3qsnMoo6ABWZSs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -173,6 +173,9 @@
     .desk   { padding: 0; min-width: 0; }
     #output { width: auto; margin: 0; padding: 0; box-shadow: none; }
     body.print-no-images #output .images { display: none; }   /* "Netisknout obrázky operací": preview and download keep them */
+    /* "Skrýt časy při tisku": the time cells (.time) stay in place but empty, the total time of the sheet is left out */
+    body.print-no-times #output .time { visibility: hidden; }
+    body.print-no-times #output .total { display: none; }
   }
 </style>
 
@@ -207,6 +210,7 @@
   .sheet .tool               { margin-bottom: 32px; page-break-inside: avoid; }
   .sheet .tool-info .head th { background: #fff; text-align: left; font-size: 17px; padding: 8px 8px; text-transform: none; }
   .sheet .tool-info .head .t-label { background: #E1ECDB; }   /* label "T", the number and the name beside it */
+  .sheet .tool-info .head .t-label, .sheet .tool-info .head .t-no { text-align: center; }   /* the name stays on the left */
   .sheet .tool-info th       { background: #E1ECDB; text-align: left; width: 25%; }
   .sheet .tool-info td       { text-align: center; width: 25%; }
   .sheet .tool-info .sum     { font-weight: bold; }
@@ -333,6 +337,7 @@
     <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
     <!-- only for a sheet with the image appendix; leaves it out of the print and the PDF (class on <body>, see @media print) -->
     <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> Netisknout obrázky operací</label>
+    <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> Skrýt časy při tisku</label>
     <p class="actions-hint">Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu.</p>
   </div>
  </div>
@@ -748,14 +753,17 @@ function toolInfo(tool, totalTime) {
     row4('Průměr', tool.diameter, 'Vyložení', tool.overhang),
     row4('Poloměr zaoblení rohu', tool.radius, 'Užitečná délka', tool.usableLength),
     el('tr', {}, el('th', {}, 'Materiál nástroje'), el('td', {}, NBSP),
-                 el('th', {}, 'Celkový čas'), el('td', { class: 'sum' }, cell(totalTime))),
+                 el('th', { class: 'time' }, 'Celkový čas'), el('td', { class: 'sum time' }, cell(totalTime))),
     el('tr', { class: 'memo' }, el('th', {}, 'Zápis seřizovny'), el('td', { colspan: '3' }, NBSP)));
 }
+
+// the last column of the operations table is the feed time (class "time", see "Skrýt časy při tisku")
+const timeColumn = i => (i === COLUMN_HEADERS.length - 1 ? { class: 'time' } : {});
 
 // operations table: column headers + the given rows
 function opsTable(rows) {
   return el('table', { class: 'ops' },
-    el('thead', {}, el('tr', {}, ...COLUMN_HEADERS.map(h => el('th', {}, h)))), el('tbody', {}, ...rows));
+    el('thead', {}, el('tr', {}, ...COLUMN_HEADERS.map((h, i) => el('th', timeColumn(i), h)))), el('tbody', {}, ...rows));
 }
 
 // hidePrivate = leave out the project name, the project folder and the author's name (a sheet sent outside
@@ -802,7 +810,7 @@ function buildSheet(data, logoUrl, images, hidePrivate = false) {
     for (const o of ops) {
       const description = clean(o.description);
       const values = [o.operation, o.coolant, o.spindleSpeed, o.feedRate, o.sideAllowance, o.bottomAllowance, o.minZ, o.time]
-        .map(v => el('td', {}, cell(v)));
+        .map((v, i) => el('td', timeColumn(i + 1), cell(v)));   // after the number column
       if (description !== '' && description !== '-') {
         // operation with a description = 2 rows: the number spans both rows (rowspan),
         // the description spans 8 columns on top (colspan), the operation values below
@@ -861,7 +869,7 @@ function buildBlankSheet(count, withHeader = false) {
 
 // one empty tool block: parameters + BLANK_OP_ROWS empty operation rows
 function blankTool() {
-  const rows = Array.from({ length: BLANK_OP_ROWS }, () => el('tr', {}, ...COLUMN_HEADERS.map(() => el('td', {}, NBSP))));
+  const rows = Array.from({ length: BLANK_OP_ROWS }, () => el('tr', {}, ...COLUMN_HEADERS.map((h, i) => el('td', timeColumn(i), NBSP))));
   return el('div', { class: 'tool' }, toolInfo({}, ''), opsTable(rows));
 }
 
@@ -965,6 +973,7 @@ function showSheet() {
   document.getElementById('actions').hidden = false;
   document.getElementById('hidePrivateOption').hidden = !current.hasPrivate;   // nothing to hide in an empty sheet
   document.getElementById('noImagesOption').hidden = !current.images;          // only a sheet with the image appendix
+  document.getElementById('noTimesOption').hidden = !!current.blank;            // an empty sheet has no times to hide
   showAddTool();
 }
 
@@ -1686,6 +1695,11 @@ async function mergeSheets(files) {
     // a merged sheet goes first, so that it keeps its numbers "1/…", "2/…" and the other sheets go after them
     const order = models.map((m, i) => i).sort((a, b) => Number(models[b].merged) - Number(models[a].merged) || a - b);
     [sheets, models] = [order.map(i => sheets[i]), order.map(i => models[i])];
+    // the merged sheet must fit the limits of the stored data (checkSheetData), otherwise it could not be opened again
+    const opCount = models.reduce((n, m) => n + m.opCount, 0), sheetCount = models.reduce((n, m) => n + m.sources.length, 0);
+    if (opCount > MAX_OPS || sheetCount > MAX_OPS) {
+      throw new LimitError(`Spojený list by měl více než ${MAX_OPS} operací, nešlo by ho znovu otevřít. Spojte méně listů.`);
+    }
     const entries = sheetEntries(models);
     if (entries.length === 0) throw new Error('V předaných listech není žádný vyplněný nástroj.');
     proposeBlocks(entries);
@@ -1851,6 +1865,8 @@ document.getElementById('download').addEventListener('click', downloadSheet);
 
 // "Netisknout obrázky operací" – the image appendix is left out of the print only (CSS class, the sheet is not rebuilt)
 document.getElementById('noImages').addEventListener('change', e => document.body.classList.toggle('print-no-images', e.target.checked));
+// "Skrýt časy při tisku" – the times are left out of the print only (CSS class, the sheet is not rebuilt)
+document.getElementById('noTimes').addEventListener('change', e => document.body.classList.toggle('print-no-times', e.target.checked));
 
 // "Skrýt název projektu, adresář projektu a jméno autora" – rebuilds the preview, the print and the download follow it
 document.getElementById('hidePrivate').addEventListener('change', showSheet);

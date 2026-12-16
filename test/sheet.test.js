@@ -795,6 +795,33 @@ test('Spojení listů: test_data_merge – two downloaded sheets with 20 + 30 to
 });
 
 
+test('"Skrýt časy při tisku": offered for a sheet from an export and a merged sheet, leaves the times out of the print only', async () => {
+  const w = openPage();
+  const option = () => w.document.getElementById('noTimesOption').hidden;
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(option(), false, 'a sheet from an export');
+  // the time cells are marked: the feed time column, the total time of each tool; the total of the sheet is a table of its own
+  const sheet = sheetOf(w);
+  assert.deepEqual([...sheet.querySelectorAll('.tool')[0].querySelectorAll('.time')].map(c => c.textContent).slice(0, 4),
+                   ['Celkový čas', '00:00:44', 'Čas posuvu', '00:00:22']);
+  assert.equal(sheet.querySelectorAll('.ops td.time').length, 14, 'one feed time per operation');
+  const box = w.document.getElementById('noTimes');
+  box.checked = true;
+  box.dispatchEvent(new w.Event('change'));
+  assert.ok(w.document.body.classList.contains('print-no-times'));
+  const css = [...w.document.querySelectorAll('style')].map(s => s.textContent).join('');
+  assert.match(css, /@media print[\s\S]*body\.print-no-times #output \.time \{ visibility: hidden; \}/);
+  assert.match(css, /@media print[\s\S]*body\.print-no-times #output \.total \{ display: none; \}/);
+  assert.ok(sheet.querySelector('.total'), 'the preview keeps the times');
+  assert.match((await download(w)).html, /<td class="sum time">00:00:44<\/td>/, 'the download keeps the times');
+  // a merged sheet: offered as well; an empty sheet has no times to hide
+  await w.mergeSheets([await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')]);
+  w.document.getElementById('buildMerged').click();
+  assert.equal(option(), false, 'a merged sheet');
+  w.createBlankSheet(1);
+  assert.equal(option(), true, 'not for an empty sheet');
+});
+
 test('"Netisknout obrázky operací": offered only with the image appendix, leaves it out of the print only', async () => {
   const w = openPage();
   const option = () => w.document.getElementById('noImagesOption').hidden;
