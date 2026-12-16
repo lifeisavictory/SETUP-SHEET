@@ -6,9 +6,13 @@
 
 # 📝 Záznam změn
 
-Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/); nejnovější změny jsou nahoře. Aplikace zatím nemá číslované verze, změny ve vývojové větvi `dev`, které ještě nejsou v hlavní větvi `main` (a tedy ani v archivu ZIP), jsou v oddílu **Nevydáno**. Dřívější změny jsou v historii commitů.
+Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/); nejnovější změny jsou nahoře. Aplikace nemá číslované verze: vydání je označeno datem, kdy byly změny sloučeny do hlavní větve `main` (a tedy do archivu ZIP). Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují do oddílu **Nevydáno**. Dřívější změny jsou v historii commitů.
 
 ## [Nevydáno]
+
+Zatím žádné změny.
+
+## 2026-12-16
 
 ### Přidáno
 

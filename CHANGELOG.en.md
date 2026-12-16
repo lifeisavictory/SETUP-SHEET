@@ -6,9 +6,13 @@
 
 # 📝 Changelog
 
-Notable changes of the application and the documentation. The format is based on [Keep a Changelog](https://keepachangelog.com/en/); the newest changes are at the top. The application has no numbered versions yet; changes in the development branch `dev` that are not yet in the main branch `main` (and therefore not in the ZIP archive) are under **Unreleased**. Earlier changes are in the commit history.
+Notable changes of the application and the documentation. The format is based on [Keep a Changelog](https://keepachangelog.com/en/); the newest changes are at the top. The application has no numbered versions: a release is labelled with the date on which the changes were merged into the main branch `main` (and so into the ZIP archive). Changes in the development branch `dev` that are not yet in `main` are recorded under **Unreleased**. Earlier changes are in the commit history.
 
 ## [Unreleased]
+
+No changes yet.
+
+## 2026-12-16
 
 ### Added
 
