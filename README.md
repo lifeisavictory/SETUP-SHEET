@@ -22,7 +22,29 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-3DA639?style=for-the-badge)](LICENSE)
 ![Claude Code](https://img.shields.io/badge/Vytvo%C5%99eno_s-Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white)
 
-## 📌 O projektu
+<table>
+<tr><th colspan="3">📑 Obsah</th></tr>
+<tr>
+<td valign="top">
+📌 <a href="#o-projektu">O projektu</a><br>
+📋 <a href="#obsah-listu">Obsah seřizovacího listu</a><br>
+✅ <a href="#pozadavky">Požadavky</a><br>
+⬇️ <a href="#stazeni">Stažení</a>
+</td>
+<td valign="top">
+🚀 <a href="#postup">Postup</a><br>
+🔒 <a href="#bezpecnost">Bezpečnost a ochrana dat</a><br>
+🛠️ <a href="#technologie">Technologie</a>
+</td>
+<td valign="top">
+🤖 <a href="#ai">Transparentnost — AI a vývoj</a><br>
+📜 <a href="#licence">Licence</a><br>
+👤 <a href="#autor">Autor</a>
+</td>
+</tr>
+</table>
+
+## <a id="o-projektu"></a>📌 O projektu
 
 </br>
 
@@ -30,7 +52,7 @@ Aplikace zpracuje export CAM systému **VISI** a sestaví z něj **seřizovací 
 
 Aplikace je tvořena jedním souborem HTML a běží výhradně v prohlížeči. Nevyžaduje instalaci ani server a nekomunikuje po síti.
 
-## 📋 Obsah seřizovacího listu
+## <a id="obsah-listu"></a>📋 Obsah seřizovacího listu
 
 </br>
 
@@ -44,7 +66,7 @@ Aplikace je tvořena jedním souborem HTML a běží výhradně v prohlížeči.
 
 Ukázka výsledku sestavená z testovacích dat: [`example/generated_setup_sheet.html`](example/generated_setup_sheet.html), spojený list z `test_data_merge/`: [`example/merged_setup_sheet.html`](example/merged_setup_sheet.html). GitHub zobrazuje soubor HTML jako zdrojový text; pro zobrazení listu je nutné soubor stáhnout (*Download raw file*) a otevřít v prohlížeči.
 
-## ✅ Požadavky
+## <a id="pozadavky"></a>✅ Požadavky
 
 </br>
 
@@ -60,7 +82,7 @@ Soubory potřebné ke spuštění:
 | 📄 `data_export_report.htm` | Šablona reportu pro VISI; určuje rozsah exportovaných dat |
 | 🧾 `setup_sheet.html` | Aplikace pro sestavení seřizovacího listu z exportu |
 
-## ⬇️ Stažení
+## <a id="stazeni"></a>⬇️ Stažení
 
 </br>
 
@@ -75,7 +97,7 @@ Aktuální verze aplikace se stahuje jako archiv ZIP z hlavní větve `main` rep
 
 Archiv obsahuje jen soubory potřebné k používání: `setup_sheet.html`, `data_export_report.htm`, README a licenci `LICENSE`. Testy, testovací data a ukázky výsledku zůstávají pouze v repozitáři (`export-ignore` v `.gitattributes`). Novou verzi získáte opětovným stažením archivu; dříve stažené seřizovací listy se tím nemění.
 
-## 🚀 Postup
+## <a id="postup"></a>🚀 Postup
 
 </br>
 
@@ -111,7 +133,7 @@ Archiv obsahuje jen soubory potřebné k používání: `setup_sheet.html`, `dat
 
 Podporované kódování exportu: windows-1250 (výchozí kódování VISI v české verzi Windows) a UTF-8. Kódování se rozpozná automaticky.
 
-## 🔒 Bezpečnost a ochrana dat
+## <a id="bezpecnost"></a>🔒 Bezpečnost a ochrana dat
 
 </br>
 
@@ -152,7 +174,7 @@ Dodržení pravidel ověřují automatické testy v `test/security.test.js`, kte
 
 </details>
 
-## 🛠️ Technologie
+## <a id="technologie"></a>🛠️ Technologie
 
 </br>
 
@@ -203,7 +225,7 @@ Zdrojový kód, komentáře a testy jsou v angličtině; uživatelské rozhraní
 
 </details>
 
-## 🤖 Transparentnost — AI a vývoj
+## <a id="ai"></a>🤖 Transparentnost — AI a vývoj
 
 </br>
 
@@ -223,7 +245,7 @@ Commity vytvořené za účasti AI obsahují v popisu řádek `Co-Authored-By: C
 
 Upozornění je uvedeno také na začátku zdrojového kódu `setup_sheet.html`.
 
-## 📜 Licence
+## <a id="licence"></a>📜 Licence
 
 </br>
 
@@ -231,7 +253,7 @@ Upozornění je uvedeno také na začátku zdrojového kódu `setup_sheet.html`.
 
 VISI je produkt společnosti Hexagon. Tento projekt není s výrobcem VISI nijak spojen.
 
-## 👤 Autor
+## <a id="autor"></a>👤 Autor
 
 </br>
 

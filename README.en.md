@@ -22,7 +22,29 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-3DA639?style=for-the-badge)](LICENSE)
 ![Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white)
 
-## 📌 About
+<table>
+<tr><th colspan="3">📑 Contents</th></tr>
+<tr>
+<td valign="top">
+📌 <a href="#about">About</a><br>
+📋 <a href="#contents">Setup sheet contents</a><br>
+✅ <a href="#requirements">Requirements</a><br>
+⬇️ <a href="#download">Download</a>
+</td>
+<td valign="top">
+🚀 <a href="#procedure">Procedure</a><br>
+🔒 <a href="#security">Security and data protection</a><br>
+🛠️ <a href="#technology">Technology</a>
+</td>
+<td valign="top">
+🤖 <a href="#ai">Transparency — AI and development</a><br>
+📜 <a href="#license">License</a><br>
+👤 <a href="#author">Author</a>
+</td>
+</tr>
+</table>
+
+## <a id="about"></a>📌 About
 
 </br>
 
@@ -32,7 +54,7 @@ The application consists of a single HTML file and runs entirely in the browser.
 
 The user interface and the generated sheet are in Czech.
 
-## 📋 Setup sheet contents
+## <a id="contents"></a>📋 Setup sheet contents
 
 </br>
 
@@ -46,7 +68,7 @@ The user interface and the generated sheet are in Czech.
 
 Example result built from the test data: [`example/generated_setup_sheet.html`](example/generated_setup_sheet.html), merged sheet from `test_data_merge/`: [`example/merged_setup_sheet.html`](example/merged_setup_sheet.html). GitHub displays HTML files as source text; to view the sheet, download the file (*Download raw file*) and open it in a browser.
 
-## ✅ Requirements
+## <a id="requirements"></a>✅ Requirements
 
 </br>
 
@@ -62,7 +84,7 @@ Files required to run the application:
 | 📄 `data_export_report.htm` | Report template for VISI; defines the scope of exported data |
 | 🧾 `setup_sheet.html` | Application that builds the setup sheet from the export |
 
-## ⬇️ Download
+## <a id="download"></a>⬇️ Download
 
 </br>
 
@@ -77,7 +99,7 @@ The current version of the application is downloaded as a ZIP archive of the rep
 
 The archive contains only the files needed for use: `setup_sheet.html`, `data_export_report.htm`, the READMEs and the `LICENSE` licence. Tests, test data and example results remain in the repository only (`export-ignore` in `.gitattributes`). A new version is obtained by downloading the archive again; setup sheets downloaded earlier are not affected.
 
-## 🚀 Procedure
+## <a id="procedure"></a>🚀 Procedure
 
 </br>
 
@@ -113,7 +135,7 @@ The archive contains only the files needed for use: `setup_sheet.html`, `data_ex
 
 Supported export encodings: windows-1250 (VISI default on Czech Windows) and UTF-8. The encoding is detected automatically.
 
-## 🔒 Security and data protection
+## <a id="security"></a>🔒 Security and data protection
 
 </br>
 
@@ -154,7 +176,7 @@ Compliance with these rules is verified by automated tests in `test/security.tes
 
 </details>
 
-## 🛠️ Technology
+## <a id="technology"></a>🛠️ Technology
 
 </br>
 
@@ -205,7 +227,7 @@ Source code, comments and tests are in English; the user interface and the setup
 
 </details>
 
-## 🤖 Transparency — AI and development
+## <a id="ai"></a>🤖 Transparency — AI and development
 
 </br>
 
@@ -225,7 +247,7 @@ Commits created with AI involvement contain a `Co-Authored-By: Claude` line in t
 
 The notice is also included at the beginning of the source code of `setup_sheet.html`.
 
-## 📜 License
+## <a id="license"></a>📜 License
 
 </br>
 
@@ -233,7 +255,7 @@ The notice is also included at the beginning of the source code of `setup_sheet.
 
 VISI is a product of Hexagon. This project is not affiliated with the manufacturer of VISI.
 
-## 👤 Author
+## <a id="author"></a>👤 Author
 
 </br>
 
