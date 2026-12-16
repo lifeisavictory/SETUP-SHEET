@@ -1181,3 +1181,52 @@ test('merged example in example/ is up to date with setup_sheet.html and test_da
   const expected = await buildMergedExample();
   assert.ok(fs.readFileSync(MERGED_EXAMPLE).equals(expected), 'example/merged_setup_sheet.html is out of date – run: npm run example');
 });
+
+
+// ===== documentation (docs/, CHANGELOG, SECURITY) =====
+
+test('documentation: in both languages, part of the ZIP, linked from the READMEs, describing every control and the limits', () => {
+  const root = path.join(__dirname, '..');
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const guides = { cs: read('docs/user-guide.md'), en: read('docs/user-guide.en.md') };
+  const references = { cs: read('docs/reference.md'), en: read('docs/reference.en.md') };
+  // every menu item, button, picker, option group and heading of the page is named in both guides (the English guide
+  // gives the Czech label with a translation) – a new control fails this test until the guide describes it
+  const d = openPage().document;
+  const text = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
+  const labels = [...d.querySelectorAll('.menu [role="tab"], button, label.button, .options-title, .actions-label, label.option:not([id])')]
+    .map(text).filter(Boolean);
+  assert.ok(labels.length >= 20, labels.join(' | '));
+  for (const label of new Set(labels)) for (const [lang, guide] of Object.entries(guides)) assert.ok(guide.includes(label), `${lang} guide: „${label}“`);
+  // the limits in the reference are those of the code
+  const script = read('setup_sheet.html');
+  const constant = name => Number(Function(`return ${new RegExp(`const ${name} = ([^;]+);`).exec(script)[1]}`)());
+  const MB = 1024 * 1024;
+  const limits = [constant('MAX_FILES'), `${constant('MAX_SIZE') / MB} MB`, `${constant('MAX_IMAGE') / MB} MB`, `${constant('MAX_IMAGES_TOTAL') / MB} MB`,
+                  constant('MAX_DIRS'), constant('MAX_MERGE'), constant('MAX_OPS'), `${constant('MAX_BLANK_TOOLS')} / ${constant('BLANK_OP_ROWS')}`];
+  for (const [lang, reference] of Object.entries(references)) {
+    for (const value of limits) assert.match(reference, new RegExp(`\\| ${value} \\|`), `${lang} reference: limit ${value}`);
+    assert.ok(reference.includes(`| ${constant('MAX_TEXT')} `), `${lang} reference: MAX_TEXT`);
+  }
+  // the caution (check the sheet, no warranty) word for word as in the README of the same language
+  const caution = doc => { const l = doc.split(/\r?\n/), i = l.indexOf('> [!CAUTION]'); let j = i; while (j < l.length && l[j].startsWith('>')) j++; return l.slice(i, j).join('\n'); };
+  assert.ok(caution(guides.cs).includes('licence MIT'));
+  assert.equal(caution(guides.cs), caution(read('README.md')));
+  assert.equal(caution(guides.en), caution(read('README.en.md')));
+  // each document in both languages with the same chapters, linked to each other and from the index and the READMEs
+  const pairs = [['docs/user-guide.md', 'docs/user-guide.en.md'], ['docs/reference.md', 'docs/reference.en.md'],
+                 ['docs/README.md', 'docs/README.en.md'], ['CHANGELOG.md', 'CHANGELOG.en.md']];
+  for (const [cs, en] of pairs) {
+    assert.equal(read(cs).match(/^#+ /gm).length, read(en).match(/^#+ /gm).length, `the same chapters: ${cs}`);
+    assert.ok(read(cs).includes(`[English](${path.basename(en)})`) && read(en).includes(`[Česky](${path.basename(cs)})`), `language links: ${cs}`);
+  }
+  for (const doc of ['user-guide.md', 'reference.md', '../CHANGELOG.md', '../SECURITY.md']) assert.ok(read('docs/README.md').includes(`](${doc})`), `index: ${doc}`);
+  for (const doc of ['docs/user-guide.md', 'docs/reference.md', 'CHANGELOG.md', 'SECURITY.md', 'docs/README.md']) assert.ok(read('README.md').includes(`](${doc})`), `README: ${doc}`);
+  for (const doc of ['docs/user-guide.en.md', 'docs/reference.en.md', 'CHANGELOG.en.md', 'SECURITY.md', 'docs/README.en.md']) assert.ok(read('README.en.md').includes(`](${doc})`), `README.en: ${doc}`);
+  // part of the ZIP archive: no export-ignore rule may cover the documentation
+  const ignored = read('.gitattributes').split(/\r?\n/).filter(l => /\bexport-ignore\b/.test(l)).map(l => l.split(/\s+/)[0]);
+  for (const pattern of ignored) assert.ok(!/docs|CHANGELOG|SECURITY|^\*|\*\.md/.test(pattern), `export-ignore must not cover the documentation: ${pattern}`);
+  // the local session log stays out of the repository, the rest of docs/ is in it
+  assert.match(read('.gitignore'), /^\/docs\/session-log\.md$/m);
+  assert.doesNotMatch(read('.gitignore'), /^\/?docs\/?$/m);
+});

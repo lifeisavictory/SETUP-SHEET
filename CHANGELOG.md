@@ -1,0 +1,33 @@
+<div align="center">
+
+🇨🇿 **Česky** | 🇬🇧 [English](CHANGELOG.en.md)
+
+</div>
+
+# 📝 Záznam změn
+
+Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/); nejnovější změny jsou nahoře. Aplikace zatím nemá číslované verze, změny ve vývojové větvi `dev`, které ještě nejsou v hlavní větvi `main` (a tedy ani v archivu ZIP), jsou v oddílu **Nevydáno**. Dřívější změny jsou v historii commitů.
+
+## [Nevydáno]
+
+### Přidáno
+
+- Horní pruh s menu **List z reportu**, **Prázdný list**, **Editace listu** a **Spojení listů**.
+- **Editace listu:** dříve stažený list lze otevřít, opravit a znovu vytisknout nebo stáhnout.
+- **Spojení listů:** spojení až 20 stažených listů do jednoho s tabulkou **Párování nástrojů**; operace jsou označeny *číslo listu / původní číslo* (např. `2/1`) a list má legendu **Spojené listy**.
+- Volby **Vynechat z tisku** a **Vynechat ze souboru** (název projektu, adresář projektu a jméno autora; obrázky operací; časy), každá v kartě svého tlačítka.
+- Upozornění před ztrátou neuloženého listu (zavření stránky, přepnutí menu, načtení jiných souborů).
+- Číslo T jako samostatná buňka v prázdném listu.
+- Dokumentace ve složce `docs/`: návod k použití a reference (česky a anglicky), záznam změn a bezpečnostní pravidla; vše je součástí archivu ZIP.
+
+### Změněno
+
+- Stažený list nese data pro editaci jako čitelný JSON (formát `v2`) a jen s hodnotami, které list ukazuje; opravená hodnota nahradí hodnotu z exportu. Listy s daty `v1` je nutné sestavit znovu.
+- Hlavička bloku nástroje má ve všech listech stejnou podobu: popisek „T“, číslo T a název.
+- Světlejší horní pruh, volby u tlačítek seřazené pod sebou.
+- README zkráceno; postup a podrobnosti jsou v dokumentaci.
+
+### Bezpečnost
+
+- Listy otevřené v **Editaci listu** a **Spojení listů** se zpracovávají jako nedůvěryhodný vstup; nové testy podvržených spojených listů.
+- Spojení, které by překročilo limit 5000 operací, aplikace odmítne (takový list by nešel znovu otevřít).

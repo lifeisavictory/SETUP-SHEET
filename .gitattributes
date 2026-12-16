@@ -7,7 +7,7 @@ example/* -text
 test_data_merge/* -text
 
 # ===== what is left out of the download ZIP (GitHub "Download ZIP" / git archive) =====
-# Users get only setup_sheet.html, the data_export_report.htm template, the READMEs and LICENSE.
+# Users get only setup_sheet.html, the data_export_report.htm template, the documentation (docs/, CHANGELOG, SECURITY), the READMEs and LICENSE.
 # Tests, sample data and development tooling stay in the repository.
 test/                      export-ignore
 .githooks/                 export-ignore

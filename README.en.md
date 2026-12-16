@@ -1,48 +1,42 @@
-<img src="https://capsule-render.vercel.app/api?type=waving&color=2B5288&height=120&section=header&text=Setup%20Sheet&fontSize=36&fontColor=ffffff&fontAlignY=55&desc=VISI%20%E2%86%92%20HTML%20%7C%20no%20installation%20%7C%20offline&descSize=16&descAlignY=80&descAlign=50" alt="Header" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=2B5288&height=120&section=header&text=Setup%20Sheet%20from%20CAM%20VISI&fontSize=36&fontColor=ffffff&fontAlignY=55&desc=VISI%20%E2%86%92%20HTML%20%7C%20no%20installation%20%7C%20offline&descSize=16&descAlignY=80&descAlign=50" alt="Header" width="100%"/>
 
 <div align="center">
 
-🇨🇿 [Česky](README.md) | 🇬🇧 **English**
-
-</div>
-
-# 🛠️ Setup Sheet from a VISI Export
-
-> [!CAUTION]
-> **The generated setup sheet must be checked against the project in VISI before use, in particular tool numbers, dimensions and times.**
->
-> The software is provided free of charge, "as is", without warranty of any kind, under the terms of the [MIT License](LICENSE). The user is responsible for the handling of downloaded files and generated setup sheets, in particular for checking them, for their use in machine setup and machining, and for disclosing export data to third parties. To the extent permitted by applicable law, the author shall not be liable for any damage or other harm arising in connection with their use.
-
-### Web application for building a setup sheet from a VISI CAM export
-
-![VISI](https://img.shields.io/badge/VISI-2025.4-2B5288?style=for-the-badge)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 [![License MIT](https://img.shields.io/badge/license-MIT-3DA639?style=for-the-badge)](LICENSE)
 ![Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?style=for-the-badge&logo=claude&logoColor=white)
 
+🇨🇿 [Česky](README.md) | 🇬🇧 **English**
+
+</div>
+
+> [!CAUTION]
+> **The generated setup sheet must be checked against the project in VISI before use, in particular tool numbers, dimensions and times.**
+>
+> The software is provided free of charge, "as is", without warranty of any kind, under the terms of the [MIT License](LICENSE). The user is responsible for the handling of downloaded files and generated setup sheets, in particular for checking them, for their use in machine setup and machining, and for disclosing export data to third parties. To the extent permitted by applicable law, the author shall not be liable for any damage or other harm arising in connection with their use.
+
+<div align="center">
 <table>
 <tr><th colspan="3">📑 Contents</th></tr>
 <tr>
 <td valign="top">
 📌 <a href="#about">About</a><br>
-📋 <a href="#contents">Setup sheet contents</a><br>
-✅ <a href="#requirements">Requirements</a><br>
-⬇️ <a href="#download">Download</a>
+📘 <a href="#documentation">Documentation</a><br>
+🔒 <a href="#security">Security and data protection</a>
 </td>
 <td valign="top">
-🚀 <a href="#procedure">Procedure</a><br>
-🔒 <a href="#security">Security and data protection</a><br>
-🛠️ <a href="#technology">Technology</a>
+🛠️ <a href="#technology">Technology</a><br>
+🤖 <a href="#ai">Transparency — AI and development</a>
 </td>
 <td valign="top">
-🤖 <a href="#ai">Transparency — AI and development</a><br>
 📜 <a href="#license">License</a><br>
 👤 <a href="#author">Author</a>
 </td>
 </tr>
 </table>
+</div>
 
 ## <a id="about"></a>📌 About
 
@@ -52,88 +46,23 @@ The application processes an export from the **VISI** CAM system and builds a **
 
 The application consists of a single HTML file and runs entirely in the browser. It requires no installation or server and does not communicate over the network.
 
-The user interface and the generated sheet are in Czech.
-
-## <a id="contents"></a>📋 Setup sheet contents
-
-</br>
-
-| Section | Content |
-|---|---|
-| 🏷️ **Project header** | Project name, author, date, project folder, post-processor, machine description, tool library, logo |
-| ✍️ **Fields for manual entry** | Program numbers, note, TK / TC / TP |
-| 🔩 **Tool block** | Tool parameters (code, diameter, corner radius, length, overhang, usable length), total operation time and a table of operations (operation type, coolant, spindle speed, feed rate, side and bottom stock allowance, Min Z, time, description). Tools are sorted by T number. |
-| ⏱️ **Total time** | Total project time according to VISI |
-| 🖼️ **Image appendix** | Operation images in two columns; the appendix always starts on a new page |
-
 Example result built from the test data: [`example/generated_setup_sheet.html`](example/generated_setup_sheet.html), merged sheet from `test_data_merge/`: [`example/merged_setup_sheet.html`](example/merged_setup_sheet.html). GitHub displays HTML files as source text; to view the sheet, download the file (*Download raw file*) and open it in a browser.
 
-## <a id="requirements"></a>✅ Requirements
+The user interface and the generated sheet are in Czech.
+
+## <a id="documentation"></a>📘 Documentation
 
 </br>
 
-| Requirement | Note |
-|---|---|
-| 🏭 **VISI CAM system** | **Tested with VISI 2025.4.** Compatibility with other versions has not been verified. If the field order of the export changes, both the template and the `parseExport()` function must be updated. |
-| 🌐 **Browser** | Current version of Chrome, Edge or Firefox |
+<div align="center">
 
-Files required to run the application:
+| 📘 [User guide](docs/user-guide.en.md) | 📚 [Reference](docs/reference.en.md) | 📝 [Changelog](CHANGELOG.en.md) | 🛡️ [Security policy](SECURITY.md) |
+|:---:|:---:|:---:|:---:|
+| procedure, features, printing and saving, installation, troubleshooting | controls, options, limits, template, data format | changes of the application | reporting security issues |
 
-| File | Purpose |
-|---|---|
-| 📄 `data_export_report.htm` | Report template for VISI; defines the scope of exported data |
-| 🧾 `setup_sheet.html` | Application that builds the setup sheet from the export |
+Documentation overview: [docs/README.en.md](docs/README.en.md). All documentation is in Czech and English and is part of the ZIP archive.
 
-## <a id="download"></a>⬇️ Download
-
-</br>
-
-The current version of the application is downloaded as a ZIP archive of the repository's main branch `main`:
-
-| Step | Procedure |
-|:---:|---|
-| 1️⃣ | On the main page of the repository on GitHub, click the green **Code** button (above the file list, on the right). |
-| 2️⃣ | In the menu that opens, choose **Download ZIP**. The browser downloads the file `SETUP-SHEET-main.zip`. |
-| 3️⃣ | Extract the archive into any folder (for example `Documents\SETUP-SHEET`). The application is not installed and needs no internet connection. |
-| 4️⃣ | In VISI, use the `data_export_report.htm` template and open `setup_sheet.html` in a browser (see Procedure). |
-
-The archive contains only the files needed for use: `setup_sheet.html`, `data_export_report.htm`, the READMEs and the `LICENSE` licence. Tests, test data and example results remain in the repository only (`export-ignore` in `.gitattributes`). A new version is obtained by downloading the archive again; setup sheets downloaded earlier are not affected.
-
-## <a id="procedure"></a>🚀 Procedure
-
-</br>
-
-> [!NOTE]
-> VISI saves the `<project>.htm` export next to the `<project>_files` folder with the logo and operation images. The application works with this layout directly; no files need to be moved.
->
-> ```text
-> <project>.htm               ← VISI export
-> <project>_files/
-> ├── logo.png
-> ├── operation_image1.png
-> ├── operation_image2.png
-> └── …
-> ```
-
-| Step | Procedure |
-|:---:|---|
-| 1️⃣ | **Generate a report in VISI** using the `data_export_report.htm` template. |
-| 2️⃣ | **Open `setup_sheet.html`** in the browser. The top bar (it stays visible while the page is scrolled) holds the title and a menu with the items **List z reportu** (Sheet from a report, default), **Prázdný list** (Empty sheet), **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets); each item shows its own panel. Switching to another item discards the shown sheet, the loaded data and the filled-in values. |
-| 3️⃣ | **Select the `<project>.htm` file and the `<project>_files` folder and drag them into the application window together.** The parent folder containing both can be dragged instead, or selected with the *Vybrat složku…* (Select folder…) button. If the browser does not allow dropping a folder, the application displays a message; in that case use the button. |
-| 4️⃣ | **Check the status messages** above the preview: the number of tools, operations and images found, and warnings about missing files. A green message confirms success, a yellow one warns that part did not work (e.g. the logo or images are missing), a red one reports an error (files cannot be read or processing failed). |
-| 5️⃣ | Use **Tisk / uložit jako PDF** (Print / save as PDF) to print, or **Stáhnout HTML** (Download HTML) to save. The downloaded file `<project>_setup_sheet.html` contains the images embedded as text and can be archived or distributed without further files. Each button has a card of its own with the same options: **název projektu, adresář projektu a jméno autora** (project name, project folder and author name), **obrázky operací** (operation images; only for a sheet with the image appendix) and **časy** (times: the **Čas posuvu** (Feed time) column, the total time of each tool and the total time of the sheet). The **Vynechat z tisku** (Leave out of the print) options in the print card apply to the preview, the printout and the PDF: the details are hidden in the preview at once and stay in the downloaded file. The **Vynechat ze souboru** (Leave out of the file) options in the download card apply to the downloaded file: the details are removed from it completely, including the data for **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets), so opening the sheet later does not bring them back; the preview does not change. When saved without the project name, the downloaded file gets the neutral name `anonymized_setup_sheet.html`. No options are shown for an empty sheet. |
-
-**Sheet editing:** a setup sheet downloaded earlier can be dropped into the **Editace listu** (Sheet editing) menu item or selected with the **Vybrat list…** (Select sheet…) button. The sheet is shown in the preview with all values, details filled in by hand and images; the values can be corrected by clicking into a cell and the sheet can be printed or downloaded again. More tool blocks can be added to an empty sheet. For this purpose, the downloaded sheet carries its content as readable data (JSON) in an HTML comment at the end of the file: the header, the notes and the tools with their operations, one line per tool and per operation, so that they can be checked in any text editor. The data contain only what is visible in the sheet: a corrected value replaces the value from the export and the original value is not stored. Images are not copied into the data, they are taken from the sheet. With the option to hide details switched on, the hidden details are not stored in the data. Only a sheet downloaded by the current version of the application can be opened; a sheet from an older version has to be built again.
-
-**Unsaved sheet:** the application stores nothing in the browser or on the computer; a sheet in progress exists only in the open page until it is downloaded with the **Stáhnout HTML** (Download HTML) button. When a sheet from a report is shown, sheets to merge are loaded or a value in the sheet has been changed and the sheet has not been downloaded since, the application warns before it is lost: when the page is closed or reloaded or another address is opened, the browser asks (with its own text); when another menu item is chosen, other files are loaded or a new empty sheet is created, a warning with the buttons **Pokračovat bez uložení** (Continue without saving) and **Zpět k listu** (Back to the sheet) is shown under the menu. After the sheet is downloaded, no warning is shown until the next change; a sheet just opened in **Editace listu** (Sheet editing) and an empty sheet not filled in are not considered unsaved.
-
-**Merging sheets:** in the **Spojení listů** (Merging sheets) menu item, several setup sheets downloaded earlier (`…_setup_sheet.html`, up to 20; sheets from a report, empty sheets and merged sheets) can be dropped or selected with the **Vybrat listy…** (Select sheets…) button, or the folder containing them. The result is one common setup sheet. The sheets are read as in **Editace listu** (Sheet editing): the data and images they contain are taken over, including values filled in and corrected by hand. For an empty sheet filled in by hand, a tool is identified by its T number cell; empty blocks are left out. The sheets are numbered in alphabetical order of their paths and in the merged sheet each operation is labelled with **the sheet number and its original operation number**, for example `2/1` is operation 1 of the second sheet; the same operation numbers from different programs are therefore not confused. The same label is used in the operations table, in the image appendix and in the pairing table. Under the note, a **Spojené listy** (Merged sheets) row holds the legend (for example `1 = ABCD2026_OP10 (O1010), 2 = ABCD2026_OP20 (O1020)`: the sheet name and the program numbers from the sheet); with the option to hide details switched on, the sheet names are left out of the legend. When merged again, a merged sheet goes first and keeps its numbers `1/…`, `2/…`; the other sheets follow it. After loading, a **Párování nástrojů** (Tool pairing) table lists all tools of all sheets (on screen only, not printed); above it, a list names the files being merged with their numbers of tools and operations, and the **Soubor** (File) column shows which sheet each tool comes from. The application suggests joining tools with the same T number; a drop-down list next to each tool moves it to another block or to a block of its own (for example when the same tool is T 1 in one program and T 5 in the other). Values that differ within a block are highlighted and the sheet lists all of them separated by a slash (numbers are compared as numbers, 20 = 20.000). The sheet is built with the **Sestavit spojený list** (Build merged sheet) button; when the pairing is changed, the shown sheet is removed and is built again with the button. The merged sheet also takes over the tool material and the setup shop record of each block, and the program numbers, note and TK/TC/TP fields of all sheets (equal values once). Project header details that differ between the sheets are all listed, separated by commas; the total time is the sum of the total times of the sheets. The logo is taken from the first sheet that contains one. The operations of a sheet without images are left out of the image appendix; they stay in the tool blocks. The downloaded file is named `merged_setup_sheet.html`.
-
-**Empty sheet for tools added by hand:** without loading an export, enter the number of tools (1–30, default 1) in the **Prázdný list** (Empty sheet) menu item and use the **Vytvořit prázdný list** (Create empty sheet) button. The result is a sheet with empty tool blocks (parameters and six operation rows) to be filled in by hand, without total time and images. The head row of a block has a cell of its own for the T number and one for the tool name, so the T number of a tool added by hand is a separate value as well. The tool block header has the same form in a sheet from a report and in a merged sheet, so sheets created by hand and sheets from a report share one form and can be merged. The project header, program numbers, note and TK/TC/TP fields are added, empty, only when the **s prázdnou hlavičkou** (with empty header) option is ticked. Below the preview of an empty sheet, the **+ Přidat prázdný nástroj** (Add empty tool) button appends one more tool block to the end of the sheet per click, up to 30; the button is not printed and is not part of the downloaded sheet.
-
-**Filling in before printing:** the values in a sheet built from an export and in an empty sheet can be completed or corrected directly in the preview by clicking into a cell (for example the note, program numbers, setup shop record or the parameters of a tool added by hand). Field labels and the image appendix cannot be changed. The cells accept plain text only; when pasting from the clipboard, formatting, links and images are not taken over. The filled-in values appear in the print and in the downloaded file; the downloaded sheet can no longer be edited. When the option to hide details is switched on, the filled-in values are kept and the hidden rows stay empty. Loading another export, creating a new empty sheet or switching to another menu item discards the filled-in values. Printing and downloading work as for a regular sheet; the downloaded file is named `blank_setup_sheet.html`.
-
-Supported export encodings: windows-1250 (VISI default on Czech Windows) and UTF-8. The encoding is detected automatically.
+</div>
 
 ## <a id="security"></a>🔒 Security and data protection
 
@@ -206,6 +135,9 @@ npm run csp-hash # recomputes the script hash in the CSP after a change of the s
 |---|---|
 | 🧾 `setup_sheet.html` | The complete application (HTML, CSS, JavaScript) |
 | 📄 `data_export_report.htm` | Report template for VISI |
+| 📖 `docs/` | Documentation (Czech and English): index `README.md`, guide `user-guide.md`, reference `reference.md`; part of the ZIP archive and updated with every change of the application. The exception is the local log `docs/session-log.md`, which does not belong in the repository |
+| 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Changelog following Keep a Changelog |
+| 🛡️ `SECURITY.md` | Security policy and reporting issues |
 | 📁 `test_data/` | Test data: sample export `generated.htm` and the `generated_files/` folder with logo and images, in the layout VISI writes them |
 | 📁 `test_data_merge/` | Test data for **Spojení listů** (Merging sheets): two downloaded setup sheets `ABCD2026_OP10_setup_sheet.html` (20 tools) and `ABCD2026_OP20_setup_sheet.html` (30 tools, 20 of them the same as in the first) with images and values filled in by hand. The shared tools have deliberate deviations (diameter and name written differently, a different overhang, the reamer on another T number with another tool in its place); the operation images are placeholders |
 | 🧾 `example/generated_setup_sheet.html` | Example result: setup sheet built from the test data |
@@ -221,7 +153,7 @@ A change of the field order in the `data_export_report.htm` template requires a 
 
 The example result must be rebuilt with `npm run example` after every change of `setup_sheet.html` or of the test data; otherwise the test in `test/sheet.test.js` fails and the pre-commit hook stops the commit. After every change of the script in `setup_sheet.html`, the hash in the CSP must also be recomputed with `npm run csp-hash`; with an outdated hash the browser does not run the script and the test in `test/security.test.js` fails.
 
-The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application, without tests, sample data and the example result (configured in `.gitattributes`).
+The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application and the documentation, without tests, sample data and the example result (configured in `.gitattributes`).
 
 Source code, comments and tests are in English; the user interface and the setup sheet are in Czech.
 
@@ -237,8 +169,6 @@ Source code, comments and tests are in English; the user interface and the setup
 |---|---|
 | **lifeisavictory** | ✅ Requirements and specification, sample data from VISI, decisions on the procedure (storing the export in the images folder, security requirements, licence), review and approval of all changes |
 | **AI Claude Code** | 🤖 Design and implementation of code, tests and documentation, security review, verification of changes by automated tests |
-
-Commits created with AI involvement contain a `Co-Authored-By: Claude` line in their message. The instructions the AI follows in this project are in [`CLAUDE.md`](CLAUDE.md).
 
 | Notice | |
 |---|---|

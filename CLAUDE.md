@@ -22,6 +22,13 @@ Celá aplikace je jediný soubor `setup_sheet.html` – čisté HTML + CSS + van
 
 README je ve dvou jazycích: `README.md` (česky, hlavní) a `README.en.md` (anglicky). Obě verze drž obsahově stejné – změnu v jedné vždy promítni i do druhé. Názvy tlačítek z UI uvádí anglická verze česky s překladem v závorce. **Styl dokumentace:** věcný a technický, bez hovorových obratů, bez tykání a bez propagačních výzev (např. „dejte hvězdičku“). Právní texty formulovat formálně; vyloučení odpovědnosti vždy s výhradou „v rozsahu, v jakém to právní předpisy připouštějí“ (§ 2898 OZ) a s odkazem na licenci MIT (samotné oznámení podle § 2896 OZ odpovědnost nevylučuje).
 
+**Dokumentace** (rozhodnutí uživatele, podle konvencí GitHubu, rámce Diátaxis a Keep a Changelog): vše česky i anglicky (`*.md` / `*.en.md`, anglická verze uvádí popisky UI česky s překladem v závorce) a vše je součástí archivu ZIP (nesmí mít `export-ignore`):
+- `docs/README.md` – rozcestník dokumentace; `docs/user-guide.md` – návod k použití (kapitoly v pořadí: **postup – list z reportu jako první**, vyplnění, tisk a uložení, prázdný list, editace, spojení, neuložený list, bezpečnost a ochrana dat, instalace a požadavky, řešení potíží); `docs/reference.md` – reference (ovládací prvky, volby, obsah listu, názvy souborů, limity, pole šablony, formát dat, kódování),
+- `CHANGELOG.md` – záznam změn podle Keep a Changelog: **každou změnu aplikace nebo dokumentace zapiš do oddílu *Nevydáno* / *Unreleased*** (Přidáno, Změněno, Opraveno, Odstraněno, Bezpečnost); verze zatím nejsou číslované,
+- `SECURITY.md` – bezpečnostní pravidla a hlášení chyb přes GitHub (*Security → Report a vulnerability*).
+
+README na dokumentaci jen odkazuje (oddíl *Dokumentace*); bezpečnost zůstává i v README. Upozornění `[!CAUTION]` má návod doslova stejné jako README téhož jazyka. **Při každé změně chování, ovládání, limitů nebo formátu dat aktualizuj návod i referenci v obou jazycích a CHANGELOG.** Test v `test/sheet.test.js` hlídá: každá položka menu, tlačítko, výběr souborů a skupina voleb stránky je v obou návodech; limity v referenci odpovídají konstantám v kódu; upozornění je shodné s README; dokumenty mají v obou jazycích stejný počet nadpisů a odkazují na sebe; rozcestník a README odkazují na všechny dokumenty; nic z dokumentace není vyloučené ze ZIP. Složka `docs/` je v repozitáři kromě místního deníku `docs/session-log.md` (`.gitignore`).
+
 ## Tok dat
 
 1. **`data_export_report.htm`** je *šablona* reportu ve VISI. Definuje formát exportu: jeden řádek `PRJ|…` (projekt) a pro každou operaci řádek `OP|…` uvnitř `<operation_loop>`. Pořadí polí v šabloně a indexy v `parseExport()` musí sedět – při změně šablony je nutné upravit i parser (a naopak).

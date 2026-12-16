@@ -1,0 +1,33 @@
+<div align="center">
+
+🇨🇿 [Česky](CHANGELOG.md) | 🇬🇧 **English**
+
+</div>
+
+# 📝 Changelog
+
+Notable changes of the application and the documentation. The format is based on [Keep a Changelog](https://keepachangelog.com/en/); the newest changes are at the top. The application has no numbered versions yet; changes in the development branch `dev` that are not yet in the main branch `main` (and therefore not in the ZIP archive) are under **Unreleased**. Earlier changes are in the commit history.
+
+## [Unreleased]
+
+### Added
+
+- Top bar with the menu **List z reportu** (Sheet from a report), **Prázdný list** (Empty sheet), **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets).
+- **Editace listu** (Sheet editing): a sheet downloaded earlier can be opened, corrected and printed or downloaded again.
+- **Spojení listů** (Merging sheets): up to 20 downloaded sheets merged into one with a **Párování nástrojů** (Tool pairing) table; operations are labelled *sheet number / original number* (e.g. `2/1`) and the sheet has a **Spojené listy** (Merged sheets) legend.
+- **Vynechat z tisku** (Leave out of the print) and **Vynechat ze souboru** (Leave out of the file) options (project name, project folder and author name; operation images; times), each in the card of its button.
+- Warning before an unsaved sheet is lost (page closed, menu switched, other files loaded).
+- T number as a cell of its own in the empty sheet.
+- Documentation in the `docs/` folder: user guide and reference (Czech and English), changelog and security policy; all part of the ZIP archive.
+
+### Changed
+
+- The downloaded sheet carries the data for editing as readable JSON (format `v2`) with only the values the sheet shows; a corrected value replaces the value from the export. Sheets with `v1` data have to be built again.
+- The tool block header has the same form in all sheets: label "T", T number and name.
+- Lighter top bar; the options next to the buttons one under another.
+- README shortened; the procedure and details are in the documentation.
+
+### Security
+
+- Sheets opened in **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets) are processed as untrusted input; new tests of crafted merged sheets.
+- A merge that would exceed the limit of 5000 operations is refused (such a sheet could not be opened again).
