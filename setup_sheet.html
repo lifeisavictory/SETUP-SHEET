@@ -123,8 +123,9 @@
   .actions button::before          { font-size: 18px; line-height: 1; }
   #print::before                   { content: "\2399"; }   /* ⎙ print symbol */
   #download::before                { content: "\2913"; }   /* ⤓ download arrow */
+  .actions .options { display: flex; flex-direction: column; gap: 4px; margin-left: 6px; }   /* one under another */
   .actions .option[hidden] { display: none; }
-  .actions .option { display: inline-block; margin-left: 6px; font-size: 13px; color: #374151; cursor: pointer; }
+  .actions .option { font-size: 13px; color: #374151; cursor: pointer; }
   .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
   .actions-hint   { flex-basis: 100%; margin: 0; font-size: 13px; color: #4B5563; }   /* own row under the buttons */
 
@@ -334,10 +335,13 @@
     <span class="actions-label">Hotový list</span>
     <button type="button" id="print">Tisk / uložit jako PDF</button>
     <button type="button" id="download" class="secondary">Stáhnout HTML</button>
-    <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
-    <!-- only for a sheet with the image appendix; leaves it out of the print and the PDF (class on <body>, see @media print) -->
-    <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> Netisknout obrázky operací</label>
-    <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> Skrýt časy při tisku</label>
+    <!-- the options one under another, as one group beside the buttons (or under them when there is no room) -->
+    <div class="options">
+      <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
+      <!-- only for a sheet with the image appendix; leaves it out of the print and the PDF (class on <body>, see @media print) -->
+      <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> Netisknout obrázky operací</label>
+      <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> Skrýt časy při tisku</label>
+    </div>
     <p class="actions-hint">Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu.</p>
   </div>
  </div>
