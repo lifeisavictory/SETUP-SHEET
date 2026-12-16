@@ -42,7 +42,7 @@
 
 </br>
 
-The application processes an export from the **VISI** CAM system and builds a **setup sheet** for machine setup. The output can be printed, saved as PDF or downloaded as a standalone HTML file.
+The application processes an export from the **VISI** CAM system (the report of operations and tools, called a *tool sheet* in VISI) and builds a **setup sheet** for machine setup. The output can be printed, saved as PDF or downloaded as a standalone HTML file.
 
 The application consists of a single HTML file and runs entirely in the browser. It requires no installation or server and does not communicate over the network.
 

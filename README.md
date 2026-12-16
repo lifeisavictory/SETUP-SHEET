@@ -42,7 +42,7 @@
 
 </br>
 
-Aplikace zpracuje export CAM systému **VISI** a sestaví z něj **seřizovací list** pro seřízení stroje. Výstup lze vytisknout, uložit jako PDF nebo stáhnout jako samostatný soubor HTML.
+Aplikace zpracuje export CAM systému **VISI** (report operací a nástrojů, ve VISI označovaný jako *tool sheet*) a sestaví z něj **seřizovací list** (*setup sheet*) pro seřízení stroje. Výstup lze vytisknout, uložit jako PDF nebo stáhnout jako samostatný soubor HTML.
 
 Aplikace je tvořena jedním souborem HTML a běží výhradně v prohlížeči. Nevyžaduje instalaci ani server a nekomunikuje po síti.
 

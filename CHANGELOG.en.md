@@ -16,7 +16,9 @@ Changes in the development branch `dev` that are not yet in `main` are recorded 
 
 ## [Unreleased]
 
-No changes yet.
+### Changed
+
+- The README states that the input is the VISI report called a *tool sheet* and the output a setup sheet.
 
 ## [1.1.0] - 2026-12-16
 
