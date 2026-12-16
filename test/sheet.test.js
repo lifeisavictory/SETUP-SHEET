@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { SAMPLE_DIR, openPage, sampleFiles, testDataFiles, makeFile, download } = require('./helpers');
 const { EXAMPLE, MERGED_EXAMPLE, buildExample, buildMergedExample } = require('./build_example');
+const { DOCS, buildDocs } = require('./build_docs');
 
 const messages = w => [...w.document.querySelectorAll('#status div')].map(d => [d.className, d.textContent]);
 const sheetOf = w => w.document.querySelector('#output .sheet');
@@ -1214,7 +1215,7 @@ test('documentation: in both languages, part of the ZIP, linked from the READMEs
     assert.ok(reference.includes(`| ${constant('MAX_TEXT')} `), `${lang} reference: MAX_TEXT`);
   }
   // the caution (check the sheet, no warranty) word for word as in the README of the same language
-  const caution = doc => { const l = doc.split(/\r?\n/), i = l.indexOf('> [!CAUTION]'); let j = i; while (j < l.length && l[j].startsWith('>')) j++; return l.slice(i, j).join('\n'); };
+  const caution = doc => { const l = doc.split(/\r?\n/), i = l.indexOf('> [!CAUTION]'); let j = i; while (j < l.length && l[j].startsWith('>')) j++; return l.slice(i, j).join('\n').replace(/\]\((?:\.\.\/)?LICENSE\)/g, '](LICENSE)'); };
   assert.ok(caution(guides.cs).includes('licence MIT'));
   assert.equal(caution(guides.cs), caution(read('README.md')));
   assert.equal(caution(guides.en), caution(read('README.en.md')));
@@ -1228,10 +1229,39 @@ test('documentation: in both languages, part of the ZIP, linked from the READMEs
   for (const doc of ['user-guide.md', 'reference.md', '../CHANGELOG.md', '../SECURITY.md']) assert.ok(read('docs/README.md').includes(`](${doc})`), `index: ${doc}`);
   for (const doc of ['docs/user-guide.md', 'docs/reference.md', 'CHANGELOG.md', 'SECURITY.md', 'docs/README.md']) assert.ok(read('README.md').includes(`](${doc})`), `README: ${doc}`);
   for (const doc of ['docs/user-guide.en.md', 'docs/reference.en.md', 'CHANGELOG.en.md', 'SECURITY.md', 'docs/README.en.md']) assert.ok(read('README.en.md').includes(`](${doc})`), `README.en: ${doc}`);
-  // part of the ZIP archive: no export-ignore rule may cover the documentation
+  // the ZIP archive has the documentation as HTML pages, without the Markdown sources
   const ignored = read('.gitattributes').split(/\r?\n/).filter(l => /\bexport-ignore\b/.test(l)).map(l => l.split(/\s+/)[0]);
-  for (const pattern of ignored) assert.ok(!/docs|CHANGELOG|SECURITY|^\*|\*\.md/.test(pattern), `export-ignore must not cover the documentation: ${pattern}`);
+  assert.ok(ignored.includes('*.md'), 'the Markdown files are left out of the ZIP');
+  for (const pattern of ignored) assert.ok(!/docs|Dokumentace|html|^\*$/.test(pattern), `export-ignore must not cover the HTML documentation: ${pattern}`);
   // the local session log stays out of the repository, the rest of docs/ is in it
   assert.match(read('.gitignore'), /^\/docs\/session-log\.md$/m);
   assert.doesNotMatch(read('.gitignore'), /^\/?docs\/?$/m);
+});
+
+test('documentation as HTML pages: up to date with the Markdown, every document has its page, every link leads somewhere', () => {
+  const root = path.join(__dirname, '..');
+  const pages = buildDocs();
+  for (const [page, html] of pages) {
+    assert.ok(fs.existsSync(path.join(root, page)), `${page} is missing – run: npm run docs`);
+    assert.equal(fs.readFileSync(path.join(root, page), 'utf8'), html, `${page} is out of date – run: npm run docs`);
+  }
+  // every Markdown document of the documentation is converted (the session log is local, the READMEs are for GitHub)
+  const sources = ['CHANGELOG.md', 'CHANGELOG.en.md', 'SECURITY.md', ...fs.readdirSync(path.join(root, 'docs')).filter(n => n.endsWith('.md') && n !== 'session-log.md').map(n => `docs/${n}`)];
+  assert.deepEqual(DOCS.map(([source]) => source).sort(), sources.sort());
+  // links: another page of the archive with an existing anchor, a file of the archive, or an address on the web
+  const { JSDOM } = require('jsdom');
+  const ids = page => new Set([...new JSDOM(pages.get(page)).window.document.querySelectorAll('[id]')].map(e => e.id));
+  for (const [page, html] of pages) {
+    for (const a of new JSDOM(html).window.document.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (/^https:\/\//.test(href)) { assert.match(href, /^https:\/\/(github\.com\/lifeisavictory\/SETUP-SHEET|keepachangelog\.com\/)/, `${page}: ${href}`); continue; }
+      const [file, anchor] = href.split('#');
+      const target = file ? path.posix.normalize(path.posix.join(path.posix.dirname(page), file)) : page;
+      assert.ok(pages.has(target) || ['LICENSE'].includes(target), `${page}: link to ${href} leaves the archive`);
+      if (anchor) assert.ok(pages.has(target) && ids(target).has(anchor), `${page}: anchor ${href} does not exist`);
+    }
+  }
+  // the entry page in the root, the caution as a red box on the guides
+  assert.ok(pages.has('Dokumentace.html'));
+  for (const page of ['docs/user-guide.html', 'docs/user-guide.en.html']) assert.match(pages.get(page), /<div class="caution">/);
 });

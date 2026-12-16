@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Changelog</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="center">
+<p>🇨🇿 <a href="changelog.html">Česky</a> | 🇬🇧 <strong>English</strong></p>
+</div>
+<h1>📝 Changelog</h1>
+<p>Notable changes of the application and the documentation. The format is based on <a href="https://keepachangelog.com/en/">Keep a Changelog</a>; the newest changes are at the top. The application has no numbered versions: a release is labelled with the date on which the changes were merged into the main branch <code>main</code> (and so into the ZIP archive). Changes in the development branch <code>dev</code> that are not yet in <code>main</code> are recorded under <strong>Unreleased</strong>. Earlier changes are in the commit history.</p>
+<h2>[Unreleased]</h2>
+<p>No changes yet.</p>
+<h2>2026-12-16</h2>
+<h3>Added</h3>
+<ul>
+<li>Top bar with the menu <strong>List z reportu</strong> (Sheet from a report), <strong>Prázdný list</strong> (Empty sheet), <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets).</li>
+<li><strong>Editace listu</strong> (Sheet editing): a sheet downloaded earlier can be opened, corrected and printed or downloaded again.</li>
+<li><strong>Spojení listů</strong> (Merging sheets): up to 20 downloaded sheets merged into one with a <strong>Párování nástrojů</strong> (Tool pairing) table; operations are labelled <em>sheet number / original number</em> (e.g. <code>2/1</code>) and the sheet has a <strong>Spojené listy</strong> (Merged sheets) legend.</li>
+<li><strong>Vynechat z tisku</strong> (Leave out of the print) and <strong>Vynechat ze souboru</strong> (Leave out of the file) options (project name, project folder and author name; operation images; times), each in the card of its button.</li>
+<li>Warning before an unsaved sheet is lost (page closed, menu switched, other files loaded).</li>
+<li>T number as a cell of its own in the empty sheet.</li>
+<li>Documentation in the <code>docs/</code> folder: user guide and reference (Czech and English), changelog and security policy.</li>
+<li>Documentation in the ZIP archive as HTML pages that open in a browser (entry page <code>Dokumentace.html</code>, the others in <code>docs/</code>); the Markdown files are on GitHub only.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The downloaded sheet carries the data for editing as readable JSON (format <code>v2</code>) with only the values the sheet shows; a corrected value replaces the value from the export. Sheets with <code>v1</code> data have to be built again.</li>
+<li>The tool block header has the same form in all sheets: label &quot;T&quot;, T number and name.</li>
+<li>Lighter top bar; the options next to the buttons one under another.</li>
+<li>README shortened; the procedure and details are in the documentation.</li>
+<li>The options of the print and save cards are cleared when another menu item is chosen, and the browser does not restore them after a reload.</li>
+<li>The print and save cards are set apart by colour and the notes under the options are highlighted.</li>
+<li>The copyright notice in the licence and in the header of <code>setup_sheet.html</code> also links to the original project; it has to be kept in any further use.</li>
+<li>Note under the print options: &quot;Projeví se pouze při tisku – otevřený soubor se nezmění.&quot; (Applies only when printing – the open file does not change.)</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Link to the licence in the caution of the user guide.</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Sheets opened in <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets) are processed as untrusted input; new tests of crafted merged sheets.</li>
+<li>A merge that would exceed the limit of 5000 operations is refused (such a sheet could not be opened again).</li>
+</ul>
+</main>
+<footer>Page built from the file <code>CHANGELOG.en.md</code>. Project: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, MIT licence (file <code>LICENSE</code>).</footer>
+</body>
+</html>

@@ -60,7 +60,7 @@ The user interface and the generated sheet are in Czech.
 |:---:|:---:|:---:|:---:|
 | procedure, features, printing and saving, installation, troubleshooting | controls, options, limits, template, data format | changes of the application | reporting security issues |
 
-Documentation overview: [docs/README.en.md](docs/README.en.md). All documentation is in Czech and English and is part of the ZIP archive.
+Documentation overview: [docs/README.en.md](docs/README.en.md). All documentation is in Czech and English; in the ZIP archive it is included as HTML pages for the browser (entry page `Dokumentace.html`).
 
 </div>
 
@@ -128,6 +128,7 @@ cd SETUP-SHEET
 npm install     # installs jsdom for the tests and enables the pre-commit hook
 npm test        # runs the functional and security tests
 npm run example # rebuilds the example results in example/
+npm run docs    # rebuilds the HTML documentation (Dokumentace.html, docs/*.html) from Markdown
 npm run csp-hash # recomputes the script hash in the CSP after a change of the script in setup_sheet.html
 ```
 
@@ -135,7 +136,7 @@ npm run csp-hash # recomputes the script hash in the CSP after a change of the s
 |---|---|
 | 🧾 `setup_sheet.html` | The complete application (HTML, CSS, JavaScript) |
 | 📄 `data_export_report.htm` | Report template for VISI |
-| 📖 `docs/` | Documentation (Czech and English): index `README.md`, guide `user-guide.md`, reference `reference.md`; part of the ZIP archive. The exception is the local log `docs/session-log.md`, which does not belong in the repository |
+| 📖 `docs/` | Documentation (Czech and English): index `README.md`, guide `user-guide.md`, reference `reference.md`. The HTML pages for the ZIP archive (`Dokumentace.html`, `docs/*.html`) are built from them by `npm run docs`; the Markdown files are on GitHub only. The exception is the local log `docs/session-log.md`, which does not belong in the repository |
 | 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Changelog following Keep a Changelog |
 | 🛡️ `SECURITY.md` | Security policy and reporting issues |
 | 📁 `test_data/` | Test data: sample export `generated.htm` and the `generated_files/` folder with logo and images, in the layout VISI writes them |
@@ -144,6 +145,7 @@ npm run csp-hash # recomputes the script hash in the CSP after a change of the s
 | 🧾 `example/merged_setup_sheet.html` | Example result: merged sheet built from `test_data_merge/` (pairing as suggested) |
 | 🧪 `test/sheet.test.js` | Functional tests (tools, times, images, drag & drop, downloaded sheet, example result up to date) |
 | ⚙️ `test/build_example.js` | Builds the example result (`npm run example`) |
+| ⚙️ `test/build_docs.js` | Builds the HTML documentation from Markdown (`npm run docs`) |
 | ⚙️ `test/csp_hash.js` | Computes the script hash for the CSP (`npm run csp-hash`) |
 | 🔒 `test/security.test.js` | Security tests |
 | 🪝 `.githooks/pre-commit` | Runs the tests before every commit; stops the commit on failure |
@@ -153,7 +155,7 @@ A change of the field order in the `data_export_report.htm` template requires a 
 
 The example result must be rebuilt with `npm run example` after every change of `setup_sheet.html` or of the test data; otherwise the test in `test/sheet.test.js` fails and the pre-commit hook stops the commit. After every change of the script in `setup_sheet.html`, the hash in the CSP must also be recomputed with `npm run csp-hash`; with an outdated hash the browser does not run the script and the test in `test/security.test.js` fails.
 
-The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application and the documentation, without tests, sample data and the example result (configured in `.gitattributes`).
+The ZIP archive downloaded from GitHub (*Download ZIP*) contains only the files required to run the application and the documentation as HTML pages, without the Markdown files, tests, sample data and the example result (configured in `.gitattributes`).
 
 Source code, comments and tests are in English; the user interface and the setup sheet are in Czech.
 

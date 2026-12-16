@@ -15,6 +15,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "example": "node test/build_example.js",
+    "docs": "node test/build_docs.js",
     "csp-hash": "node test/csp_hash.js",
     "prepare": "git config core.hooksPath .githooks"
   },

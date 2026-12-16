@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="cs"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Návod k použití – Seřizovací list z CAM VISI</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="center">
+<p>🇨🇿 <strong>Česky</strong> | 🇬🇧 <a href="user-guide.en.html">English</a></p>
+</div>
+<h1>📘 Návod k použití – Seřizovací list z CAM VISI</h1>
+<div class="caution"><p class="caution-title">⛔ Upozornění</p>
+<p><strong>Vygenerovaný seřizovací list je před použitím nutné zkontrolovat a porovnat s projektem ve VISI, zejména čísla nástrojů, rozměry a časy.</strong></p>
+<p>Software je poskytován bezúplatně, „tak, jak je“, bez záruky jakéhokoli druhu, za podmínek <a href="../LICENSE">licence MIT</a>. Odpovědnost za nakládání se staženými soubory a s vytvořenými seřizovacími listy, zejména za jejich kontrolu, použití při seřízení stroje a obrábění a za zpřístupnění dat z exportu třetím osobám, nese uživatel. Autor neodpovídá za škodu ani jinou újmu vzniklou v souvislosti s jejich použitím, a to v rozsahu, v jakém to právní předpisy připouštějí.</p>
+</div>
+<p>Návod popisuje práci s aplikací <code>setup_sheet.html</code>. Aplikace se ovládá z horního pruhu s menu <strong>List z reportu</strong>, <strong>Prázdný list</strong>, <strong>Editace listu</strong> a <strong>Spojení listů</strong>; každá položka zobrazí vlastní panel. Vše se zpracuje jen v otevřeném prohlížeči, nic se neodesílá ani neukládá mimo stažený soubor. Přehled ovládacích prvků, voleb, limitů a formátů je v <a href="reference.html">referenci</a>, ostatní dokumenty v <a href="../Dokumentace.html">rozcestníku dokumentace</a>.</p>
+<table><tbody>
+<tr><td>1. <a href="#list-z-reportu">Postup – list z reportu</a></td><td>5. <a href="#editace-listu">Editace listu</a></td><td>9. <a href="#instalace">Instalace a požadavky</a></td></tr>
+<tr><td>2. <a href="#vyplneni">Vyplnění v náhledu</a></td><td>6. <a href="#spojeni-listu">Spojení listů</a></td><td>10. <a href="#reseni-potizi">Řešení potíží</a></td></tr>
+<tr><td>3. <a href="#tisk-a-ulozeni">Tisk a uložení</a></td><td>7. <a href="#neulozeny-list">Neuložený list</a></td><td></td></tr>
+<tr><td>4. <a href="#prazdny-list">Prázdný list</a></td><td>8. <a href="#bezpecnost">Bezpečnost a ochrana dat</a></td><td></td></tr>
+</tbody></table>
+<h2 id="list-z-reportu">1. Postup – list z reportu</h2>
+<p>Aplikaci nejprve stáhněte a připravte podle kapitoly <a href="#instalace">Instalace a požadavky</a>.</p>
+<p>VISI ukládá export <code>&lt;projekt&gt;.htm</code> vedle složky <code>&lt;projekt&gt;_files</code> s logem a obrázky operací. Soubory není nutné přesouvat.</p>
+<pre><code>&lt;projekt&gt;.htm               ← export z VISI
+&lt;projekt&gt;_files/
+├── logo.png
+├── operation_image1.png
+└── …</code></pre>
+<table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Ve VISI vygenerujte report podle šablony <code>data_export_report.htm</code>.</td></tr>
+<tr><td class="c">2️⃣</td><td>Otevřete <code>setup_sheet.html</code> v prohlížeči. Výchozí položka menu je <strong>List z reportu</strong>.</td></tr>
+<tr><td class="c">3️⃣</td><td>Označte soubor <code>&lt;projekt&gt;.htm</code> a složku <code>&lt;projekt&gt;_files</code> a přetáhněte je najednou do okna aplikace. Lze přetáhnout i nadřazenou složku nebo použít tlačítka <strong>Vybrat soubory…</strong> a <strong>Vybrat složku…</strong>. Bez složky s obrázky vznikne list bez loga a bez přílohy s obrázky.</td></tr>
+<tr><td class="c">4️⃣</td><td>Zkontrolujte hlášení nad náhledem: počet nástrojů, operací a obrázků. Zelené hlášení potvrzuje úspěch, žluté upozorňuje, že se část nepovedla (např. chybí logo nebo obrázky), červené oznamuje chybu.</td></tr>
+<tr><td class="c">5️⃣</td><td>Případně doplňte hodnoty v náhledu (kapitola <a href="#vyplneni">2</a>) a list vytiskněte nebo stáhněte (kapitola <a href="#tisk-a-ulozeni">3</a>).</td></tr>
+</tbody></table>
+<p>Nástroje jsou v listu seřazeny podle čísla T; operace téhož nástroje tvoří jeden blok s celkovým časem. Kódování exportu (windows-1250 nebo UTF-8) se rozpozná automaticky.</p>
+<h2 id="vyplneni">2. Vyplnění v náhledu</h2>
+<p>Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu, například čísla programů, poznámku, TK/TC/TP, materiál nástroje, zápis seřizovny nebo parametry nástroje.</p>
+<ul>
+<li>Buňky přijímají jen prostý text; při vložení ze schránky se formátování, odkazy a obrázky nepřevezmou.</li>
+<li>Popisky polí, čísla operací a příloha s obrázky se nemění.</li>
+<li>Opravená hodnota nahradí hodnotu z exportu; původní hodnota se do staženého listu neukládá.</li>
+</ul>
+<h2 id="tisk-a-ulozeni">3. Tisk a uložení</h2>
+<p>Pod nadpisem <strong>Hotový list</strong> jsou dvě karty se stejnými volbami: název projektu, adresář projektu a jméno autora; obrázky operací (jen u listu s přílohou obrázků); časy (sloupec <em>Čas posuvu</em>, celkový čas nástroje a celkový čas listu).</p>
+<table><thead><tr><th>Karta</th><th>Tlačítko</th><th>Volby</th><th>Účinek</th></tr></thead><tbody>
+<tr><td>🖨️ Tisk</td><td><strong>Tisk / uložit jako PDF</strong></td><td><strong>Vynechat z tisku</strong></td><td>Údaje se hned skryjí v náhledu a nevytisknou se; stažený soubor je obsahuje.</td></tr>
+<tr><td>💾 Uložení</td><td><strong>Stáhnout HTML</strong></td><td><strong>Vynechat ze souboru</strong></td><td>Údaje se ze staženého souboru odstraní úplně, i z dat pro <strong>Editaci listu</strong> a <strong>Spojení listů</strong>; náhled se nemění.</td></tr>
+</tbody></table>
+<ul>
+<li>Zaškrtnuté volby platí pro načtené listy v rámci zvolené položky menu; při přepnutí na jinou položku menu se zruší.</li>
+<li>Stažený soubor <code>&lt;projekt&gt;_setup_sheet.html</code> obsahuje i obrázky a lze ho archivovat nebo předat bez dalších souborů. Otevřít ho lze v prohlížeči nebo v <strong>Editaci listu</strong>.</li>
+<li>Soubor uložený bez názvu projektu se jmenuje <code>anonymized_setup_sheet.html</code>, prázdný list <code>blank_setup_sheet.html</code>, spojený list <code>merged_setup_sheet.html</code>.</li>
+<li>Soubor uložený bez časů nebo bez obrázků je ztratí natrvalo: nevrátí je ani <strong>Editace listu</strong> a ve <strong>Spojení listů</strong> se časy nesečtou.</li>
+<li>Na konci staženého souboru jsou data listu jako čitelný text (JSON) pro pozdější editaci; obsahují jen to, co je v listu vidět.</li>
+</ul>
+<h2 id="prazdny-list">4. Prázdný list</h2>
+<p>Slouží pro nástroje přidané ručně na stroji, bez exportu z VISI.</p>
+<table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>V menu zvolte <strong>Prázdný list</strong>, zadejte počet nástrojů (1–30) a případně zaškrtněte <strong>s prázdnou hlavičkou</strong> (hlavička projektu, čísla programů, poznámka a TK/TC/TP).</td></tr>
+<tr><td class="c">2️⃣</td><td>Klikněte na <strong>Vytvořit prázdný list</strong>. Každý blok má buňku pro číslo T, název nástroje, parametry a šest řádků operací.</td></tr>
+<tr><td class="c">3️⃣</td><td>Tlačítkem <strong>+ Přidat prázdný nástroj</strong> pod náhledem přidáte další blok; vyplněné hodnoty zůstanou.</td></tr>
+<tr><td class="c">4️⃣</td><td>List vyplňte v náhledu, vytiskněte nebo stáhněte.</td></tr>
+</tbody></table>
+<p>Hlavička bloku (popisek T, číslo T, název) má stejnou podobu jako v listu z reportu, takže ručně vyplněný list lze spojit s listy z reportu.</p>
+<h2 id="editace-listu">5. Editace listu</h2>
+<p>Dříve stažený seřizovací list lze otevřít znovu, opravit a znovu vytisknout nebo stáhnout.</p>
+<table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>V menu zvolte <strong>Editace listu</strong>.</td></tr>
+<tr><td class="c">2️⃣</td><td>Přetáhněte soubor <code>…_setup_sheet.html</code> do okna nebo použijte tlačítko <strong>Vybrat list…</strong>.</td></tr>
+<tr><td class="c">3️⃣</td><td>List se zobrazí se všemi hodnotami a obrázky. Opravte hodnoty kliknutím do buňky a list vytiskněte nebo znovu stáhněte.</td></tr>
+</tbody></table>
+<p>Otevřít lze jen list stažený aktuální verzí aplikace; list ze starší verze je nutné sestavit znovu z reportu. Soubor se čte jako nedůvěryhodný: použijí se jen uložená data a obrázky PNG, nic z něj se nespustí.</p>
+<h2 id="spojeni-listu">6. Spojení listů</h2>
+<p>Několik stažených listů (nejvýše 20; z reportu, prázdných i již spojených) lze spojit do jednoho, například programy OP10 a OP20 téhož dílu.</p>
+<table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>V menu zvolte <strong>Spojení listů</strong>.</td></tr>
+<tr><td class="c">2️⃣</td><td>Přetáhněte listy <code>…_setup_sheet.html</code> nebo složku s nimi, případně použijte <strong>Vybrat listy…</strong> nebo <strong>Vybrat složku…</strong>.</td></tr>
+<tr><td class="c">3️⃣</td><td>Zkontrolujte tabulku <strong>Párování nástrojů</strong>. Aplikace navrhne spojit nástroje se stejným číslem T. Rozbalovacím seznamem v prvním sloupci lze nástroj přesunout do jiného bloku nebo do samostatného (např. stejný nástroj je v jednom programu na T 1 a ve druhém na T 5). Hodnoty, které se v bloku liší, jsou zvýrazněné.</td></tr>
+<tr><td class="c">4️⃣</td><td>Klikněte na <strong>Sestavit spojený list</strong>. Po změně párování se list odstraní a je nutné ho sestavit znovu.</td></tr>
+</tbody></table>
+<ul>
+<li><strong>Číslování operací:</strong> listy se očíslují v abecedním pořadí podle cesty a operace mají označení <em>číslo listu / původní číslo</em>, např. <code>2/1</code> je operace 1 druhého listu. Řádek <strong>Spojené listy</strong> pod poznámkou uvádí, který list má které číslo (název listu a čísla programů). Již spojený list se při dalším spojení zařadí na začátek a svá čísla si ponechá.</li>
+<li><strong>Převzaté hodnoty:</strong> odlišné parametry nástrojů v bloku se uvedou všechny oddělené lomítkem (čísla se porovnávají číselně, 20 = 20.000). Převezme se materiál, zápis seřizovny, čísla programů, poznámka a TK/TC/TP ze všech listů; údaje hlavičky, které se liší, se uvedou oddělené čárkou.</li>
+<li><strong>Časy:</strong> celkový čas nástroje se spočítá znovu z operací bloku; celkový čas listu je součtem celkových časů spojovaných listů.</li>
+<li><strong>Obrázky:</strong> logo se použije z prvního listu, který ho má; operace listu bez obrázků se do přílohy nezařadí.</li>
+</ul>
+<h2 id="neulozeny-list">7. Neuložený list</h2>
+<p>Rozpracovaný list existuje jen v otevřené stránce, dokud se nestáhne tlačítkem <strong>Stáhnout HTML</strong>. Aplikace před jeho ztrátou upozorní:</p>
+<ul>
+<li>při zavření nebo obnovení stránky se zeptá prohlížeč (vlastním textem; Chrome a Edge se ptají jen tehdy, pokud se se stránkou předtím pracovalo),</li>
+<li>při přepnutí položky menu, načtení jiných souborů nebo vytvoření nového prázdného listu se pod menu zobrazí upozornění s tlačítky <strong>Pokračovat bez uložení</strong> a <strong>Zpět k listu</strong>.</li>
+</ul>
+<p>Po stažení se do další změny neupozorňuje. List právě otevřený v <strong>Editaci listu</strong> a nevyplněný prázdný list se za neuložené nepovažují.</p>
+<h2 id="bezpecnost">8. Bezpečnost a ochrana dat</h2>
+<p>Aplikace i stažený seřizovací list jsou navrženy tak, aby nemohly ohrozit počítač, na kterém se otevřou, a aby data z VISI neopustila počítač bez vědomí uživatele.</p>
+<table><thead><tr><th>Oblast</th><th>Co platí</th></tr></thead><tbody>
+<tr><td>🌐 <strong>Bez sítě</strong></td><td>Aplikace nic neodesílá a nic nenačítá z internetu; prohlížeč to zakazuje pravidly přímo ve stránce (Content-Security-Policy). Funguje i bez připojení.</td></tr>
+<tr><td>💾 <strong>Bez ukládání</strong></td><td>Aplikace nepoužívá cookies ani úložiště prohlížeče. Jediným zápisem na disk je stažení listu tlačítkem <strong>Stáhnout HTML</strong>.</td></tr>
+<tr><td>🔤 <strong>Data jen jako text</strong></td><td>Obsah exportu a stažených listů se zobrazuje jen jako text; případný kód v datech se nespustí. Přijímají se jen obrázky PNG do 10 MB (všechny dohromady do 100 MB).</td></tr>
+<tr><td>✏️ <strong>Cizí listy</strong></td><td>List otevřený v <strong>Editaci listu</strong> nebo <strong>Spojení listů</strong> se bere jako nedůvěryhodný: použijí se jen uložená data a obrázky, data neočekávaného tvaru aplikace odmítne s hlášením. Soubor HTML neznámého původu proto otevírejte v <strong>Editaci listu</strong>, ne přímo v prohlížeči.</td></tr>
+<tr><td>📄 <strong>Stažený list</strong></td><td>Neobsahuje skripty ani odkazy a slouží jen k zobrazení a tisku. Na jeho konci jsou data listu jako čitelný text, takže je lze zkontrolovat v libovolném textovém editoru.</td></tr>
+<tr><td>🕶️ <strong>Předání mimo firmu</strong></td><td>Před předáním zaškrtněte v kartě uložení <strong>Vynechat ze souboru</strong> název projektu, adresář projektu a jméno autora (název projektu bývá číslo zakázky, adresář obsahuje uživatelské jméno nebo název serveru). Údaje se odstraní ze souboru i z jeho dat a soubor dostane neutrální název. Volba <strong>Vynechat z tisku</strong> je skryje jen v náhledu a v tisku.</td></tr>
+<tr><td>🔍 <strong>Kontrola</strong></td><td>Před předáním a před použitím u stroje list vždy zkontrolujte; aplikace nenahrazuje kontrolu podle projektu ve VISI.</td></tr>
+</tbody></table>
+<h2 id="instalace">9. Instalace a požadavky</h2>
+<table><thead><tr><th>Požadavek</th><th>Poznámka</th></tr></thead><tbody>
+<tr><td>🏭 <strong>CAM systém VISI</strong></td><td>Ověřeno s verzí <strong>VISI 2025.4</strong>; kompatibilita s jinými verzemi nebyla ověřena. Report se vytváří podle šablony <code>data_export_report.htm</code>, kterou neměňte: aplikace čte pole v pořadí, které šablona určuje.</td></tr>
+<tr><td>🌐 <strong>Prohlížeč</strong></td><td>Aktuální verze Chrome, Edge nebo Firefox. Připojení k internetu není potřeba.</td></tr>
+</tbody></table>
+<table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Na hlavní stránce repozitáře na GitHubu klikněte na zelené tlačítko <strong>Code</strong> (nad seznamem souborů vpravo).</td></tr>
+<tr><td class="c">2️⃣</td><td>V rozbalené nabídce zvolte <strong>Download ZIP</strong>. Prohlížeč stáhne soubor <code>SETUP-SHEET-main.zip</code>.</td></tr>
+<tr><td class="c">3️⃣</td><td>Archiv rozbalte do libovolné složky (například <code>Dokumenty\SETUP-SHEET</code>). Aplikace se neinstaluje.</td></tr>
+<tr><td class="c">4️⃣</td><td>Ve VISI použijte šablonu <code>data_export_report.htm</code> a <code>setup_sheet.html</code> otevřete v prohlížeči (kapitola <a href="#list-z-reportu">Postup</a>).</td></tr>
+</tbody></table>
+<table><thead><tr><th>Soubor v archivu</th><th>Účel</th></tr></thead><tbody>
+<tr><td>🧾 <code>setup_sheet.html</code></td><td>Aplikace pro sestavení seřizovacího listu</td></tr>
+<tr><td>📄 <code>data_export_report.htm</code></td><td>Šablona reportu pro VISI; určuje rozsah exportovaných dat</td></tr>
+<tr><td>📖 <code>Dokumentace.html</code></td><td>Dokumentace – vstupní stránka; otevřete ji v prohlížeči</td></tr>
+<tr><td>📁 <code>docs/</code></td><td>Tento návod, reference, záznam změn a bezpečnostní pravidla jako stránky HTML (česky a anglicky)</td></tr>
+<tr><td>📜 <code>LICENSE</code></td><td>Licence MIT</td></tr>
+</tbody></table>
+<p>Novou verzi aplikace získáte opětovným stažením archivu. Dříve stažené seřizovací listy se tím nemění; list stažený výrazně starší verzí nemusí jít otevřít v <strong>Editaci listu</strong> a je nutné ho sestavit znovu z reportu.</p>
+<h2 id="reseni-potizi">10. Řešení potíží</h2>
+<table><thead><tr><th>Hlášení nebo potíž</th><th>Řešení</th></tr></thead><tbody>
+<tr><td>Prohlížeč nedovolí přetáhnout složku</td><td>Použijte tlačítko <strong>Vybrat složku…</strong>.</td></tr>
+<tr><td>„Mezi předanými soubory není žádný s řádky OP|…“</td><td>Export nebyl vytvořen šablonou <code>data_export_report.htm</code>, nebo byl přetažen jiný soubor. Stažený seřizovací list se otevírá v <strong>Editaci listu</strong>.</td></tr>
+<tr><td>Chybí logo nebo obrázky operací</td><td>Přetáhněte spolu s exportem i složku <code>&lt;projekt&gt;_files</code>.</td></tr>
+<tr><td>List ze starší verze aplikace nelze otevřít</td><td>Sestavte list znovu z reportu v <strong>List z reportu</strong>.</td></tr>
+<tr><td>Spojený list by měl více než 5000 operací</td><td>Spojte méně listů najednou.</td></tr>
+<tr><td>Stránka po aktualizaci vypadá postaru</td><td>Obnovte ji klávesami Ctrl+F5.</td></tr>
+</tbody></table>
+</main>
+<footer>Stránka vytvořená ze souboru <code>docs/user-guide.md</code>. Projekt: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, licence MIT (soubor <code>LICENSE</code>).</footer>
+</body>
+</html>

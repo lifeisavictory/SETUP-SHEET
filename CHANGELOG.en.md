@@ -22,7 +22,8 @@ No changes yet.
 - **Vynechat z tisku** (Leave out of the print) and **Vynechat ze souboru** (Leave out of the file) options (project name, project folder and author name; operation images; times), each in the card of its button.
 - Warning before an unsaved sheet is lost (page closed, menu switched, other files loaded).
 - T number as a cell of its own in the empty sheet.
-- Documentation in the `docs/` folder: user guide and reference (Czech and English), changelog and security policy; all part of the ZIP archive.
+- Documentation in the `docs/` folder: user guide and reference (Czech and English), changelog and security policy.
+- Documentation in the ZIP archive as HTML pages that open in a browser (entry page `Dokumentace.html`, the others in `docs/`); the Markdown files are on GitHub only.
 
 ### Changed
 
@@ -33,6 +34,11 @@ No changes yet.
 - The options of the print and save cards are cleared when another menu item is chosen, and the browser does not restore them after a reload.
 - The print and save cards are set apart by colour and the notes under the options are highlighted.
 - The copyright notice in the licence and in the header of `setup_sheet.html` also links to the original project; it has to be kept in any further use.
+- Note under the print options: "Projeví se pouze při tisku – otevřený soubor se nezmění." (Applies only when printing – the open file does not change.)
+
+### Fixed
+
+- Link to the licence in the caution of the user guide.
 
 ### Security
 

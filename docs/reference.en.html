@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Reference – Setup Sheet from CAM VISI</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="center">
+<p>🇨🇿 <a href="reference.html">Česky</a> | 🇬🇧 <strong>English</strong></p>
+</div>
+<h1>📚 Reference – Setup Sheet from CAM VISI</h1>
+<p>An overview of the controls, options, files, limits and formats of the <code>setup_sheet.html</code> application. The way of working is described in the <a href="user-guide.en.html">user guide</a>; the documentation overview is in the <a href="index.en.html">index</a>. The user interface is in Czech; its labels are given in Czech with a translation in parentheses.</p>
+<table><tbody>
+<tr><td>1. <a href="#controls">Controls</a></td><td>4. <a href="#file-names">File names</a></td><td>7. <a href="#data">Data in the downloaded sheet</a></td></tr>
+<tr><td>2. <a href="#options">Print and save options</a></td><td>5. <a href="#limits">Limits</a></td><td>8. <a href="#encoding">Encoding</a></td></tr>
+<tr><td>3. <a href="#sheet-contents">Setup sheet contents</a></td><td>6. <a href="#template">Report template</a></td><td></td></tr>
+</tbody></table>
+<h2 id="controls">1. Controls</h2>
+<table><thead><tr><th>Control</th><th>Where</th><th>Function</th></tr></thead><tbody>
+<tr><td><strong>List z reportu</strong> (Sheet from a report)</td><td>menu</td><td>Default item: builds a sheet from a VISI export (by dragging or with the <strong>Vybrat soubory…</strong> (Select files…) and <strong>Vybrat složku…</strong> (Select folder…) buttons).</td></tr>
+<tr><td><strong>Prázdný list</strong> (Empty sheet)</td><td>menu</td><td>Empty tool blocks to fill in by hand: count 1–30, option <strong>s prázdnou hlavičkou</strong> (with an empty header), button <strong>Vytvořit prázdný list</strong> (Create empty sheet).</td></tr>
+<tr><td><strong>Editace listu</strong> (Sheet editing)</td><td>menu</td><td>Opens a sheet downloaded earlier (by dragging or with the <strong>Vybrat list…</strong> (Select sheet…) button).</td></tr>
+<tr><td><strong>Spojení listů</strong> (Merging sheets)</td><td>menu</td><td>Merges several downloaded sheets (by dragging or with the <strong>Vybrat listy…</strong> (Select sheets…) and <strong>Vybrat složku…</strong> (Select folder…) buttons).</td></tr>
+<tr><td><strong>Párování nástrojů</strong> (Tool pairing)</td><td>Merging sheets</td><td>Table of the tools of all sheets with a drop-down list of the block; button <strong>Sestavit spojený list</strong> (Build merged sheet). Not printed.</td></tr>
+<tr><td><strong>Hotový list</strong> (Finished sheet)</td><td>under the panel</td><td>Cards with the <strong>Tisk / uložit jako PDF</strong> (Print / save as PDF) and <strong>Stáhnout HTML</strong> (Download HTML) buttons and the <strong>Vynechat z tisku</strong> (Leave out of the print) and <strong>Vynechat ze souboru</strong> (Leave out of the file) options.</td></tr>
+<tr><td><strong>+ Přidat prázdný nástroj</strong> (+ Add empty tool)</td><td>under the preview of an empty sheet</td><td>Adds another tool block at the end of the sheet; not printed.</td></tr>
+<tr><td><strong>Pokračovat bez uložení</strong> (Continue without saving) / <strong>Zpět k listu</strong> (Back to the sheet)</td><td>under the menu</td><td>Warning before an unsaved sheet is lost.</td></tr>
+<tr><td>Preview cells</td><td>preview</td><td>A click allows a value to be completed or corrected (plain text only); labels, operation numbers and the image appendix cannot be changed.</td></tr>
+</tbody></table>
+<h2 id="options">2. Print and save options</h2>
+<table><thead><tr><th>Option</th><th>Vynechat z tisku (Leave out of the print: preview, print, PDF)</th><th>Vynechat ze souboru (Leave out of the file: downloaded sheet)</th><th>Offered for</th></tr></thead><tbody>
+<tr><td>project name, project folder and author name</td><td>the cells are empty; the legend of a merged sheet has no sheet names</td><td>the details are removed from the file and its data; the file is named <code>anonymized_setup_sheet.html</code></td><td>sheet from a report, merged sheet</td></tr>
+<tr><td>operation images</td><td>the image appendix is hidden</td><td>the appendix is removed from the file; the data have <code>images: false</code></td><td>sheet with an image appendix</td></tr>
+<tr><td>times</td><td>the <em>Čas posuvu</em> (Feed time) column and the tool totals stay empty, the sheet total is left out</td><td>the times are removed from the file and the data (empty cells, the labels stay)</td><td>sheet from a report, merged sheet</td></tr>
+</tbody></table>
+<p>The options apply until another menu item is chosen; then they are cleared. The <strong>Vynechat z tisku</strong> (Leave out of the print) options do not change the downloaded file; the <strong>Vynechat ze souboru</strong> (Leave out of the file) options do not change the preview. What is left out of the file is not brought back by <strong>Editace listu</strong> (Sheet editing) or <strong>Spojení listů</strong> (Merging sheets).</p>
+<h2 id="sheet-contents">3. Setup sheet contents</h2>
+<table><thead><tr><th>Part</th><th>Content</th></tr></thead><tbody>
+<tr><td>🏷️ Project header</td><td>project name, author, date, project folder, post-processor, machine description, tool library, logo</td></tr>
+<tr><td>✍️ Fields for manual entry</td><td>program numbers, note, TK / TC / TP; in a merged sheet also the <strong>Spojené listy</strong> (Merged sheets) row (legend)</td></tr>
+<tr><td>🔩 Tool block</td><td>header (label T, T number, name), parameters (code, diameter, corner radius, length, overhang, usable length), tool material, total time, setup shop record and the table of operations (number, operation, coolant, spindle speed, feed rate, side and bottom allowance, Min Z, feed time, description)</td></tr>
+<tr><td>⏱️ Total time</td><td>total project time according to VISI (in a merged sheet the sum of the sheets)</td></tr>
+<tr><td>🖼️ Image appendix</td><td>operation images in two columns, always starting on a new page</td></tr>
+</tbody></table>
+<p>Tools are sorted by T number. The operation number follows the order in the export (in a merged sheet <em>sheet number / original number</em>, e.g. <code>2/1</code>) and pairs the operation with the <code>operation_image&lt;number&gt;.png</code> image.</p>
+<h2 id="file-names">4. File names</h2>
+<table><thead><tr><th>File</th><th>Origin</th></tr></thead><tbody>
+<tr><td><code>&lt;project&gt;.htm</code> + <code>&lt;project&gt;_files/</code></td><td>VISI export (<code>logo.png</code>, <code>operation_image&lt;N&gt;.png</code>)</td></tr>
+<tr><td><code>&lt;project&gt;_setup_sheet.html</code></td><td>downloaded sheet from a report</td></tr>
+<tr><td><code>anonymized_setup_sheet.html</code></td><td>downloaded sheet with <strong>Vynechat ze souboru</strong> (Leave out of the file) – project name…</td></tr>
+<tr><td><code>blank_setup_sheet.html</code></td><td>downloaded empty sheet</td></tr>
+<tr><td><code>merged_setup_sheet.html</code></td><td>downloaded merged sheet</td></tr>
+</tbody></table>
+<p>Files ending in <code>_setup_sheet.html</code> are not taken as an export in <strong>List z reportu</strong> (Sheet from a report).</p>
+<h2 id="limits">5. Limits</h2>
+<table><thead><tr><th>Limit</th><th>Value</th></tr></thead><tbody>
+<tr><td>Number of files loaded</td><td>500</td></tr>
+<tr><td>Size of a file read</td><td>50 MB</td></tr>
+<tr><td>Size of one image (PNG only)</td><td>10 MB</td></tr>
+<tr><td>All images of a sheet together</td><td>100 MB</td></tr>
+<tr><td>Subfolders walked in a dragged folder</td><td>200</td></tr>
+<tr><td>Sheets merged at once</td><td>20</td></tr>
+<tr><td>Operations in a sheet (merged as well)</td><td>5000</td></tr>
+<tr><td>Length of one text in the sheet data</td><td>5000 characters</td></tr>
+<tr><td>Blocks of an empty sheet / operation rows per block</td><td>30 / 6</td></tr>
+</tbody></table>
+<p>When a limit is exceeded, the application reports it and does not build the sheet.</p>
+<h2 id="template">6. Report template</h2>
+<p>The <code>data_export_report.htm</code> template defines the project line <code>PRJ|…</code> and, for each operation, an <code>OP|…</code> line. The order of the fields must match the application; the template should therefore not be changed.</p>
+<table><thead><tr><th>PRJ field</th><th>VISI variable</th><th>In the sheet</th></tr></thead><tbody>
+<tr><td>1</td><td><code>Prj_Remark</code></td><td>Název projektu (Project name)</td></tr>
+<tr><td>2</td><td><code>Prj_Author</code></td><td>Jméno autora (Author name)</td></tr>
+<tr><td>3</td><td><code>Prj_CreationDate</code></td><td>Datum (Date)</td></tr>
+<tr><td>4</td><td><code>Prj_Wkf_Path</code></td><td>Adresář projektu (Project folder)</td></tr>
+<tr><td>5</td><td><code>NCM_PostProcessorName</code></td><td>Postprocesor (Post-processor)</td></tr>
+<tr><td>6</td><td><code>NCM_MachineDescription</code></td><td>Popis stroje (Machine description)</td></tr>
+<tr><td>7</td><td><code>Prj_ToolsListRemark</code></td><td>Nástrojová knihovna (Tool library)</td></tr>
+<tr><td>8</td><td><code>Prj_GEN_Feed_Time</code></td><td>Celkový čas (Total time)</td></tr>
+<tr><td>9</td><td><code>Visilogo</code></td><td>path of the logo (only for finding the file, not written into the sheet)</td></tr>
+</tbody></table>
+<table><thead><tr><th>OP field</th><th>VISI variable</th><th>In the sheet</th></tr></thead><tbody>
+<tr><td>1</td><td><code>Tool_StorePos</code></td><td>T number</td></tr>
+<tr><td>2</td><td><code>Tool_SubType_String</code></td><td>tool type (not shown)</td></tr>
+<tr><td>3</td><td><code>Tool_InternalCode1</code></td><td>Int.označ.1 (code) and tool name</td></tr>
+<tr><td>4</td><td><code>Tool_Diameter</code></td><td>Průměr (Diameter)</td></tr>
+<tr><td>5</td><td><code>Tool_CornerRadius</code></td><td>Poloměr zaoblení rohu (Corner radius)</td></tr>
+<tr><td>6</td><td><code>Tool_Length</code></td><td>Délka nástroje (Tool length)</td></tr>
+<tr><td>7</td><td><code>ToolHld_Presetting</code></td><td>Vyložení (Overhang)</td></tr>
+<tr><td>8</td><td><code>Tool_UsableLength</code></td><td>Užitečná délka (Usable length)</td></tr>
+<tr><td>9</td><td><code>GEN_OpType</code></td><td>Operace (Operation)</td></tr>
+<tr><td>10</td><td><code>Cc_Coolant_Name</code></td><td>Chlazení (Coolant)</td></tr>
+<tr><td>11</td><td><code>Cc_SpindleSpeed</code></td><td>Otáčky (Spindle speed)</td></tr>
+<tr><td>12</td><td><code>Cc_Feedrates1</code></td><td>Posuv (Feed rate)</td></tr>
+<tr><td>13</td><td><code>GEN_SideAllowance</code></td><td>Přídavek bok (Side allowance)</td></tr>
+<tr><td>14</td><td><code>GEN_BottomAllowance</code></td><td>Přídavek dno (Bottom allowance)</td></tr>
+<tr><td>15</td><td><code>GEN_MinZ</code></td><td>Min Z</td></tr>
+<tr><td>16</td><td><code>Tp_FeedTime</code></td><td>Čas posuvu (Feed time)</td></tr>
+<tr><td>17</td><td><code>Operation_Remark</code></td><td>operation description (optional)</td></tr>
+</tbody></table>
+<p>Numbers are read with a decimal point only; operations are grouped into tools by T number, code and diameter.</p>
+<h2 id="data">7. Data in the downloaded sheet</h2>
+<p>At the end of a downloaded sheet, the HTML comment <code>&lt;!-- SETUP-SHEET-DATA v2 … --&gt;</code> holds the content of the sheet as readable JSON (one line for the header, each tool and each operation). <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets) read only these data and the images; the HTML of the sheet is not read.</p>
+<table><thead><tr><th>Key</th><th>Content</th></tr></thead><tbody>
+<tr><td><code>v</code>, <code>kind</code></td><td>format version (2) and kind of sheet: <code>report</code>, <code>merged</code>, <code>blank</code></td></tr>
+<tr><td><code>name</code>, <code>logo</code>, <code>images</code></td><td>start of the file name, whether the sheet has a logo and an image appendix (not for an empty sheet)</td></tr>
+<tr><td><code>sources</code></td><td>merged sheet only: <code>{ sheet, name, programs }</code> for the <strong>Spojené listy</strong> (Merged sheets) legend</td></tr>
+<tr><td><code>header</code></td><td><code>project</code>, <code>author</code>, <code>date</code>, <code>folder</code>, <code>postprocessor</code>, <code>machine</code>, <code>library</code>, <code>totalTime</code> (an empty sheet only with the header)</td></tr>
+<tr><td><code>notes</code></td><td><code>programs</code>, <code>note</code>, <code>tk</code>, <code>tc</code>, <code>tp</code></td></tr>
+<tr><td><code>tools[]</code></td><td><code>t</code>, <code>name</code>, <code>code</code>, <code>diameter</code>, <code>radius</code>, <code>length</code>, <code>overhang</code>, <code>usableLength</code>, <code>material</code>, <code>totalTime</code>, <code>memo</code>, <code>ops[]</code></td></tr>
+<tr><td><code>ops[]</code></td><td><code>no</code> (operation number; in a merged sheet the text <code>sheet/number</code>, in an empty sheet the text of the first column), <code>operation</code>, <code>coolant</code>, <code>spindleSpeed</code>, <code>feedRate</code>, <code>sideAllowance</code>, <code>bottomAllowance</code>, <code>minZ</code>, <code>time</code>, <code>description</code>, possibly <code>noImage</code></td></tr>
+</tbody></table>
+<p>The data contain only what the sheet shows: a corrected value replaces the value from the export; original values are not stored. The characters <code>&lt;</code> and <code>&gt;</code> are written as <code>&lt;</code> and <code>&gt;</code>. Images are not copied into the data; they are in the sheet as <code>&lt;img … alt=&quot;Operace N&quot;&gt;</code> and <code>alt=&quot;Logo&quot;</code>. A sheet with an older data version (<code>v1</code>) is refused with a message.</p>
+<h2 id="encoding">8. Encoding</h2>
+<p>The export is read in the encoding given by a BOM, otherwise as UTF-8 and, if it is not valid UTF-8, as windows-1250 (the default VISI encoding on Czech Windows). The downloaded sheet is always UTF-8.</p>
+</main>
+<footer>Page built from the file <code>docs/reference.en.md</code>. Project: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, MIT licence (file <code>LICENSE</code>).</footer>
+</body>
+</html>

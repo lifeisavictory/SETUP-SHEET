@@ -22,7 +22,8 @@ Zatím žádné změny.
 - Volby **Vynechat z tisku** a **Vynechat ze souboru** (název projektu, adresář projektu a jméno autora; obrázky operací; časy), každá v kartě svého tlačítka.
 - Upozornění před ztrátou neuloženého listu (zavření stránky, přepnutí menu, načtení jiných souborů).
 - Číslo T jako samostatná buňka v prázdném listu.
-- Dokumentace ve složce `docs/`: návod k použití a reference (česky a anglicky), záznam změn a bezpečnostní pravidla; vše je součástí archivu ZIP.
+- Dokumentace ve složce `docs/`: návod k použití a reference (česky a anglicky), záznam změn a bezpečnostní pravidla.
+- Dokumentace v archivu ZIP jako stránky HTML, které se otevřou v prohlížeči (vstupní stránka `Dokumentace.html`, ostatní v `docs/`); soubory Markdown jsou jen na GitHubu.
 
 ### Změněno
 
@@ -33,6 +34,11 @@ Zatím žádné změny.
 - Volby karet tisku a uložení se při přepnutí položky menu zruší a prohlížeč je po obnovení stránky nevrací.
 - Karty tisku a uložení jsou barevně odlišené a poznámky pod volbami zvýrazněné.
 - Oznámení o autorských právech v licenci a v hlavičce `setup_sheet.html` uvádí i odkaz na původní projekt; při dalším použití je nutné ho zachovat.
+- Poznámka u voleb tisku: „Projeví se pouze při tisku – otevřený soubor se nezmění.“
+
+### Opraveno
+
+- Odkaz na licenci v upozornění návodu k použití.
 
 ### Bezpečnost
 

@@ -9,7 +9,7 @@
 > [!CAUTION]
 > **Vygenerovaný seřizovací list je před použitím nutné zkontrolovat a porovnat s projektem ve VISI, zejména čísla nástrojů, rozměry a časy.**
 >
-> Software je poskytován bezúplatně, „tak, jak je“, bez záruky jakéhokoli druhu, za podmínek [licence MIT](LICENSE). Odpovědnost za nakládání se staženými soubory a s vytvořenými seřizovacími listy, zejména za jejich kontrolu, použití při seřízení stroje a obrábění a za zpřístupnění dat z exportu třetím osobám, nese uživatel. Autor neodpovídá za škodu ani jinou újmu vzniklou v souvislosti s jejich použitím, a to v rozsahu, v jakém to právní předpisy připouštějí.
+> Software je poskytován bezúplatně, „tak, jak je“, bez záruky jakéhokoli druhu, za podmínek [licence MIT](../LICENSE). Odpovědnost za nakládání se staženými soubory a s vytvořenými seřizovacími listy, zejména za jejich kontrolu, použití při seřízení stroje a obrábění a za zpřístupnění dat z exportu třetím osobám, nese uživatel. Autor neodpovídá za škodu ani jinou újmu vzniklou v souvislosti s jejich použitím, a to v rozsahu, v jakém to právní předpisy připouštějí.
 
 Návod popisuje práci s aplikací `setup_sheet.html`. Aplikace se ovládá z horního pruhu s menu **List z reportu**, **Prázdný list**, **Editace listu** a **Spojení listů**; každá položka zobrazí vlastní panel. Vše se zpracuje jen v otevřeném prohlížeči, nic se neodesílá ani neukládá mimo stažený soubor. Přehled ovládacích prvků, voleb, limitů a formátů je v [referenci](reference.md), ostatní dokumenty v [rozcestníku dokumentace](README.md).
 
@@ -149,10 +149,8 @@ Aplikace i stažený seřizovací list jsou navrženy tak, aby nemohly ohrozit p
 |---|---|
 | 🧾 `setup_sheet.html` | Aplikace pro sestavení seřizovacího listu |
 | 📄 `data_export_report.htm` | Šablona reportu pro VISI; určuje rozsah exportovaných dat |
-| 📖 `docs/` | Dokumentace: rozcestník, tento návod a reference (česky a anglicky) |
-| 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Záznam změn |
-| 🛡️ `SECURITY.md` | Hlášení bezpečnostních chyb |
-| 📖 `README.md`, `README.en.md` | Popis projektu |
+| 📖 `Dokumentace.html` | Dokumentace – vstupní stránka; otevřete ji v prohlížeči |
+| 📁 `docs/` | Tento návod, reference, záznam změn a bezpečnostní pravidla jako stránky HTML (česky a anglicky) |
 | 📜 `LICENSE` | Licence MIT |
 
 Novou verzi aplikace získáte opětovným stažením archivu. Dříve stažené seřizovací listy se tím nemění; list stažený výrazně starší verzí nemusí jít otevřít v **Editaci listu** a je nutné ho sestavit znovu z reportu.

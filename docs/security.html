@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="cs"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Bezpečnostní pravidla / Security policy</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<h1>🛡️ Bezpečnostní pravidla / Security policy</h1>
+<p>🇨🇿 <a href="#cesky">Česky</a> | 🇬🇧 <a href="#english">English</a></p>
+<h2 id="cesky">🇨🇿 Česky</h2>
+<h3>Podporované verze</h3>
+<p>Opravy se vydávají jen pro aktuální stav hlavní větve <code>main</code> (archiv ZIP z <strong>Code → Download ZIP</strong>). Starší stažené kopie aplikace se neopravují; aktualizace spočívá v novém stažení archivu.</p>
+<h3>Co je bezpečnostní chyba</h3>
+<p>Aplikace <code>setup_sheet.html</code> ani stažený seřizovací list nesmí ohrozit počítač, na kterém se otevřou. Za bezpečnostní chybu se považuje zejména:</p>
+<ul>
+<li>spuštění kódu z exportu VISI, ze staženého nebo podvrženého seřizovacího listu nebo z obrázku,</li>
+<li>komunikace po síti nebo načtení externího zdroje,</li>
+<li>uložení dat v prohlížeči nebo zápis na disk mimo stažení listu na pokyn uživatele,</li>
+<li>únik údajů, které měla volba <strong>Vynechat ze souboru</strong> odstranit,</li>
+<li>zablokování stránky podvrženým vstupem (např. extrémně dlouhou hodnotou).</li>
+</ul>
+<p>Pravidla a jejich technické zajištění popisuje oddíl <em>Bezpečnost a ochrana dat</em> v <a href="https://github.com/lifeisavictory/SETUP-SHEET">README</a> a v <a href="user-guide.html">návodu k použití</a>.</p>
+<h3>Hlášení chyby</h3>
+<p>Chybu nahlaste neveřejně přes GitHub: na stránce repozitáře záložka <strong>Security → Report a vulnerability</strong>. Podrobnosti chyby prosím nezveřejňujte v issues ani jinde, dokud není opravena. Uveďte popis chyby, postup nebo soubor, kterým ji lze vyvolat, a použitý prohlížeč.</p>
+<h2 id="english">🇬🇧 English</h2>
+<h3>Supported versions</h3>
+<p>Fixes are released only for the current state of the main branch <code>main</code> (the ZIP archive from <strong>Code → Download ZIP</strong>). Older downloaded copies of the application are not fixed; updating means downloading the archive again.</p>
+<h3>What is a security issue</h3>
+<p>Neither the <code>setup_sheet.html</code> application nor a downloaded setup sheet may endanger the computer on which they are opened. A security issue is in particular:</p>
+<ul>
+<li>running code from a VISI export, from a downloaded or crafted setup sheet or from an image,</li>
+<li>network communication or loading an external resource,</li>
+<li>storing data in the browser or writing to the disk other than downloading the sheet at the user's request,</li>
+<li>leaking details that the <strong>Vynechat ze souboru</strong> (Leave out of the file) option was to remove,</li>
+<li>blocking the page with crafted input (e.g. an extremely long value).</li>
+</ul>
+<p>The rules and how they are enforced are described in the <em>Security and data protection</em> section of the <a href="https://github.com/lifeisavictory/SETUP-SHEET/blob/main/README.en.md">README</a> and of the <a href="user-guide.en.html">user guide</a>.</p>
+<h3>Reporting an issue</h3>
+<p>Report the issue privately through GitHub: on the repository page, <strong>Security → Report a vulnerability</strong>. Please do not publish the details in issues or elsewhere until the issue is fixed. Include a description, the steps or a file that trigger it, and the browser used.</p>
+</main>
+<footer>Stránka vytvořená ze souboru <code>SECURITY.md</code>. Projekt: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, licence MIT (soubor <code>LICENSE</code>).</footer>
+</body>
+</html>

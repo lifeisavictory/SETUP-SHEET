@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>User guide – Setup Sheet from CAM VISI</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="center">
+<p>🇨🇿 <a href="user-guide.html">Česky</a> | 🇬🇧 <strong>English</strong></p>
+</div>
+<h1>📘 User guide – Setup Sheet from CAM VISI</h1>
+<div class="caution"><p class="caution-title">⛔ Caution</p>
+<p><strong>The generated setup sheet must be checked against the project in VISI before use, in particular tool numbers, dimensions and times.</strong></p>
+<p>The software is provided free of charge, &quot;as is&quot;, without warranty of any kind, under the terms of the <a href="../LICENSE">MIT License</a>. The user is responsible for the handling of downloaded files and generated setup sheets, in particular for checking them, for their use in machine setup and machining, and for disclosing export data to third parties. To the extent permitted by applicable law, the author shall not be liable for any damage or other harm arising in connection with their use.</p>
+</div>
+<p>This guide describes working with the <code>setup_sheet.html</code> application. The application is controlled from the top bar with the menu <strong>List z reportu</strong> (Sheet from a report), <strong>Prázdný list</strong> (Empty sheet), <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets); each item shows its own panel. The user interface and the sheet are in Czech; their labels are given in Czech here with a translation in parentheses. Everything is processed in the open browser only; nothing is sent or stored outside the downloaded file. An overview of the controls, options, limits and formats is in the <a href="reference.en.html">reference</a>, the other documents in the <a href="index.en.html">documentation index</a>.</p>
+<table><tbody>
+<tr><td>1. <a href="#sheet-from-a-report">Procedure – sheet from a report</a></td><td>5. <a href="#sheet-editing">Sheet editing</a></td><td>9. <a href="#installation">Installation and requirements</a></td></tr>
+<tr><td>2. <a href="#filling-in">Filling in on screen</a></td><td>6. <a href="#merging-sheets">Merging sheets</a></td><td>10. <a href="#troubleshooting">Troubleshooting</a></td></tr>
+<tr><td>3. <a href="#printing-and-saving">Printing and saving</a></td><td>7. <a href="#unsaved-sheet">Unsaved sheet</a></td><td></td></tr>
+<tr><td>4. <a href="#empty-sheet">Empty sheet</a></td><td>8. <a href="#security">Security and data protection</a></td><td></td></tr>
+</tbody></table>
+<h2 id="sheet-from-a-report">1. Procedure – sheet from a report</h2>
+<p>First download and prepare the application as described in the chapter <a href="#installation">Installation and requirements</a>.</p>
+<p>VISI saves the <code>&lt;project&gt;.htm</code> export next to the <code>&lt;project&gt;_files</code> folder with the logo and operation images. The files do not need to be moved.</p>
+<pre><code>&lt;project&gt;.htm               ← VISI export
+&lt;project&gt;_files/
+├── logo.png
+├── operation_image1.png
+└── …</code></pre>
+<table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Generate a report in VISI using the <code>data_export_report.htm</code> template.</td></tr>
+<tr><td class="c">2️⃣</td><td>Open <code>setup_sheet.html</code> in a browser. The default menu item is <strong>List z reportu</strong> (Sheet from a report).</td></tr>
+<tr><td class="c">3️⃣</td><td>Select the <code>&lt;project&gt;.htm</code> file and the <code>&lt;project&gt;_files</code> folder and drag them into the application window together. The parent folder can be dragged as well, or the <strong>Vybrat soubory…</strong> (Select files…) and <strong>Vybrat složku…</strong> (Select folder…) buttons can be used. Without the image folder, the sheet has no logo and no image appendix.</td></tr>
+<tr><td class="c">4️⃣</td><td>Check the status messages above the preview: the number of tools, operations and images. A green message confirms success, a yellow one warns that a part did not work (e.g. the logo or images are missing), a red one reports an error.</td></tr>
+<tr><td class="c">5️⃣</td><td>If needed, fill in values in the preview (chapter <a href="#filling-in">2</a>) and print or download the sheet (chapter <a href="#printing-and-saving">3</a>).</td></tr>
+</tbody></table>
+<p>Tools are sorted by T number; the operations of one tool form one block with a total time. The export encoding (windows-1250 or UTF-8) is detected automatically.</p>
+<h2 id="filling-in">2. Filling in on screen</h2>
+<p>Values can be completed or corrected before printing by clicking into a cell of the preview, for example program numbers, the note, TK/TC/TP, the tool material, the setup shop record or tool parameters.</p>
+<ul>
+<li>Cells accept plain text only; when pasting from the clipboard, formatting, links and images are not taken over.</li>
+<li>Field labels, operation numbers and the image appendix cannot be changed.</li>
+<li>A corrected value replaces the value from the export; the original value is not stored in the downloaded sheet.</li>
+</ul>
+<h2 id="printing-and-saving">3. Printing and saving</h2>
+<p>Under the <strong>Hotový list</strong> (Finished sheet) heading there are two cards with the same options: project name, project folder and author name; operation images (only for a sheet with the image appendix); times (the <em>Čas posuvu</em> (Feed time) column, the total time of each tool and the total time of the sheet).</p>
+<table><thead><tr><th>Card</th><th>Button</th><th>Options</th><th>Effect</th></tr></thead><tbody>
+<tr><td>🖨️ Print</td><td><strong>Tisk / uložit jako PDF</strong> (Print / save as PDF)</td><td><strong>Vynechat z tisku</strong> (Leave out of the print)</td><td>The details are hidden in the preview at once and are not printed; the downloaded file contains them.</td></tr>
+<tr><td>💾 Saving</td><td><strong>Stáhnout HTML</strong> (Download HTML)</td><td><strong>Vynechat ze souboru</strong> (Leave out of the file)</td><td>The details are removed from the downloaded file completely, including the data for <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets); the preview does not change.</td></tr>
+</tbody></table>
+<ul>
+<li>Ticked options apply to the sheets loaded within the chosen menu item; they are cleared when another menu item is chosen.</li>
+<li>The downloaded file <code>&lt;project&gt;_setup_sheet.html</code> contains the images as well and can be archived or passed on without further files. It can be opened in a browser or in <strong>Editace listu</strong> (Sheet editing).</li>
+<li>A file saved without the project name is named <code>anonymized_setup_sheet.html</code>, an empty sheet <code>blank_setup_sheet.html</code>, a merged sheet <code>merged_setup_sheet.html</code>.</li>
+<li>A file saved without times or images loses them for good: <strong>Editace listu</strong> (Sheet editing) does not bring them back and <strong>Spojení listů</strong> (Merging sheets) does not add up the times.</li>
+<li>At the end of the downloaded file, the sheet data are stored as readable text (JSON) for later editing; they contain only what is visible in the sheet.</li>
+</ul>
+<h2 id="empty-sheet">4. Empty sheet</h2>
+<p>For tools added by hand on the machine, without a VISI export.</p>
+<table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Choose <strong>Prázdný list</strong> (Empty sheet) in the menu, enter the number of tools (1–30) and optionally tick <strong>s prázdnou hlavičkou</strong> (with an empty header: project header, program numbers, note and TK/TC/TP).</td></tr>
+<tr><td class="c">2️⃣</td><td>Click <strong>Vytvořit prázdný list</strong> (Create empty sheet). Each block has a cell for the T number, the tool name, the parameters and six operation rows.</td></tr>
+<tr><td class="c">3️⃣</td><td>The <strong>+ Přidat prázdný nástroj</strong> (+ Add empty tool) button under the preview adds another block; filled-in values stay.</td></tr>
+<tr><td class="c">4️⃣</td><td>Fill in the sheet in the preview, print or download it.</td></tr>
+</tbody></table>
+<p>The tool block header (label T, T number, name) has the same form as in a sheet from a report, so a sheet filled in by hand can be merged with sheets from a report.</p>
+<h2 id="sheet-editing">5. Sheet editing</h2>
+<p>A setup sheet downloaded earlier can be opened again, corrected and printed or downloaded again.</p>
+<table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Choose <strong>Editace listu</strong> (Sheet editing) in the menu.</td></tr>
+<tr><td class="c">2️⃣</td><td>Drag the <code>…_setup_sheet.html</code> file into the window or use the <strong>Vybrat list…</strong> (Select sheet…) button.</td></tr>
+<tr><td class="c">3️⃣</td><td>The sheet is shown with all values and images. Correct the values by clicking into a cell and print or download the sheet again.</td></tr>
+</tbody></table>
+<p>Only a sheet downloaded by the current version of the application can be opened; a sheet from an older version has to be built again from the report. The file is read as untrusted: only the stored data and PNG images are used, nothing in it is run.</p>
+<h2 id="merging-sheets">6. Merging sheets</h2>
+<p>Several downloaded sheets (up to 20; from a report, empty or already merged) can be merged into one, for example the programs OP10 and OP20 of the same part.</p>
+<table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>Choose <strong>Spojení listů</strong> (Merging sheets) in the menu.</td></tr>
+<tr><td class="c">2️⃣</td><td>Drag the <code>…_setup_sheet.html</code> sheets or a folder containing them, or use <strong>Vybrat listy…</strong> (Select sheets…) or <strong>Vybrat složku…</strong> (Select folder…).</td></tr>
+<tr><td class="c">3️⃣</td><td>Check the <strong>Párování nástrojů</strong> (Tool pairing) table. The application suggests joining tools with the same T number. The drop-down list in the first column moves a tool to another block or to a block of its own (e.g. the same tool is T 1 in one program and T 5 in the other). Values that differ within a block are highlighted.</td></tr>
+<tr><td class="c">4️⃣</td><td>Click <strong>Sestavit spojený list</strong> (Build merged sheet). When the pairing is changed, the sheet is removed and has to be built again.</td></tr>
+</tbody></table>
+<ul>
+<li><strong>Operation numbers:</strong> the sheets are numbered in alphabetical order of their paths and each operation is labelled <em>sheet number / original number</em>, e.g. <code>2/1</code> is operation 1 of the second sheet. The <strong>Spojené listy</strong> (Merged sheets) row under the note states which sheet has which number (sheet name and program numbers). A merged sheet merged again goes first and keeps its numbers.</li>
+<li><strong>Values taken over:</strong> differing tool parameters within a block are all listed, separated by a slash (numbers are compared as numbers, 20 = 20.000). The material, setup shop record, program numbers, note and TK/TC/TP of all sheets are taken over; header details that differ are listed separated by commas.</li>
+<li><strong>Times:</strong> the total time of a tool is calculated again from the operations of the block; the total time of the sheet is the sum of the total times of the merged sheets.</li>
+<li><strong>Images:</strong> the logo is taken from the first sheet that has one; the operations of a sheet without images are left out of the appendix.</li>
+</ul>
+<h2 id="unsaved-sheet">7. Unsaved sheet</h2>
+<p>A sheet in progress exists only in the open page until it is downloaded with the <strong>Stáhnout HTML</strong> (Download HTML) button. The application warns before it is lost:</p>
+<ul>
+<li>when the page is closed or reloaded, the browser asks (with its own text; Chrome and Edge ask only if the page has been worked with before),</li>
+<li>when another menu item is chosen, other files are loaded or a new empty sheet is created, a warning with the buttons <strong>Pokračovat bez uložení</strong> (Continue without saving) and <strong>Zpět k listu</strong> (Back to the sheet) is shown under the menu.</li>
+</ul>
+<p>After the download, no warning is shown until the next change. A sheet just opened in <strong>Editace listu</strong> (Sheet editing) and an empty sheet not filled in are not considered unsaved.</p>
+<h2 id="security">8. Security and data protection</h2>
+<p>The application and the downloaded setup sheet are designed so that they cannot endanger the computer on which they are opened and so that the VISI data do not leave the computer without the user's knowledge.</p>
+<table><thead><tr><th>Area</th><th>What applies</th></tr></thead><tbody>
+<tr><td>🌐 <strong>No network</strong></td><td>The application sends nothing and loads nothing from the internet; the browser forbids it by rules within the page itself (Content-Security-Policy). It also works offline.</td></tr>
+<tr><td>💾 <strong>No storage</strong></td><td>The application uses no cookies and no browser storage. The only write to the disk is downloading the sheet with the <strong>Stáhnout HTML</strong> (Download HTML) button.</td></tr>
+<tr><td>🔤 <strong>Data as text only</strong></td><td>The content of exports and downloaded sheets is displayed as text only; any code in the data is not run. Only PNG images up to 10 MB are accepted (all together up to 100 MB).</td></tr>
+<tr><td>✏️ <strong>Sheets from others</strong></td><td>A sheet opened in <strong>Editace listu</strong> (Sheet editing) or <strong>Spojení listů</strong> (Merging sheets) is treated as untrusted: only the stored data and images are used, and data of an unexpected shape are refused with a message. An HTML file of unknown origin should therefore be opened in <strong>Editace listu</strong> (Sheet editing), not directly in the browser.</td></tr>
+<tr><td>📄 <strong>Downloaded sheet</strong></td><td>It contains no scripts or links and is intended for viewing and printing only. At its end, the sheet data are stored as readable text, so they can be checked in any text editor.</td></tr>
+<tr><td>🕶️ <strong>Passing a sheet outside the company</strong></td><td>Before passing a sheet on, tick project name, project folder and author name under <strong>Vynechat ze souboru</strong> (Leave out of the file) in the saving card (the project name is often an order number, the folder contains a user name or a server name). The details are removed from the file and its data, and the file gets a neutral name. The <strong>Vynechat z tisku</strong> (Leave out of the print) option hides them in the preview and the printout only.</td></tr>
+<tr><td>🔍 <strong>Checking</strong></td><td>Always check the sheet before passing it on and before using it at the machine; the application does not replace checking against the project in VISI.</td></tr>
+</tbody></table>
+<h2 id="installation">9. Installation and requirements</h2>
+<table><thead><tr><th>Requirement</th><th>Note</th></tr></thead><tbody>
+<tr><td>🏭 <strong>VISI CAM system</strong></td><td>Verified with <strong>VISI 2025.4</strong>; compatibility with other versions has not been verified. The report is created with the <code>data_export_report.htm</code> template, which should not be changed: the application reads the fields in the order the template defines.</td></tr>
+<tr><td>🌐 <strong>Browser</strong></td><td>Current version of Chrome, Edge or Firefox. No internet connection is needed.</td></tr>
+</tbody></table>
+<table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
+<tr><td class="c">1️⃣</td><td>On the main page of the repository on GitHub, click the green <strong>Code</strong> button (above the file list, on the right).</td></tr>
+<tr><td class="c">2️⃣</td><td>In the menu that opens, choose <strong>Download ZIP</strong>. The browser downloads the file <code>SETUP-SHEET-main.zip</code>.</td></tr>
+<tr><td class="c">3️⃣</td><td>Extract the archive into any folder (for example <code>Documents\SETUP-SHEET</code>). The application is not installed.</td></tr>
+<tr><td class="c">4️⃣</td><td>In VISI, use the <code>data_export_report.htm</code> template and open <code>setup_sheet.html</code> in a browser (chapter <a href="#sheet-from-a-report">Procedure</a>).</td></tr>
+</tbody></table>
+<table><thead><tr><th>File in the archive</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>🧾 <code>setup_sheet.html</code></td><td>Application that builds the setup sheet</td></tr>
+<tr><td>📄 <code>data_export_report.htm</code></td><td>Report template for VISI; defines the scope of exported data</td></tr>
+<tr><td>📖 <code>Dokumentace.html</code></td><td>Documentation – entry page (Czech, with a link to English); open it in a browser</td></tr>
+<tr><td>📁 <code>docs/</code></td><td>This guide, the reference, the changelog and the security policy as HTML pages (Czech and English)</td></tr>
+<tr><td>📜 <code>LICENSE</code></td><td>MIT licence</td></tr>
+</tbody></table>
+<p>A new version of the application is obtained by downloading the archive again. Setup sheets downloaded earlier are not affected; a sheet downloaded by a considerably older version may not open in <strong>Editace listu</strong> (Sheet editing) and has to be built again from the report.</p>
+<h2 id="troubleshooting">10. Troubleshooting</h2>
+<table><thead><tr><th>Message or problem</th><th>Solution</th></tr></thead><tbody>
+<tr><td>The browser does not allow dragging a folder</td><td>Use the <strong>Vybrat složku…</strong> (Select folder…) button.</td></tr>
+<tr><td>&quot;Mezi předanými soubory není žádný s řádky OP|…&quot; (none of the files has OP|… lines)</td><td>The export was not created with the <code>data_export_report.htm</code> template, or another file was dragged. A downloaded setup sheet is opened in <strong>Editace listu</strong> (Sheet editing).</td></tr>
+<tr><td>The logo or operation images are missing</td><td>Drag the <code>&lt;project&gt;_files</code> folder together with the export.</td></tr>
+<tr><td>A sheet from an older version of the application cannot be opened</td><td>Build the sheet again from the report in <strong>List z reportu</strong> (Sheet from a report).</td></tr>
+<tr><td>The merged sheet would have more than 5000 operations</td><td>Merge fewer sheets at once.</td></tr>
+<tr><td>After an update, the page looks the same as before</td><td>Reload it with Ctrl+F5.</td></tr>
+</tbody></table>
+</main>
+<footer>Page built from the file <code>docs/user-guide.en.md</code>. Project: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, MIT licence (file <code>LICENSE</code>).</footer>
+</body>
+</html>

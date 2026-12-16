@@ -5,10 +5,15 @@
 example/* -text
 # downloaded sheets for "Spojení listů" – kept byte for byte, as the browser saved them
 test_data_merge/* -text
+# the HTML documentation is compared byte for byte with a freshly built one (npm run docs, test/sheet.test.js)
+Dokumentace.html -text
+docs/*.html -text
 
 # ===== what is left out of the download ZIP (GitHub "Download ZIP" / git archive) =====
-# Users get only setup_sheet.html, the data_export_report.htm template, the documentation (docs/, CHANGELOG, SECURITY), the READMEs and LICENSE.
+# Users get only setup_sheet.html, the data_export_report.htm template, the documentation as HTML pages
+# (Dokumentace.html, docs/*.html) and LICENSE. The Markdown sources (*.md) are for GitHub only.
 # Tests, sample data and development tooling stay in the repository.
+*.md                       export-ignore
 test/                      export-ignore
 .githooks/                 export-ignore
 test_data/                 export-ignore

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="cs"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Reference – Seřizovací list z CAM VISI</title>
+<style>
+body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; background: #E3E7ED; color: #1F2937; line-height: 1.5; }
+.page { max-width: 1000px; margin: 24px auto; padding: 28px 36px; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, .15); border-radius: 6px; }
+h1 { color: #13263F; font-size: 28px; margin: 8px 0 16px; }
+h2 { color: #1E3A5F; font-size: 21px; margin: 32px 0 12px; padding-bottom: 4px; border-bottom: 2px solid #7FB3F5; }
+h3 { color: #1E3A5F; font-size: 17px; margin: 22px 0 8px; }
+a { color: #2563EB; }
+code { background: #F1F5F9; border-radius: 4px; padding: 1px 5px; font-size: 90%; }
+pre { background: #F1F5F9; border-radius: 6px; padding: 12px 16px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid #CBD5E1; padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: #EEF2F7; }
+td.c, th.c { text-align: center; }
+.center { text-align: center; }
+.center table { margin-left: auto; margin-right: auto; }
+.caution { border: 1px solid #FCA5A5; border-left: 6px solid #DC2626; background: #FEF2F2; border-radius: 6px; padding: 4px 16px; margin: 16px 0; }
+.caution-title { color: #B91C1C; font-weight: 700; margin: 8px 0 4px; }
+footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12px; color: #4B5563; }
+@media print { body { background: #fff; } .page { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="center">
+<p>🇨🇿 <strong>Česky</strong> | 🇬🇧 <a href="reference.en.html">English</a></p>
+</div>
+<h1>📚 Reference – Seřizovací list z CAM VISI</h1>
+<p>Přehled ovládacích prvků, voleb, souborů, limitů a formátů aplikace <code>setup_sheet.html</code>. Postup práce popisuje <a href="user-guide.html">návod k použití</a>, přehled dokumentace je v <a href="../Dokumentace.html">rozcestníku</a>.</p>
+<table><tbody>
+<tr><td>1. <a href="#ovladaci-prvky">Ovládací prvky</a></td><td>4. <a href="#nazvy-souboru">Názvy souborů</a></td><td>7. <a href="#data">Data ve staženém listu</a></td></tr>
+<tr><td>2. <a href="#volby">Volby tisku a uložení</a></td><td>5. <a href="#limity">Limity</a></td><td>8. <a href="#kodovani">Kódování</a></td></tr>
+<tr><td>3. <a href="#obsah-listu">Obsah seřizovacího listu</a></td><td>6. <a href="#sablona">Šablona reportu</a></td><td></td></tr>
+</tbody></table>
+<h2 id="ovladaci-prvky">1. Ovládací prvky</h2>
+<table><thead><tr><th>Prvek</th><th>Kde</th><th>Funkce</th></tr></thead><tbody>
+<tr><td><strong>List z reportu</strong></td><td>menu</td><td>Výchozí položka: sestavení listu z exportu VISI (přetažením nebo tlačítky <strong>Vybrat soubory…</strong> a <strong>Vybrat složku…</strong>).</td></tr>
+<tr><td><strong>Prázdný list</strong></td><td>menu</td><td>Prázdné bloky nástrojů k ručnímu vyplnění: počet 1–30, volba <strong>s prázdnou hlavičkou</strong>, tlačítko <strong>Vytvořit prázdný list</strong>.</td></tr>
+<tr><td><strong>Editace listu</strong></td><td>menu</td><td>Otevření dříve staženého listu (přetažením nebo tlačítkem <strong>Vybrat list…</strong>).</td></tr>
+<tr><td><strong>Spojení listů</strong></td><td>menu</td><td>Spojení více stažených listů (přetažením nebo tlačítky <strong>Vybrat listy…</strong> a <strong>Vybrat složku…</strong>).</td></tr>
+<tr><td><strong>Párování nástrojů</strong></td><td>Spojení listů</td><td>Tabulka nástrojů všech listů s rozbalovacím seznamem bloku; tlačítko <strong>Sestavit spojený list</strong>. Netiskne se.</td></tr>
+<tr><td><strong>Hotový list</strong></td><td>pod panelem</td><td>Karty s tlačítky <strong>Tisk / uložit jako PDF</strong> a <strong>Stáhnout HTML</strong> a s volbami <strong>Vynechat z tisku</strong> a <strong>Vynechat ze souboru</strong>.</td></tr>
+<tr><td><strong>+ Přidat prázdný nástroj</strong></td><td>pod náhledem prázdného listu</td><td>Přidá na konec listu další blok nástroje; netiskne se.</td></tr>
+<tr><td><strong>Pokračovat bez uložení</strong> / <strong>Zpět k listu</strong></td><td>pod menu</td><td>Upozornění před ztrátou neuloženého listu.</td></tr>
+<tr><td>Buňky náhledu</td><td>náhled</td><td>Kliknutím lze doplnit nebo opravit hodnotu (jen prostý text); popisky, čísla operací a příloha s obrázky se nemění.</td></tr>
+</tbody></table>
+<h2 id="volby">2. Volby tisku a uložení</h2>
+<table><thead><tr><th>Volba</th><th>Vynechat z tisku (náhled, tisk, PDF)</th><th>Vynechat ze souboru (stažený list)</th><th>Nabízí se</th></tr></thead><tbody>
+<tr><td>název projektu, adresář projektu a jméno autora</td><td>buňky jsou prázdné, v legendě spojeného listu chybí názvy listů</td><td>údaje se ze souboru i z jeho dat odstraní, soubor se jmenuje <code>anonymized_setup_sheet.html</code></td><td>list z reportu, spojený list</td></tr>
+<tr><td>obrázky operací</td><td>příloha s obrázky se skryje</td><td>příloha se ze souboru odstraní, data mají <code>images: false</code></td><td>list s přílohou obrázků</td></tr>
+<tr><td>časy</td><td>sloupec <em>Čas posuvu</em> a celkový čas nástroje zůstanou prázdné, celkový čas listu se vynechá</td><td>časy se ze souboru i z dat odstraní (prázdné buňky, popisky zůstávají)</td><td>list z reportu, spojený list</td></tr>
+</tbody></table>
+<p>Volby platí do přepnutí na jinou položku menu, pak se zruší. Volby <strong>Vynechat z tisku</strong> stažený soubor nemění; volby <strong>Vynechat ze souboru</strong> nemění náhled. Co se vynechá ze souboru, nevrátí ani <strong>Editace listu</strong> ani <strong>Spojení listů</strong>.</p>
+<h2 id="obsah-listu">3. Obsah seřizovacího listu</h2>
+<table><thead><tr><th>Část</th><th>Obsah</th></tr></thead><tbody>
+<tr><td>🏷️ Hlavička projektu</td><td>název projektu, autor, datum, adresář projektu, postprocesor, popis stroje, nástrojová knihovna, logo</td></tr>
+<tr><td>✍️ Pole pro ruční vyplnění</td><td>čísla programů, poznámka, TK / TC / TP; ve spojeném listu navíc řádek <strong>Spojené listy</strong> (legenda)</td></tr>
+<tr><td>🔩 Blok nástroje</td><td>hlavička (popisek T, číslo T, název), parametry (označení, průměr, poloměr zaoblení rohu, délka, vyložení, užitečná délka), materiál nástroje, celkový čas, zápis seřizovny a tabulka operací (číslo, operace, chlazení, otáčky, posuv, přídavek bok a dno, Min Z, čas posuvu, popis)</td></tr>
+<tr><td>⏱️ Celkový čas</td><td>celkový čas projektu podle VISI (ve spojeném listu součet listů)</td></tr>
+<tr><td>🖼️ Příloha s obrázky</td><td>obrázky operací ve dvou sloupcích, vždy od nové stránky</td></tr>
+</tbody></table>
+<p>Nástroje jsou seřazeny podle čísla T. Číslo operace odpovídá pořadí v exportu (ve spojeném listu <em>číslo listu / původní číslo</em>, např. <code>2/1</code>) a páruje operaci s obrázkem <code>operation_image&lt;číslo&gt;.png</code>.</p>
+<h2 id="nazvy-souboru">4. Názvy souborů</h2>
+<table><thead><tr><th>Soubor</th><th>Vznik</th></tr></thead><tbody>
+<tr><td><code>&lt;projekt&gt;.htm</code> + <code>&lt;projekt&gt;_files/</code></td><td>export z VISI (<code>logo.png</code>, <code>operation_image&lt;N&gt;.png</code>)</td></tr>
+<tr><td><code>&lt;projekt&gt;_setup_sheet.html</code></td><td>stažený list z reportu</td></tr>
+<tr><td><code>anonymized_setup_sheet.html</code></td><td>stažený list s volbou <strong>Vynechat ze souboru</strong> – název projektu…</td></tr>
+<tr><td><code>blank_setup_sheet.html</code></td><td>stažený prázdný list</td></tr>
+<tr><td><code>merged_setup_sheet.html</code></td><td>stažený spojený list</td></tr>
+</tbody></table>
+<p>Soubory končící <code>_setup_sheet.html</code> aplikace v <strong>List z reportu</strong> nepovažuje za export.</p>
+<h2 id="limity">5. Limity</h2>
+<table><thead><tr><th>Limit</th><th>Hodnota</th></tr></thead><tbody>
+<tr><td>Počet načítaných souborů</td><td>500</td></tr>
+<tr><td>Velikost čteného souboru</td><td>50 MB</td></tr>
+<tr><td>Velikost jednoho obrázku (jen PNG)</td><td>10 MB</td></tr>
+<tr><td>Všechny obrázky listu dohromady</td><td>100 MB</td></tr>
+<tr><td>Procházené podsložky přetažené složky</td><td>200</td></tr>
+<tr><td>Spojované listy najednou</td><td>20</td></tr>
+<tr><td>Operace v listu (i ve spojeném)</td><td>5000</td></tr>
+<tr><td>Délka jednoho textu v datech listu</td><td>5000 znaků</td></tr>
+<tr><td>Bloky prázdného listu / řádky operací v bloku</td><td>30 / 6</td></tr>
+</tbody></table>
+<p>Překročení limitu aplikace ohlásí a list nesestaví.</p>
+<h2 id="sablona">6. Šablona reportu</h2>
+<p>Šablona <code>data_export_report.htm</code> určuje řádek projektu <code>PRJ|…</code> a pro každou operaci řádek <code>OP|…</code>. Pořadí polí musí odpovídat aplikaci; šablonu proto neměňte.</p>
+<table><thead><tr><th>Řádek PRJ</th><th>Proměnná VISI</th><th>V listu</th></tr></thead><tbody>
+<tr><td>1</td><td><code>Prj_Remark</code></td><td>Název projektu</td></tr>
+<tr><td>2</td><td><code>Prj_Author</code></td><td>Jméno autora</td></tr>
+<tr><td>3</td><td><code>Prj_CreationDate</code></td><td>Datum</td></tr>
+<tr><td>4</td><td><code>Prj_Wkf_Path</code></td><td>Adresář projektu</td></tr>
+<tr><td>5</td><td><code>NCM_PostProcessorName</code></td><td>Postprocesor</td></tr>
+<tr><td>6</td><td><code>NCM_MachineDescription</code></td><td>Popis stroje</td></tr>
+<tr><td>7</td><td><code>Prj_ToolsListRemark</code></td><td>Nástrojová knihovna</td></tr>
+<tr><td>8</td><td><code>Prj_GEN_Feed_Time</code></td><td>Celkový čas</td></tr>
+<tr><td>9</td><td><code>Visilogo</code></td><td>cesta k logu (jen pro nalezení souboru, do listu se nezapisuje)</td></tr>
+</tbody></table>
+<table><thead><tr><th>Řádek OP</th><th>Proměnná VISI</th><th>V listu</th></tr></thead><tbody>
+<tr><td>1</td><td><code>Tool_StorePos</code></td><td>číslo T</td></tr>
+<tr><td>2</td><td><code>Tool_SubType_String</code></td><td>typ nástroje (nezobrazuje se)</td></tr>
+<tr><td>3</td><td><code>Tool_InternalCode1</code></td><td>Int.označ.1 a název nástroje</td></tr>
+<tr><td>4</td><td><code>Tool_Diameter</code></td><td>Průměr</td></tr>
+<tr><td>5</td><td><code>Tool_CornerRadius</code></td><td>Poloměr zaoblení rohu</td></tr>
+<tr><td>6</td><td><code>Tool_Length</code></td><td>Délka nástroje</td></tr>
+<tr><td>7</td><td><code>ToolHld_Presetting</code></td><td>Vyložení</td></tr>
+<tr><td>8</td><td><code>Tool_UsableLength</code></td><td>Užitečná délka</td></tr>
+<tr><td>9</td><td><code>GEN_OpType</code></td><td>Operace</td></tr>
+<tr><td>10</td><td><code>Cc_Coolant_Name</code></td><td>Chlazení</td></tr>
+<tr><td>11</td><td><code>Cc_SpindleSpeed</code></td><td>Otáčky</td></tr>
+<tr><td>12</td><td><code>Cc_Feedrates1</code></td><td>Posuv</td></tr>
+<tr><td>13</td><td><code>GEN_SideAllowance</code></td><td>Přídavek bok</td></tr>
+<tr><td>14</td><td><code>GEN_BottomAllowance</code></td><td>Přídavek dno</td></tr>
+<tr><td>15</td><td><code>GEN_MinZ</code></td><td>Min Z</td></tr>
+<tr><td>16</td><td><code>Tp_FeedTime</code></td><td>Čas posuvu</td></tr>
+<tr><td>17</td><td><code>Operation_Remark</code></td><td>popis operace (nepovinný)</td></tr>
+</tbody></table>
+<p>Čísla se čtou jen s desetinnou tečkou; operace se seskupují do nástrojů podle čísla T, označení a průměru.</p>
+<h2 id="data">7. Data ve staženém listu</h2>
+<p>Na konci staženého listu je komentář HTML <code>&lt;!-- SETUP-SHEET-DATA v2 … --&gt;</code> s obsahem listu jako čitelným JSON (jeden řádek na hlavičku, nástroj a operaci). <strong>Editace listu</strong> a <strong>Spojení listů</strong> čtou jen tato data a obrázky; HTML listu se nečte.</p>
+<table><thead><tr><th>Klíč</th><th>Obsah</th></tr></thead><tbody>
+<tr><td><code>v</code>, <code>kind</code></td><td>verze formátu (2) a druh listu: <code>report</code>, <code>merged</code>, <code>blank</code></td></tr>
+<tr><td><code>name</code>, <code>logo</code>, <code>images</code></td><td>začátek názvu souboru, zda list má logo a přílohu s obrázky (ne u prázdného listu)</td></tr>
+<tr><td><code>sources</code></td><td>jen spojený list: <code>{ sheet, name, programs }</code> pro legendu <strong>Spojené listy</strong></td></tr>
+<tr><td><code>header</code></td><td><code>project</code>, <code>author</code>, <code>date</code>, <code>folder</code>, <code>postprocessor</code>, <code>machine</code>, <code>library</code>, <code>totalTime</code> (u prázdného listu jen s hlavičkou)</td></tr>
+<tr><td><code>notes</code></td><td><code>programs</code>, <code>note</code>, <code>tk</code>, <code>tc</code>, <code>tp</code></td></tr>
+<tr><td><code>tools[]</code></td><td><code>t</code>, <code>name</code>, <code>code</code>, <code>diameter</code>, <code>radius</code>, <code>length</code>, <code>overhang</code>, <code>usableLength</code>, <code>material</code>, <code>totalTime</code>, <code>memo</code>, <code>ops[]</code></td></tr>
+<tr><td><code>ops[]</code></td><td><code>no</code> (číslo operace; ve spojeném listu text <code>list/číslo</code>, v prázdném listu text prvního sloupce), <code>operation</code>, <code>coolant</code>, <code>spindleSpeed</code>, <code>feedRate</code>, <code>sideAllowance</code>, <code>bottomAllowance</code>, <code>minZ</code>, <code>time</code>, <code>description</code>, případně <code>noImage</code></td></tr>
+</tbody></table>
+<p>Data obsahují jen to, co list ukazuje: opravená hodnota nahradí hodnotu z exportu, původní hodnoty se neukládají. Znaky <code>&lt;</code> a <code>&gt;</code> jsou zapsané jako <code>&lt;</code> a <code>&gt;</code>. Obrázky se do dat nekopírují; jsou v listu jako <code>&lt;img … alt=&quot;Operace N&quot;&gt;</code> a <code>alt=&quot;Logo&quot;</code>. List se starší verzí dat (<code>v1</code>) aplikace odmítne s hlášením.</p>
+<h2 id="kodovani">8. Kódování</h2>
+<p>Export se čte v kódování podle značky BOM, jinak jako UTF-8 a při neplatném UTF-8 jako windows-1250 (výchozí kódování VISI v české verzi Windows). Stažený list je vždy v UTF-8.</p>
+</main>
+<footer>Stránka vytvořená ze souboru <code>docs/reference.md</code>. Projekt: <a href="https://github.com/lifeisavictory/SETUP-SHEET">github.com/lifeisavictory/SETUP-SHEET</a> · © 2026 lifeisavictory, licence MIT (soubor <code>LICENSE</code>).</footer>
+</body>
+</html>

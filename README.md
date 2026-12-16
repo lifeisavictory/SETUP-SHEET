@@ -58,7 +58,7 @@ Ukázka výsledku sestavená z testovacích dat: [`example/generated_setup_sheet
 |:---:|:---:|:---:|:---:|
 | postup, funkce, tisk a uložení, instalace, řešení potíží | ovládací prvky, volby, limity, šablona, formát dat | změny aplikace | hlášení bezpečnostních chyb |
 
-Přehled dokumentace: [docs/README.md](docs/README.md). Celá dokumentace je česky i anglicky a je součástí archivu ZIP.
+Přehled dokumentace: [docs/README.md](docs/README.md). Celá dokumentace je česky i anglicky; v archivu ZIP je jako stránky HTML pro prohlížeč (vstupní stránka `Dokumentace.html`).
 
 </div>
 
@@ -126,6 +126,7 @@ cd SETUP-SHEET
 npm install     # instalace jsdom pro testy a aktivace pre-commit hooku
 npm test        # spuštění funkčních a bezpečnostních testů
 npm run example # nové sestavení ukázek výsledku v example/
+npm run docs    # nové sestavení dokumentace HTML (Dokumentace.html, docs/*.html) z Markdownu
 npm run csp-hash # přepočet otisku skriptu v CSP po změně skriptu v setup_sheet.html
 ```
 
@@ -133,7 +134,7 @@ npm run csp-hash # přepočet otisku skriptu v CSP po změně skriptu v setup_sh
 |---|---|
 | 🧾 `setup_sheet.html` | Celá aplikace (HTML, CSS, JavaScript) |
 | 📄 `data_export_report.htm` | Šablona reportu pro VISI |
-| 📖 `docs/` | Dokumentace (česky a anglicky): rozcestník `README.md`, návod `user-guide.md`, reference `reference.md`; je součástí archivu ZIP. Výjimkou je místní deník `docs/session-log.md`, který do repozitáře nepatří |
+| 📖 `docs/` | Dokumentace (česky a anglicky): rozcestník `README.md`, návod `user-guide.md`, reference `reference.md`. Stránky HTML pro archiv ZIP (`Dokumentace.html`, `docs/*.html`) z nich vytváří `npm run docs`; soubory Markdown jsou jen na GitHubu. Výjimkou je místní deník `docs/session-log.md`, který do repozitáře nepatří |
 | 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Záznam změn podle Keep a Changelog |
 | 🛡️ `SECURITY.md` | Bezpečnostní pravidla a hlášení chyb |
 | 📁 `test_data/` | Testovací data: ukázkový export `generated.htm` a složka `generated_files/` s logem a obrázky, v uspořádání, v jakém je ukládá VISI |
@@ -142,6 +143,7 @@ npm run csp-hash # přepočet otisku skriptu v CSP po změně skriptu v setup_sh
 | 🧾 `example/merged_setup_sheet.html` | Ukázka výsledku: spojený list sestavený z `test_data_merge/` (párování podle návrhu) |
 | 🧪 `test/sheet.test.js` | Funkční testy (nástroje, časy, obrázky, přetažení souborů, stažený list, aktuálnost ukázky výsledku) |
 | ⚙️ `test/build_example.js` | Sestavení ukázky výsledku (`npm run example`) |
+| ⚙️ `test/build_docs.js` | Sestavení dokumentace HTML z Markdownu (`npm run docs`) |
 | ⚙️ `test/csp_hash.js` | Výpočet otisku skriptu pro CSP (`npm run csp-hash`) |
 | 🔒 `test/security.test.js` | Bezpečnostní testy |
 | 🪝 `.githooks/pre-commit` | Spouští testy před každým commitem; při chybě commit zastaví |
@@ -151,7 +153,7 @@ Změna pořadí polí v šabloně `data_export_report.htm` vyžaduje odpovídaj�
 
 Ukázku výsledku je po každé změně `setup_sheet.html` nebo testovacích dat nutné znovu sestavit příkazem `npm run example`; test v `test/sheet.test.js` jinak selže a pre-commit hook commit zastaví. Po každé změně skriptu v `setup_sheet.html` je dále nutné přepočítat otisk v CSP příkazem `npm run csp-hash`; se zastaralým otiskem prohlížeč skript nespustí a test v `test/security.test.js` selže.
 
-Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění a dokumentaci, bez testů, ukázkových dat a ukázky výsledku (nastavení v `.gitattributes`).
+Archiv ZIP stažený z GitHubu (*Download ZIP*) obsahuje pouze soubory potřebné ke spuštění a dokumentaci jako stránky HTML, bez souborů Markdown, testů, ukázkových dat a ukázky výsledku (nastavení v `.gitattributes`).
 
 Zdrojový kód, komentáře a testy jsou v angličtině; uživatelské rozhraní a seřizovací list jsou v češtině.
 

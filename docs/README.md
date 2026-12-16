@@ -6,7 +6,7 @@
 
 # 📖 Dokumentace – Seřizovací list z CAM VISI
 
-Dokumentace je rozdělena podle toho, co čtenář potřebuje: postup a návody k jednotlivým úkolům, reference pro vyhledání údajů a vysvětlení. Všechny dokumenty jsou česky i anglicky a jsou součástí archivu ZIP staženého z GitHubu (**Code → Download ZIP**).
+Dokumentace je rozdělena podle toho, co čtenář potřebuje: postup a návody k jednotlivým úkolům, reference pro vyhledání údajů a vysvětlení. Všechny dokumenty jsou česky i anglicky. V archivu ZIP staženém z GitHubu (**Code → Download ZIP**) jsou jako stránky HTML, které se otevřou v prohlížeči; začíná se souborem `Dokumentace.html`.
 
 | Dokument | Obsah | Typ |
 |---|---|---|

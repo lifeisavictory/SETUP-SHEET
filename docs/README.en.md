@@ -6,7 +6,7 @@
 
 # 📖 Documentation – Setup Sheet from CAM VISI
 
-The documentation is divided by what the reader needs: the procedure and guides for individual tasks, a reference for looking up details, and explanation. All documents are in Czech and English and are part of the ZIP archive downloaded from GitHub (**Code → Download ZIP**).
+The documentation is divided by what the reader needs: the procedure and guides for individual tasks, a reference for looking up details, and explanation. All documents are in Czech and English. In the ZIP archive downloaded from GitHub (**Code → Download ZIP**) they are HTML pages that open in a browser; the entry page is `Dokumentace.html`.
 
 | Document | Content | Type |
 |---|---|---|

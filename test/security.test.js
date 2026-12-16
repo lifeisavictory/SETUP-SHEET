@@ -470,3 +470,25 @@ test('Spojení listů: code in the sheets stays text in the pairing table, its d
   checkDownloaded((await download(w)).html);
 });
 
+
+test('documentation pages for the ZIP: no script, a strict CSP, links only to the archive or the project', () => {
+  const { DOCS, CSP } = require('./build_docs');
+  assert.equal(CSP, SHEET_CSP, 'the same policy as the downloaded sheet');
+  for (const [, page] of DOCS) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    assert.doesNotMatch(html, /<script|<iframe|<object|<embed|<form|<img|<svg|javascript:/i, `${page}: nothing active`);
+    const d = new JSDOM(html).window.document;
+    const meta = [...d.head.querySelectorAll('meta')];
+    assert.equal(meta[0].getAttribute('charset'), 'utf-8');
+    assert.equal(meta[1].getAttribute('http-equiv'), 'Content-Security-Policy');
+    assert.equal(meta[1].getAttribute('content'), SHEET_CSP);
+    assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<style'), `${page}: CSP before the style`);
+    for (const st of d.querySelectorAll('style')) assert.doesNotMatch(st.textContent, /@import|url\s*\(|:\/\//i, `${page}: styles load nothing`);
+    checkDom(d.documentElement, page);
+    for (const a of d.querySelectorAll('[href]')) {
+      assert.equal(a.localName, 'a', `${page}: href only on links`);
+      assert.match(a.getAttribute('href'), /^(#|[a-z0-9./-]+\.html(#|$)|\.\.\/LICENSE$|https:\/\/(github\.com\/lifeisavictory\/SETUP-SHEET|keepachangelog\.com\/))/i, `${page}: ${a.getAttribute('href')}`);
+    }
+    assert.equal(d.querySelectorAll('[src]').length, 0, `${page}: nothing loaded`);
+  }
+});

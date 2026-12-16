@@ -9,7 +9,7 @@
 > [!CAUTION]
 > **The generated setup sheet must be checked against the project in VISI before use, in particular tool numbers, dimensions and times.**
 >
-> The software is provided free of charge, "as is", without warranty of any kind, under the terms of the [MIT License](LICENSE). The user is responsible for the handling of downloaded files and generated setup sheets, in particular for checking them, for their use in machine setup and machining, and for disclosing export data to third parties. To the extent permitted by applicable law, the author shall not be liable for any damage or other harm arising in connection with their use.
+> The software is provided free of charge, "as is", without warranty of any kind, under the terms of the [MIT License](../LICENSE). The user is responsible for the handling of downloaded files and generated setup sheets, in particular for checking them, for their use in machine setup and machining, and for disclosing export data to third parties. To the extent permitted by applicable law, the author shall not be liable for any damage or other harm arising in connection with their use.
 
 This guide describes working with the `setup_sheet.html` application. The application is controlled from the top bar with the menu **List z reportu** (Sheet from a report), **Prázdný list** (Empty sheet), **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets); each item shows its own panel. The user interface and the sheet are in Czech; their labels are given in Czech here with a translation in parentheses. Everything is processed in the open browser only; nothing is sent or stored outside the downloaded file. An overview of the controls, options, limits and formats is in the [reference](reference.en.md), the other documents in the [documentation index](README.en.md).
 
@@ -149,10 +149,8 @@ The application and the downloaded setup sheet are designed so that they cannot 
 |---|---|
 | 🧾 `setup_sheet.html` | Application that builds the setup sheet |
 | 📄 `data_export_report.htm` | Report template for VISI; defines the scope of exported data |
-| 📖 `docs/` | Documentation: index, this guide and the reference (Czech and English) |
-| 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Changelog |
-| 🛡️ `SECURITY.md` | Reporting security issues |
-| 📖 `README.md`, `README.en.md` | Project description |
+| 📖 `Dokumentace.html` | Documentation – entry page (Czech, with a link to English); open it in a browser |
+| 📁 `docs/` | This guide, the reference, the changelog and the security policy as HTML pages (Czech and English) |
 | 📜 `LICENSE` | MIT licence |
 
 A new version of the application is obtained by downloading the archive again. Setup sheets downloaded earlier are not affected; a sheet downloaded by a considerably older version may not open in **Editace listu** (Sheet editing) and has to be built again from the report.
