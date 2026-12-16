@@ -428,6 +428,9 @@ test('menu: choosing another item clears everything loaded and filled in; the sa
     for (const id of ['status', 'actions', 'previewTitle', 'addToolRow']) assert.equal(d.getElementById(id).hidden, true, id);
     assert.equal(d.getElementById('blankCount').value, '1');
     assert.equal((d.getElementById('download').click(), w.downloaded), null, 'nothing left to download');
+    for (const id of ['hidePrivate', 'noImages', 'noTimes', 'saveHidePrivate', 'saveNoImages', 'saveNoTimes'])
+      assert.equal(d.getElementById(id).checked, false, `option ${id} unticked`);
+    assert.ok(!d.body.classList.contains('print-no-images') && !d.body.classList.contains('print-no-times'), 'the preview shows everything again');
   };
 
   // empty sheet with an added tool and a typed value
@@ -444,9 +447,11 @@ test('menu: choosing another item clears everything loaded and filled in; the sa
   d.getElementById('leaveDiscard').click();   // the sheet is not downloaded: asked first, see the next test
   cleared();
 
-  // sheet from an export, then another item
+  // sheet from an export with print and save options ticked, then another item
   await w.processFiles(sampleFiles(w, 'generated_files/'));
   assert.ok(sheetOf(w));
+  for (const id of ['hidePrivate', 'noImages', 'noTimes', 'saveHidePrivate', 'saveNoImages', 'saveNoTimes']) d.getElementById(id).click();
+  assert.ok(d.body.classList.contains('print-no-times'));
   d.getElementById('tabMerge').click();
   d.getElementById('leaveDiscard').click();
   cleared();

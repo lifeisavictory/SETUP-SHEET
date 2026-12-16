@@ -36,7 +36,7 @@ An overview of the controls, options, files, limits and formats of the `setup_sh
 | operation images | the image appendix is hidden | the appendix is removed from the file; the data have `images: false` | sheet with an image appendix |
 | times | the *Čas posuvu* (Feed time) column and the tool totals stay empty, the sheet total is left out | the times are removed from the file and the data (empty cells, the labels stay) | sheet from a report, merged sheet |
 
-The **Vynechat z tisku** (Leave out of the print) options do not change the downloaded file; the **Vynechat ze souboru** (Leave out of the file) options do not change the preview. What is left out of the file is not brought back by **Editace listu** (Sheet editing) or **Spojení listů** (Merging sheets).
+The options apply until another menu item is chosen; then they are cleared. The **Vynechat z tisku** (Leave out of the print) options do not change the downloaded file; the **Vynechat ze souboru** (Leave out of the file) options do not change the preview. What is left out of the file is not brought back by **Editace listu** (Sheet editing) or **Spojení listů** (Merging sheets).
 
 ## <a id="sheet-contents"></a>3. Setup sheet contents
 

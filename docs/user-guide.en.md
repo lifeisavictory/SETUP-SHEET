@@ -61,6 +61,7 @@ Under the **Hotový list** (Finished sheet) heading there are two cards with the
 | 🖨️ Print | **Tisk / uložit jako PDF** (Print / save as PDF) | **Vynechat z tisku** (Leave out of the print) | The details are hidden in the preview at once and are not printed; the downloaded file contains them. |
 | 💾 Saving | **Stáhnout HTML** (Download HTML) | **Vynechat ze souboru** (Leave out of the file) | The details are removed from the downloaded file completely, including the data for **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets); the preview does not change. |
 
+- Ticked options apply to the sheets loaded within the chosen menu item; they are cleared when another menu item is chosen.
 - The downloaded file `<project>_setup_sheet.html` contains the images as well and can be archived or passed on without further files. It can be opened in a browser or in **Editace listu** (Sheet editing).
 - A file saved without the project name is named `anonymized_setup_sheet.html`, an empty sheet `blank_setup_sheet.html`, a merged sheet `merged_setup_sheet.html`.
 - A file saved without times or images loses them for good: **Editace listu** (Sheet editing) does not bring them back and **Spojení listů** (Merging sheets) does not add up the times.

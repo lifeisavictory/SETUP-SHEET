@@ -26,6 +26,8 @@ Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog]
 - Hlavička bloku nástroje má ve všech listech stejnou podobu: popisek „T“, číslo T a název.
 - Světlejší horní pruh, volby u tlačítek seřazené pod sebou.
 - README zkráceno; postup a podrobnosti jsou v dokumentaci.
+- Volby karet tisku a uložení se při přepnutí položky menu zruší a prohlížeč je po obnovení stránky nevrací.
+- Karty tisku a uložení jsou barevně odlišené a poznámky pod volbami zvýrazněné.
 - Oznámení o autorských právech v licenci a v hlavičce `setup_sheet.html` uvádí i odkaz na původní projekt; při dalším použití je nutné ho zachovat.
 
 ### Bezpečnost

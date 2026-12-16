@@ -31,7 +31,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-hjDpmuabgsgmmhzslama6Pttp8R33JEabbfMp3Hzz3Y='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-PN9SvYsGggZwHbUYW6fvMRqTh5CaTD4wh3wKfNpyLJ4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -127,15 +127,22 @@
   .actions button::before          { font-size: 18px; line-height: 1; }
   #print::before                   { content: "\2399"; }   /* ⎙ print symbol */
   #download::before                { content: "\2913"; }   /* ⤓ download arrow */
-  /* one white card per output ("Tisk", "Uložení") side by side: the button on top, its options one under another */
-  .action-cards   { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; }
-  .action-card    { flex: 1 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
-                    background: #fff; border: 1px solid #E2E8F0; border-top: 4px solid #F5B83D; border-radius: 8px;
-                    padding: 12px 14px; }
+  /* one card per output side by side, clearly apart: a coloured title bar ("Tisk" amber, "Uložení" blue), a frame
+     in the same colour and a shadow; inside, the button on top and its options one under another */
+  .action-cards   { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 18px; }
+  .action-card    { flex: 1 1 320px; background: #fff; border: 2px solid #F5B83D; border-radius: 10px; overflow: hidden;
+                    box-shadow: 0 3px 10px rgba(15, 23, 42, .18); }
+  .action-card.save { border-color: #7FB3F5; }
+  .card-head      { padding: 8px 14px; background: #FDE7B0; color: #5B3A00; font-size: 14px; font-weight: 700;
+                    letter-spacing: .5px; text-transform: uppercase; }
+  .action-card.save .card-head { background: #D6E6FB; color: #13263F; }
+  .card-body      { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px 14px; }
   .actions .options { display: flex; flex-direction: column; gap: 4px; }
   .actions .options[hidden], .actions .option[hidden] { display: none; }
   .actions .options-title { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #4B5563; }
-  .actions .options-hint { font-size: 12px; color: #6B7280; margin-top: 2px; }
+  /* the note under the options of a card: what the options really do – bold, with a warning sign */
+  .actions .options-hint { font-size: 12px; font-weight: 700; color: #7C2D12; margin-top: 4px; }
+  .actions .options-hint::before { content: "\26A0\FE0F\00A0"; }   /* ⚠️ */
   .actions .option { font-size: 13px; color: #374151; cursor: pointer; }
   .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
   .actions-hint   { flex-basis: 100%; margin: 0; font-size: 13px; color: #4B5563; }   /* own row under the buttons */
@@ -351,24 +358,30 @@
          "Uložení": out of the downloaded file completely (fileSheet, part 7). showSheet() shows only the options the
          sheet has (the images only with the image appendix) and none for an empty sheet. -->
     <div class="action-cards">
-      <section class="action-card" aria-label="Tisk">
-        <button type="button" id="print">Tisk / uložit jako PDF</button>
-        <div class="options" id="printOptions">
-          <span class="options-title">Vynechat z tisku</span>
-          <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> název projektu, adresář projektu a jméno autora</label>
-          <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> obrázky operací</label>
-          <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> časy</label>
-          <span class="options-hint">Projeví se hned v náhledu; stažený soubor se nemění.</span>
+      <section class="action-card print" aria-label="Tisk">
+        <div class="card-head">🖨️ Tisk</div>
+        <div class="card-body">
+          <button type="button" id="print">Tisk / uložit jako PDF</button>
+          <div class="options" id="printOptions">
+            <span class="options-title">Vynechat z tisku</span>
+            <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate" autocomplete="off"> název projektu, adresář projektu a jméno autora</label>
+            <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages" autocomplete="off"> obrázky operací</label>
+            <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes" autocomplete="off"> časy</label>
+            <span class="options-hint">Projeví se pouze při tisku – stažený soubor se nemění.</span>
+          </div>
         </div>
       </section>
-      <section class="action-card" aria-label="Uložení">
-        <button type="button" id="download" class="secondary">Stáhnout HTML</button>
-        <div class="options" id="saveOptions">
-          <span class="options-title">Vynechat ze souboru</span>
-          <label class="option" id="saveHidePrivateOption"><input type="checkbox" id="saveHidePrivate"> název projektu, adresář projektu a jméno autora</label>
-          <label class="option" id="saveNoImagesOption" hidden><input type="checkbox" id="saveNoImages"> obrázky operací</label>
-          <label class="option" id="saveNoTimesOption" hidden><input type="checkbox" id="saveNoTimes"> časy</label>
-          <span class="options-hint">Ze staženého souboru se odstraní úplně, nevrátí je ani Editace listu.</span>
+      <section class="action-card save" aria-label="Uložení">
+        <div class="card-head">💾 Uložení</div>
+        <div class="card-body">
+          <button type="button" id="download" class="secondary">Stáhnout HTML</button>
+          <div class="options" id="saveOptions">
+            <span class="options-title">Vynechat ze souboru</span>
+            <label class="option" id="saveHidePrivateOption"><input type="checkbox" id="saveHidePrivate" autocomplete="off"> název projektu, adresář projektu a jméno autora</label>
+            <label class="option" id="saveNoImagesOption" hidden><input type="checkbox" id="saveNoImages" autocomplete="off"> obrázky operací</label>
+            <label class="option" id="saveNoTimesOption" hidden><input type="checkbox" id="saveNoTimes" autocomplete="off"> časy</label>
+            <span class="options-hint">Jde o trvalé změny bez možnosti návratu.</span>
+          </div>
         </div>
       </section>
     </div>
@@ -1841,7 +1854,8 @@ window.addEventListener('beforeunload', e => {
 });
 
 // Forgets everything loaded or filled in: the sheet with its data and images, the edits, the status messages,
-// and the number of empty tool blocks goes back to 1. The options (hiding details, empty header) stay as set.
+// the options of "Tisk" and "Uložení" (all unticked) and the number of empty tool blocks goes back to 1.
+// The empty header option of "Prázdný list" stays as set.
 // Raising `run` makes a processing still running for the previous menu item drop its result.
 function clearAll() {
   run++;
@@ -1852,7 +1866,11 @@ function clearAll() {
   showStatus([]);
   for (const id of ['actions', 'previewTitle', 'addToolRow']) document.getElementById(id).hidden = true;
   document.getElementById('blankCount').value = '1';
+  for (const id of PRINT_SAVE_OPTIONS) document.getElementById(id).checked = false;
+  document.body.classList.remove('print-no-images', 'print-no-times');
 }
+// the options of the cards "Tisk" and "Uložení"
+const PRINT_SAVE_OPTIONS = ['hidePrivate', 'noImages', 'noTimes', 'saveHidePrivate', 'saveNoImages', 'saveNoTimes'];
 
 // Menu in the header: shows the panel of the chosen item ('report', 'blank' or 'merge') and hides the others.
 // Choosing another item than the current one clears everything (clearAll), so nothing from one way of building

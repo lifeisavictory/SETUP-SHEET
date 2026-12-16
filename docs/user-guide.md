@@ -61,6 +61,7 @@ Pod nadpisem **Hotový list** jsou dvě karty se stejnými volbami: název proje
 | 🖨️ Tisk | **Tisk / uložit jako PDF** | **Vynechat z tisku** | Údaje se hned skryjí v náhledu a nevytisknou se; stažený soubor je obsahuje. |
 | 💾 Uložení | **Stáhnout HTML** | **Vynechat ze souboru** | Údaje se ze staženého souboru odstraní úplně, i z dat pro **Editaci listu** a **Spojení listů**; náhled se nemění. |
 
+- Zaškrtnuté volby platí pro načtené listy v rámci zvolené položky menu; při přepnutí na jinou položku menu se zruší.
 - Stažený soubor `<projekt>_setup_sheet.html` obsahuje i obrázky a lze ho archivovat nebo předat bez dalších souborů. Otevřít ho lze v prohlížeči nebo v **Editaci listu**.
 - Soubor uložený bez názvu projektu se jmenuje `anonymized_setup_sheet.html`, prázdný list `blank_setup_sheet.html`, spojený list `merged_setup_sheet.html`.
 - Soubor uložený bez časů nebo bez obrázků je ztratí natrvalo: nevrátí je ani **Editace listu** a ve **Spojení listů** se časy nesečtou.

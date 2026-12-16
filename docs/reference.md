@@ -36,7 +36,7 @@ Přehled ovládacích prvků, voleb, souborů, limitů a formátů aplikace `set
 | obrázky operací | příloha s obrázky se skryje | příloha se ze souboru odstraní, data mají `images: false` | list s přílohou obrázků |
 | časy | sloupec *Čas posuvu* a celkový čas nástroje zůstanou prázdné, celkový čas listu se vynechá | časy se ze souboru i z dat odstraní (prázdné buňky, popisky zůstávají) | list z reportu, spojený list |
 
-Volby **Vynechat z tisku** stažený soubor nemění; volby **Vynechat ze souboru** nemění náhled. Co se vynechá ze souboru, nevrátí ani **Editace listu** ani **Spojení listů**.
+Volby platí do přepnutí na jinou položku menu, pak se zruší. Volby **Vynechat z tisku** stažený soubor nemění; volby **Vynechat ze souboru** nemění náhled. Co se vynechá ze souboru, nevrátí ani **Editace listu** ani **Spojení listů**.
 
 ## <a id="obsah-listu"></a>3. Obsah seřizovacího listu
 
