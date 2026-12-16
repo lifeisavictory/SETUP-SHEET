@@ -26,6 +26,7 @@ Notable changes of the application and the documentation. The format is based on
 - The tool block header has the same form in all sheets: label "T", T number and name.
 - Lighter top bar; the options next to the buttons one under another.
 - README shortened; the procedure and details are in the documentation.
+- The copyright notice in the licence and in the header of `setup_sheet.html` also links to the original project; it has to be kept in any further use.
 
 ### Security
 

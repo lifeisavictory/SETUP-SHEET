@@ -6,7 +6,7 @@
 
 # 📖 Documentation – Setup Sheet from CAM VISI
 
-The documentation is divided by what the reader needs (following the [Diátaxis](https://diataxis.fr/) framework): the procedure and guides for individual tasks, a reference for looking up details, and explanation. All documents are in Czech and English and are part of the ZIP archive downloaded from GitHub (**Code → Download ZIP**).
+The documentation is divided by what the reader needs: the procedure and guides for individual tasks, a reference for looking up details, and explanation. All documents are in Czech and English and are part of the ZIP archive downloaded from GitHub (**Code → Download ZIP**).
 
 | Document | Content | Type |
 |---|---|---|
@@ -15,5 +15,3 @@ The documentation is divided by what the reader needs (following the [Diátaxis]
 | 📝 [Changelog](../CHANGELOG.en.md) | Changes of the application and the documentation | changelog |
 | 🛡️ [Security policy](../SECURITY.md) | Reporting security issues | policy |
 | 📖 [README](../README.en.md) | Project overview, security, development and tests, licence | overview |
-
-The documentation is updated with every change of the application.

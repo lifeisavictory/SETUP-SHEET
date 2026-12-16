@@ -133,7 +133,7 @@ npm run csp-hash # přepočet otisku skriptu v CSP po změně skriptu v setup_sh
 |---|---|
 | 🧾 `setup_sheet.html` | Celá aplikace (HTML, CSS, JavaScript) |
 | 📄 `data_export_report.htm` | Šablona reportu pro VISI |
-| 📖 `docs/` | Dokumentace (česky a anglicky): rozcestník `README.md`, návod `user-guide.md`, reference `reference.md`; je součástí archivu ZIP a aktualizuje se s každou změnou aplikace. Výjimkou je místní deník `docs/session-log.md`, který do repozitáře nepatří |
+| 📖 `docs/` | Dokumentace (česky a anglicky): rozcestník `README.md`, návod `user-guide.md`, reference `reference.md`; je součástí archivu ZIP. Výjimkou je místní deník `docs/session-log.md`, který do repozitáře nepatří |
 | 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Záznam změn podle Keep a Changelog |
 | 🛡️ `SECURITY.md` | Bezpečnostní pravidla a hlášení chyb |
 | 📁 `test_data/` | Testovací data: ukázkový export `generated.htm` a složka `generated_files/` s logem a obrázky, v uspořádání, v jakém je ukládá VISI |
@@ -180,6 +180,12 @@ Upozornění je uvedeno také na začátku zdrojového kódu `setup_sheet.html`.
 </br>
 
 [MIT](LICENSE) © 2026 lifeisavictory
+
+Při dalším použití, úpravě nebo šíření softwaru nebo jeho podstatné části je podle licence nutné zachovat oznámení o autorských právech a text licence. Oznámení uvádí autora a odkaz na původní projekt:
+
+```text
+Copyright (c) 2026 lifeisavictory (https://github.com/lifeisavictory/SETUP-SHEET)
+```
 
 VISI je produkt společnosti Hexagon. Tento projekt není s výrobcem VISI nijak spojen.
 

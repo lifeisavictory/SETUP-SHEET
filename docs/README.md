@@ -6,7 +6,7 @@
 
 # 📖 Dokumentace – Seřizovací list z CAM VISI
 
-Dokumentace je rozdělena podle toho, co čtenář potřebuje (podle rámce [Diátaxis](https://diataxis.fr/)): postup a návody k jednotlivým úkolům, reference pro vyhledání údajů a vysvětlení. Všechny dokumenty jsou česky i anglicky a jsou součástí archivu ZIP staženého z GitHubu (**Code → Download ZIP**).
+Dokumentace je rozdělena podle toho, co čtenář potřebuje: postup a návody k jednotlivým úkolům, reference pro vyhledání údajů a vysvětlení. Všechny dokumenty jsou česky i anglicky a jsou součástí archivu ZIP staženého z GitHubu (**Code → Download ZIP**).
 
 | Dokument | Obsah | Typ |
 |---|---|---|
@@ -15,5 +15,3 @@ Dokumentace je rozdělena podle toho, co čtenář potřebuje (podle rámce [Di�
 | 📝 [Záznam změn](../CHANGELOG.md) | Změny aplikace a dokumentace | záznam změn |
 | 🛡️ [Bezpečnostní pravidla](../SECURITY.md) | Hlášení bezpečnostních chyb | pravidla |
 | 📖 [README](../README.md) | Přehled projektu, bezpečnost, vývoj a testy, licence | přehled |
-
-Dokumentace se aktualizuje s každou změnou aplikace.

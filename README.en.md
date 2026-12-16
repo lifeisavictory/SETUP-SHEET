@@ -135,7 +135,7 @@ npm run csp-hash # recomputes the script hash in the CSP after a change of the s
 |---|---|
 | 🧾 `setup_sheet.html` | The complete application (HTML, CSS, JavaScript) |
 | 📄 `data_export_report.htm` | Report template for VISI |
-| 📖 `docs/` | Documentation (Czech and English): index `README.md`, guide `user-guide.md`, reference `reference.md`; part of the ZIP archive and updated with every change of the application. The exception is the local log `docs/session-log.md`, which does not belong in the repository |
+| 📖 `docs/` | Documentation (Czech and English): index `README.md`, guide `user-guide.md`, reference `reference.md`; part of the ZIP archive. The exception is the local log `docs/session-log.md`, which does not belong in the repository |
 | 📝 `CHANGELOG.md`, `CHANGELOG.en.md` | Changelog following Keep a Changelog |
 | 🛡️ `SECURITY.md` | Security policy and reporting issues |
 | 📁 `test_data/` | Test data: sample export `generated.htm` and the `generated_files/` folder with logo and images, in the layout VISI writes them |
@@ -182,6 +182,12 @@ The notice is also included at the beginning of the source code of `setup_sheet.
 </br>
 
 [MIT](LICENSE) © 2026 lifeisavictory
+
+Under the licence, any further use, modification or distribution of the software or of a substantial portion of it must keep the copyright notice and the licence text. The notice names the author and links to the original project:
+
+```text
+Copyright (c) 2026 lifeisavictory (https://github.com/lifeisavictory/SETUP-SHEET)
+```
 
 VISI is a product of Hexagon. This project is not affiliated with the manufacturer of VISI.
 

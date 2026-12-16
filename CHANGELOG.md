@@ -26,6 +26,7 @@ Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog]
 - Hlavička bloku nástroje má ve všech listech stejnou podobu: popisek „T“, číslo T a název.
 - Světlejší horní pruh, volby u tlačítek seřazené pod sebou.
 - README zkráceno; postup a podrobnosti jsou v dokumentaci.
+- Oznámení o autorských právech v licenci a v hlavičce `setup_sheet.html` uvádí i odkaz na původní projekt; při dalším použití je nutné ho zachovat.
 
 ### Bezpečnost
 
