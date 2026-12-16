@@ -314,9 +314,9 @@ test('template: one PRJ and one OP line whose fields match parseExport()', () =>
 // ===== "Editace listu": a downloaded sheet opened again is untrusted input =====
 
 // the data comment of a downloaded sheet, and a sheet with other data put into it (escaped as the page writes it)
-const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
+const DATA = /<!-- SETUP-SHEET-DATA v3\n([^<>]*)\n-->/;
 const escapeData = json => json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
-const withData = (source, data) => source.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${escapeData(JSON.stringify(data))}\n-->`);
+const withData = (source, data) => source.replace(DATA, () => `<!-- SETUP-SHEET-DATA v3\n${escapeData(JSON.stringify(data))}\n-->`);
 const dataOf = html => JSON.parse(DATA.exec(html)[1]);
 
 test('Editace listu: a crafted sheet gets only text and checked PNG images into the page, odd data is refused', async () => {
@@ -353,7 +353,7 @@ test('Editace listu: a crafted sheet gets only text and checked PNG images into 
   checkDownloaded((await download(w2)).html);
 
   // HTML put into the comment unescaped is not taken as data at all
-  await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', html.replace(DATA, () => `<!-- SETUP-SHEET-DATA v2\n${JSON.stringify(crafted)}\n-->`))]);
+  await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', html.replace(DATA, () => `<!-- SETUP-SHEET-DATA v3\n${JSON.stringify(crafted)}\n-->`))]);
   assert.match(w2.document.getElementById('status').textContent, /neobsahuje data seřizovacího listu/);
   assert.equal(output.querySelector('.sheet'), null);
 
@@ -372,8 +372,11 @@ test('Editace listu: a crafted sheet gets only text and checked PNG images into 
     { ...data, tools: ops(o => ({ ...o, no: String(o.no) })) }, { ...data, tools: ops(o => ({ ...o, time: 5 })) },
     { ...data, tools: ops(o => ({ ...o, operation: tooLong })) }, { ...data, tools: ops(o => ({ ...o, noImage: 'yes' })) },
     { ...data, logo: 'yes' },
-    { v: 2, kind: 'blank', tools: Array(31).fill(emptyTool) }, { v: 2, kind: 'blank', tools: [{ ...emptyTool, ops: Array(7).fill(row) }] },
-    { v: 2, kind: 'blank', tools: [{ ...emptyTool, ops: [{ ...row, no: 1 }] }] }, { v: 2, kind: 'blank', notes: data.notes, tools: [emptyTool] },
+    { v: 3, app: data.app, kind: 'blank', tools: Array(31).fill(emptyTool) }, { v: 3, app: data.app, kind: 'blank', tools: [{ ...emptyTool, ops: Array(7).fill(row) }] },
+    { v: 3, app: data.app, kind: 'blank', tools: [{ ...emptyTool, ops: [{ ...row, no: 1 }] }] }, { v: 3, app: data.app, kind: 'blank', notes: data.notes, tools: [emptyTool] },
+    // the version of the application goes into the last line of the sheet: only digits, dots and "+dev"
+    { ...data, app: undefined }, { ...data, app: 1 }, { ...data, app: '1.1' }, { ...data, app: '1.1.0-beta' }, { ...data, app: '1.1.0<b>' },
+    { ...data, v: 2 },
   ];
   for (const b of bad) {
     await w2.editSheet([makeFile(w2, 'x_setup_sheet.html', withData(html, b))]);
@@ -417,6 +420,7 @@ test('Editace listu, Spojení listů: a crafted merged sheet – its numbers, le
   const bad = [
     { ...data, sources: [] }, { ...data, sources: undefined }, { ...data, sources: 'x' },
     { ...data, sources: data.sources.map((src, i) => ({ ...src, sheet: i + 2 })) }, { ...data, sources: data.sources.map(src => ({ ...src, name: 1 })) },
+    { ...data, sources: data.sources.map(src => ({ ...src, app: undefined })) }, { ...data, sources: data.sources.map(src => ({ ...src, app: '<script>' })) },
     ops(o => ({ ...o, no: 1 })), ops(() => ({ ...data.tools[0].ops[0] })),
     firstOp('3/1'), firstOp('0/1'), firstOp('1/0'), firstOp('1/1/1'), firstOp('1/1"><script>alert(1)</script>'), firstOp(`1/${'9'.repeat(7)}`),
     { ...dataOf(sheet.html), sources: data.sources },

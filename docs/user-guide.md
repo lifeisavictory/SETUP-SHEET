@@ -66,6 +66,7 @@ Pod nadpisem **Hotový list** jsou dvě karty se stejnými volbami: název proje
 - Soubor uložený bez názvu projektu se jmenuje `anonymized_setup_sheet.html`, prázdný list `blank_setup_sheet.html`, spojený list `merged_setup_sheet.html`.
 - Soubor uložený bez časů nebo bez obrázků je ztratí natrvalo: nevrátí je ani **Editace listu** a ve **Spojení listů** se časy nesečtou.
 - Na konci staženého souboru jsou data listu jako čitelný text (JSON) pro pozdější editaci; obsahují jen to, co je v listu vidět.
+- Poslední řádek listu uvádí verzi aplikace, ve které list vznikl, například *Vytvořeno aplikací Seřizovací list, verze 2.0.0.* Řádek se tiskne i ukládá a slouží k dohledání verze při případných potížích. Spojený list v něm uvádí i verze, ve kterých vznikly spojené listy.
 
 ## <a id="prazdny-list"></a>4. Prázdný list
 
@@ -90,7 +91,7 @@ Dříve stažený seřizovací list lze otevřít znovu, opravit a znovu vytiskn
 | 2️⃣ | Přetáhněte soubor `…_setup_sheet.html` do okna nebo použijte tlačítko **Vybrat list…**. |
 | 3️⃣ | List se zobrazí se všemi hodnotami a obrázky. Opravte hodnoty kliknutím do buňky a list vytiskněte nebo znovu stáhněte. |
 
-Otevřít lze jen list stažený aktuální verzí aplikace; list ze starší verze je nutné sestavit znovu z reportu. Soubor se čte jako nedůvěryhodný: použijí se jen uložená data a obrázky PNG, nic z něj se nespustí.
+Otevřít lze jen list se stejným formátem dat, jaký používá aktuální verze aplikace (od verze 2.0.0); list ze starší verze je nutné sestavit znovu z reportu. Hlášení po otevření uvádí verzi, ve které list vznikl; list zobrazený a znovu stažený nese verzi, která ho stáhla. Soubor se čte jako nedůvěryhodný: použijí se jen uložená data a obrázky PNG, nic z něj se nespustí.
 
 ## <a id="spojeni-listu"></a>6. Spojení listů
 

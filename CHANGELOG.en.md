@@ -16,8 +16,14 @@ Changes in the development branch `dev` that are not yet in `main` are recorded 
 
 ## [Unreleased]
 
+### Added
+
+- The last line of the setup sheet states the version of the application that made it; it is printed and saved. A merged sheet also states the versions of the merged sheets. **Editace listu** (Sheet editing) reports the version that made an opened sheet.
+
 ### Changed
 
+- **Incompatible change:** the data in a downloaded sheet have the format `v3` with the application version (`app`). Sheets downloaded by versions 1.0.0 and 1.1.0 (format `v2`) cannot be opened in **Editace listu** (Sheet editing) or **Spojení listů** (Merging sheets); they have to be built again from the report.
+- Between releases, the application in the development branch carries the version `X.Y.Z+dev` (the last release plus unreleased changes).
 - The README states that the input is the VISI report called a *tool sheet* and the output a setup sheet.
 
 ## [1.1.0] - 2026-12-16

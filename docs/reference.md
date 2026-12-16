@@ -47,6 +47,7 @@ Volby platí do přepnutí na jinou položku menu, pak se zruší. Volby **Vynec
 | ✍️ Pole pro ruční vyplnění | čísla programů, poznámka, TK / TC / TP; ve spojeném listu navíc řádek **Spojené listy** (legenda) |
 | 🔩 Blok nástroje | hlavička (popisek T, číslo T, název), parametry (označení, průměr, poloměr zaoblení rohu, délka, vyložení, užitečná délka), materiál nástroje, celkový čas, zápis seřizovny a tabulka operací (číslo, operace, chlazení, otáčky, posuv, přídavek bok a dno, Min Z, čas posuvu, popis) |
 | ⏱️ Celkový čas | celkový čas projektu podle VISI (ve spojeném listu součet listů) |
+| 🔖 Verze aplikace | poslední řádek před přílohou: *Vytvořeno aplikací Seřizovací list, verze X.Y.Z.*; ve spojeném listu i verze spojených listů (např. *Spojené listy vytvořeny ve verzi 2.0.0 (listy 1, 2).*); tiskne se vždy |
 | 🖼️ Příloha s obrázky | obrázky operací ve dvou sloupcích, vždy od nové stránky |
 
 Nástroje jsou seřazeny podle čísla T. Číslo operace odpovídá pořadí v exportu (ve spojeném listu *číslo listu / původní číslo*, např. `2/1`) a páruje operaci s obrázkem `operation_image<číslo>.png`.
@@ -119,19 +120,19 @@ Překročení limitu aplikace ohlásí a list nesestaví.
 
 ## <a id="data"></a>7. Data ve staženém listu
 
-Na konci staženého listu je komentář HTML `<!-- SETUP-SHEET-DATA v2 … -->` s obsahem listu jako čitelným JSON (jeden řádek na hlavičku, nástroj a operaci). **Editace listu** a **Spojení listů** čtou jen tato data a obrázky; HTML listu se nečte.
+Na konci staženého listu je komentář HTML `<!-- SETUP-SHEET-DATA v3 … -->` s obsahem listu jako čitelným JSON (jeden řádek na hlavičku, nástroj a operaci). **Editace listu** a **Spojení listů** čtou jen tato data a obrázky; HTML listu se nečte.
 
 | Klíč | Obsah |
 |---|---|
-| `v`, `kind` | verze formátu (2) a druh listu: `report`, `merged`, `blank` |
+| `v`, `app`, `kind` | verze formátu (3), verze aplikace, která soubor vytvořila (`X.Y.Z`, mezi vydáními ve vývojové větvi `X.Y.Z+dev`), a druh listu: `report`, `merged`, `blank` |
 | `name`, `logo`, `images` | začátek názvu souboru, zda list má logo a přílohu s obrázky (ne u prázdného listu) |
-| `sources` | jen spojený list: `{ sheet, name, programs }` pro legendu **Spojené listy** |
+| `sources` | jen spojený list: `{ sheet, name, programs, app }` pro legendu **Spojené listy** a verze spojených listů |
 | `header` | `project`, `author`, `date`, `folder`, `postprocessor`, `machine`, `library`, `totalTime` (u prázdného listu jen s hlavičkou) |
 | `notes` | `programs`, `note`, `tk`, `tc`, `tp` |
 | `tools[]` | `t`, `name`, `code`, `diameter`, `radius`, `length`, `overhang`, `usableLength`, `material`, `totalTime`, `memo`, `ops[]` |
 | `ops[]` | `no` (číslo operace; ve spojeném listu text `list/číslo`, v prázdném listu text prvního sloupce), `operation`, `coolant`, `spindleSpeed`, `feedRate`, `sideAllowance`, `bottomAllowance`, `minZ`, `time`, `description`, případně `noImage` |
 
-Data obsahují jen to, co list ukazuje: opravená hodnota nahradí hodnotu z exportu, původní hodnoty se neukládají. Znaky `<` a `>` jsou zapsané jako `<` a `>`. Obrázky se do dat nekopírují; jsou v listu jako `<img … alt="Operace N">` a `alt="Logo"`. List se starší verzí dat (`v1`) aplikace odmítne s hlášením.
+Data obsahují jen to, co list ukazuje: opravená hodnota nahradí hodnotu z exportu, původní hodnoty se neukládají. Znaky `<` a `>` jsou zapsané jako `<` a `>`. Obrázky se do dat nekopírují; jsou v listu jako `<img … alt="Operace N">` a `alt="Logo"`. List se starší verzí dat (`v1`, `v2` – aplikace do verze 1.1.0) aplikace odmítne s hlášením.
 
 ## <a id="kodovani"></a>8. Kódování
 

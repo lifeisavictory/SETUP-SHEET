@@ -63,6 +63,7 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <tr><td>✍️ Pole pro ruční vyplnění</td><td>čísla programů, poznámka, TK / TC / TP; ve spojeném listu navíc řádek <strong>Spojené listy</strong> (legenda)</td></tr>
 <tr><td>🔩 Blok nástroje</td><td>hlavička (popisek T, číslo T, název), parametry (označení, průměr, poloměr zaoblení rohu, délka, vyložení, užitečná délka), materiál nástroje, celkový čas, zápis seřizovny a tabulka operací (číslo, operace, chlazení, otáčky, posuv, přídavek bok a dno, Min Z, čas posuvu, popis)</td></tr>
 <tr><td>⏱️ Celkový čas</td><td>celkový čas projektu podle VISI (ve spojeném listu součet listů)</td></tr>
+<tr><td>🔖 Verze aplikace</td><td>poslední řádek před přílohou: <em>Vytvořeno aplikací Seřizovací list, verze X.Y.Z.</em>; ve spojeném listu i verze spojených listů (např. <em>Spojené listy vytvořeny ve verzi 2.0.0 (listy 1, 2).</em>); tiskne se vždy</td></tr>
 <tr><td>🖼️ Příloha s obrázky</td><td>obrázky operací ve dvou sloupcích, vždy od nové stránky</td></tr>
 </tbody></table>
 <p>Nástroje jsou seřazeny podle čísla T. Číslo operace odpovídá pořadí v exportu (ve spojeném listu <em>číslo listu / původní číslo</em>, např. <code>2/1</code>) a páruje operaci s obrázkem <code>operation_image&lt;číslo&gt;.png</code>.</p>
@@ -122,17 +123,17 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 </tbody></table>
 <p>Čísla se čtou jen s desetinnou tečkou; operace se seskupují do nástrojů podle čísla T, označení a průměru.</p>
 <h2 id="data">7. Data ve staženém listu</h2>
-<p>Na konci staženého listu je komentář HTML <code>&lt;!-- SETUP-SHEET-DATA v2 … --&gt;</code> s obsahem listu jako čitelným JSON (jeden řádek na hlavičku, nástroj a operaci). <strong>Editace listu</strong> a <strong>Spojení listů</strong> čtou jen tato data a obrázky; HTML listu se nečte.</p>
+<p>Na konci staženého listu je komentář HTML <code>&lt;!-- SETUP-SHEET-DATA v3 … --&gt;</code> s obsahem listu jako čitelným JSON (jeden řádek na hlavičku, nástroj a operaci). <strong>Editace listu</strong> a <strong>Spojení listů</strong> čtou jen tato data a obrázky; HTML listu se nečte.</p>
 <table><thead><tr><th>Klíč</th><th>Obsah</th></tr></thead><tbody>
-<tr><td><code>v</code>, <code>kind</code></td><td>verze formátu (2) a druh listu: <code>report</code>, <code>merged</code>, <code>blank</code></td></tr>
+<tr><td><code>v</code>, <code>app</code>, <code>kind</code></td><td>verze formátu (3), verze aplikace, která soubor vytvořila (<code>X.Y.Z</code>, mezi vydáními ve vývojové větvi <code>X.Y.Z+dev</code>), a druh listu: <code>report</code>, <code>merged</code>, <code>blank</code></td></tr>
 <tr><td><code>name</code>, <code>logo</code>, <code>images</code></td><td>začátek názvu souboru, zda list má logo a přílohu s obrázky (ne u prázdného listu)</td></tr>
-<tr><td><code>sources</code></td><td>jen spojený list: <code>{ sheet, name, programs }</code> pro legendu <strong>Spojené listy</strong></td></tr>
+<tr><td><code>sources</code></td><td>jen spojený list: <code>{ sheet, name, programs, app }</code> pro legendu <strong>Spojené listy</strong> a verze spojených listů</td></tr>
 <tr><td><code>header</code></td><td><code>project</code>, <code>author</code>, <code>date</code>, <code>folder</code>, <code>postprocessor</code>, <code>machine</code>, <code>library</code>, <code>totalTime</code> (u prázdného listu jen s hlavičkou)</td></tr>
 <tr><td><code>notes</code></td><td><code>programs</code>, <code>note</code>, <code>tk</code>, <code>tc</code>, <code>tp</code></td></tr>
 <tr><td><code>tools[]</code></td><td><code>t</code>, <code>name</code>, <code>code</code>, <code>diameter</code>, <code>radius</code>, <code>length</code>, <code>overhang</code>, <code>usableLength</code>, <code>material</code>, <code>totalTime</code>, <code>memo</code>, <code>ops[]</code></td></tr>
 <tr><td><code>ops[]</code></td><td><code>no</code> (číslo operace; ve spojeném listu text <code>list/číslo</code>, v prázdném listu text prvního sloupce), <code>operation</code>, <code>coolant</code>, <code>spindleSpeed</code>, <code>feedRate</code>, <code>sideAllowance</code>, <code>bottomAllowance</code>, <code>minZ</code>, <code>time</code>, <code>description</code>, případně <code>noImage</code></td></tr>
 </tbody></table>
-<p>Data obsahují jen to, co list ukazuje: opravená hodnota nahradí hodnotu z exportu, původní hodnoty se neukládají. Znaky <code>&lt;</code> a <code>&gt;</code> jsou zapsané jako <code>&lt;</code> a <code>&gt;</code>. Obrázky se do dat nekopírují; jsou v listu jako <code>&lt;img … alt=&quot;Operace N&quot;&gt;</code> a <code>alt=&quot;Logo&quot;</code>. List se starší verzí dat (<code>v1</code>) aplikace odmítne s hlášením.</p>
+<p>Data obsahují jen to, co list ukazuje: opravená hodnota nahradí hodnotu z exportu, původní hodnoty se neukládají. Znaky <code>&lt;</code> a <code>&gt;</code> jsou zapsané jako <code>&lt;</code> a <code>&gt;</code>. Obrázky se do dat nekopírují; jsou v listu jako <code>&lt;img … alt=&quot;Operace N&quot;&gt;</code> a <code>alt=&quot;Logo&quot;</code>. List se starší verzí dat (<code>v1</code>, <code>v2</code> – aplikace do verze 1.1.0) aplikace odmítne s hlášením.</p>
 <h2 id="kodovani">8. Kódování</h2>
 <p>Export se čte v kódování podle značky BOM, jinak jako UTF-8 a při neplatném UTF-8 jako windows-1250 (výchozí kódování VISI v české verzi Windows). Stažený list je vždy v UTF-8.</p>
 </main>

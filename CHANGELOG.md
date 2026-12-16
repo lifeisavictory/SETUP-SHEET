@@ -16,8 +16,14 @@ Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují 
 
 ## [Nevydáno]
 
+### Přidáno
+
+- Poslední řádek seřizovacího listu uvádí verzi aplikace, ve které list vznikl; tiskne se i ukládá. Spojený list uvádí i verze spojených listů. **Editace listu** po otevření hlásí verzi, ve které list vznikl.
+
 ### Změněno
 
+- **Nekompatibilní změna:** data ve staženém listu mají formát `v3` s verzí aplikace (`app`). Listy stažené verzemi 1.0.0 a 1.1.0 (formát `v2`) nelze otevřít v **Editaci listu** ani ve **Spojení listů**; je nutné je sestavit znovu z reportu.
+- Mezi vydáními nese aplikace ve vývojové větvi verzi `X.Y.Z+dev` (poslední vydání a neuvolněné změny).
 - README uvádí, že vstupem je report VISI označovaný jako *tool sheet* a výstupem seřizovací list (*setup sheet*).
 
 ## [1.1.0] - 2026-12-16

@@ -31,7 +31,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-0F742QQw9mwjbBl80/HgAbXEJvAT+JEgUspIX1QojZo='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-aDd5d5LBjmwNeKEjN/XmnaTUlTHR1Ni5IbmcPmL7GQc='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -260,6 +260,9 @@
   .sheet .total th   { background: #EEF2EC; text-align: left; }
   .sheet .total      { margin-top: 16px; }
 
+  /* the version of the application that made the sheet (versionNote): small, under the last tool or the total time */
+  .sheet .app-version { margin-top: 8px; font-size: 10px; color: #555; text-align: right; }
+
   /* image appendix: always on a new printed page, two images per row */
   .sheet .images      { page-break-before: always; margin-top: 48px; }
   .sheet .img-tool    { margin-top: 24px; page-break-inside: avoid; }
@@ -281,7 +284,7 @@
      the sheet already shown stays until a new one is made. -->
 <header class="topbar">
  <div class="topbar-content">
-  <h1>Seřizovací list z exportu VISI <span class="version" id="appVersion">verze 1.1.0</span></h1>
+  <h1>Seřizovací list z exportu VISI <span class="version" id="appVersion">verze 1.1.0+dev</span></h1>
   <nav class="menu" role="tablist" aria-label="Způsob sestavení listu">
     <button type="button" role="tab" id="tabReport" data-panel="report" aria-controls="panelReport" aria-selected="true">List z reportu</button>
     <button type="button" role="tab" id="tabBlank" data-panel="blank" aria-controls="panelBlank" aria-selected="false">Prázdný list</button>
@@ -416,6 +419,11 @@
 'use strict';
 
 const NBSP = ' ';                    // non-breaking space – keeps the height of an empty cell
+// Version of the application (CHANGELOG.md): printed at the end of every sheet and stored in its data, so that a sheet
+// tells which version made it. A release has "X.Y.Z" (the latest release of CHANGELOG.md); between releases, with
+// changes under "Nevydáno", the development branch has "X.Y.Z+dev" (X.Y.Z = the last release). A test checks both,
+// and that the top bar (#appVersion) shows the same.
+const APP_VERSION = '1.1.0+dev';
 const MAX_FILES = 500;                    // safety limit in case someone drops e.g. a whole drive; enough for an export
                                           // with a few hundred operations (one image each)
 const MAX_SIZE = 50 * 1024 * 1024;        // a larger file is certainly not a VISI export
@@ -886,8 +894,10 @@ function buildSheet(data, logoUrl, images, hidePrivate = false) {
       toolInfo(tool, sumTimes(ops.map(o => o.time))), opsTable(rows)));
   }
 
-  // total project time (from the PRJ line)
+  // total project time (from the PRJ line), then the version of the application (before the appendix, so that it is
+  // printed also without the images)
   sheet.append(el('table', { class: 'total' }, el('tr', {}, el('th', {}, 'Celkový čas'), el('td', {}, cell(prj[8])))));
+  sheet.append(versionNote(data.sources));
 
   // operation image appendix (only if images were provided); a missing image shows red text
   if (images) {
@@ -924,7 +934,21 @@ function buildBlankSheet(count, withHeader = false) {
   const sheet = el('div', { class: 'sheet blank' });
   if (withHeader) sheetIntro(sheet, Array(11).fill(''), '', false);   // empty project header, no logo
   for (let i = 0; i < count; i++) sheet.append(blankTool());
+  sheet.append(versionNote());
   return sheet;
+}
+
+// The last line of a sheet: the version of the application that made it, and for a merged sheet the versions that made
+// the joined sheets (sources[].app), grouped: "Spojené listy vytvořeny ve verzi 1.1.0 (listy 1, 2)". Only text.
+function versionNote(sources = null) {
+  let text = `Vytvořeno aplikací Seřizovací list, verze ${APP_VERSION}.`;
+  if (sources) {
+    const byVersion = new Map();
+    for (const s of sources) byVersion.set(s.app, [...(byVersion.get(s.app) || []), s.sheet]);
+    text += ' Spojené listy vytvořeny ve verzi ' + [...byVersion].map(([app, sheets]) =>
+      `${app} (${sheets.length === 1 ? 'list' : 'listy'} ${sheets.join(', ')})`).join(', ') + '.';
+  }
+  return el('div', { class: 'app-version' }, text);
 }
 
 // one empty tool block: parameters + BLANK_OP_ROWS empty operation rows
@@ -1099,7 +1123,7 @@ function addBlankTool() {
   if (current.blank.count < MAX_BLANK_TOOLS) {
     const block = blankTool();
     setEditable(block, true);
-    current.sheet.append(block);
+    current.sheet.querySelector(':scope > .app-version').before(block);   // the version stays the last line
     current.blank.count++;
     unsaved = true;
     showAddTool();
@@ -1343,8 +1367,8 @@ function buildMergedSheet() {
   The downloaded sheet carries its content as data, so that it can be opened again in "Editace listu", corrected and
   printed or downloaded once more, or joined with other sheets in "Spojení listů". They are readable JSON in an HTML
   comment at the end of <body>, one line for the header, one for each tool and one for each operation:
-      <!-- SETUP-SHEET-DATA v2
-      {"v":2,"kind":"report","name":"…","logo":true,"images":true,
+      <!-- SETUP-SHEET-DATA v3
+      {"v":3,"app":"1.1.0","kind":"report","name":"…","logo":true,"images":true,
       "header":{"project":"…",…,"totalTime":"…"},
       "notes":{"programs":"…","note":"…","tk":"…","tc":"…","tp":"…"},
       "tools":[
@@ -1357,10 +1381,13 @@ function buildMergedSheet() {
   The data are what the sheet shows and nothing else: the values as they are in its cells, after any correction on
   screen. A corrected value replaces the one from the export – the sheet is not a database, it keeps neither earlier
   values nor their changes. The JSON holds text, whole numbers and true/false only:
+    - app = the version of the application that made the file (APP_VERSION, printed at the end of the sheet),
     - kind = 'report' (from an export), 'merged' ("Spojení listů") or 'blank' (empty sheet),
     - name = start of the file name (the export name, "merged" or "anonymized"), logo and images = whether the sheet
       has a logo and the image appendix (not in an empty sheet); the images themselves are not copied, they are in
       the sheet as <img src="data:image/png;base64,…" alt="Operace N"> (alt="Logo") and are taken from there,
+    - sources (merged sheet only) = the legend of the joined sheets { sheet, name, programs, app }, app = the version
+      that made that sheet (printed in the last line of the merged sheet),
     - header = the project header (DOC_HEADER) with the total time of the sheet, notes = program numbers, note and
       TK/TC/TP (DOC_NOTES); both are missing in an empty sheet without a header,
     - tools = the tool blocks in the order of the sheet: T and name from the head row, the parameters (DOC_TOOL) and
@@ -1378,11 +1405,14 @@ function buildMergedSheet() {
   sheet, and downloading it again gives the same file. A changed or crafted file can at worst give a wrong sheet or
   a message – it never gets anything other than text into the page.
 */
-const DATA_START = '<!-- SETUP-SHEET-DATA v2\n';
+const DATA_START = '<!-- SETUP-SHEET-DATA v3\n';
 const DATA_END = '\n-->';
 // no < or > inside (they are escaped), so the pattern stops at the first ">" and runs in linear time
-const DATA_PATTERN = /<!-- SETUP-SHEET-DATA v2\r?\n([^<>]*)\r?\n-->/;
-const OLD_DATA = /<!-- SETUP-SHEET-DATA v1 /;
+const DATA_PATTERN = /<!-- SETUP-SHEET-DATA v3\r?\n([^<>]*)\r?\n-->/;
+// a sheet of an older version of the data (v1: before version 1.0.0, v2: versions 1.0.0 and 1.1.0)
+const OLD_DATA = /<!-- SETUP-SHEET-DATA v[12]\s/;
+// a version of the application as stored in the data: X.Y.Z, between releases X.Y.Z+dev (see APP_VERSION)
+const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:\+dev)?$/;
 // images exactly as the sheet has them (part 5): src first, the logo has width="300", alt last
 const IMAGE_PATTERN = /<img src="data:image\/png;base64,([A-Za-z0-9+/]*={0,2})"(?: width="300")? alt="(Logo|Operace (?:\d{1,4}\/)?\d{1,6})">/g;
 
@@ -1433,7 +1463,7 @@ function sheetData(sheet, without) {
   const hidePrivate = without.private;
   const cells = sheetCells(sheet);
   const blank = !!current.blank;
-  const d = { v: 2, kind: blank ? 'blank' : current.kind };
+  const d = { v: 3, app: APP_VERSION, kind: blank ? 'blank' : current.kind };
   if (!blank) Object.assign(d, { name: hidePrivate ? 'anonymized' : current.baseName, logo: current.logoUrl !== '', images: current.images !== null && !without.images });
   if (cells.header) {
     d.header = Object.fromEntries(DOC_HEADER.map(([key, i], row) => [key, hidePrivate && PRIVATE_PRJ.includes(i) ? '' : cellText(cells.header[row])]));
@@ -1521,9 +1551,11 @@ function checkSheetData(d) {
   const isText = v => typeof v === 'string' && v.length <= MAX_TEXT;
   // an object with the given text fields → a copy with just them
   const texts = (o, keys) => { need(isObject(o) && keys.every(k => isText(o[k]))); return Object.fromEntries(keys.map(k => [k, o[k]])); };
-  need(isObject(d) && d.v === 2 && ['report', 'merged', 'blank'].includes(d.kind));
+  need(isObject(d) && d.v === 3 && ['report', 'merged', 'blank'].includes(d.kind));
+  const isVersion = v => typeof v === 'string' && VERSION_PATTERN.test(v);
+  need(isVersion(d.app));
   const blank = d.kind === 'blank';
-  const stored = { kind: d.kind };
+  const stored = { kind: d.kind, app: d.app };
   if (!blank) {
     // name becomes part of the file name: no folders, no characters Windows does not allow
     need(typeof d.name === 'string' && /^[^\\/:*?"<>|\x00-\x1f]{1,200}$/.test(d.name));
@@ -1539,8 +1571,8 @@ function checkSheetData(d) {
   if (merged) {
     need(Array.isArray(d.sources) && d.sources.length >= 1 && d.sources.length <= MAX_OPS);
     stored.sources = d.sources.map((src, i) => {
-      need(isObject(src) && src.sheet === i + 1);
-      return { sheet: src.sheet, ...texts(src, ['name', 'programs']) };
+      need(isObject(src) && src.sheet === i + 1 && isVersion(src.app));
+      return { sheet: src.sheet, ...texts(src, ['name', 'programs']), app: src.app };
     });
   } else need(d.sources === undefined);
 
@@ -1686,11 +1718,11 @@ async function editSheet(files) {
     showSheet();
     if (stored.kind === 'blank') {
       document.getElementById('blankCount').value = String(current.blank.count);
-      messages.unshift(['info', `Otevřen prázdný list ${f.path}: ${current.blank.count} × blok nástroje, ${current.blank.withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]);
+      messages.unshift(['info', `Otevřen prázdný list ${f.path} (vytvořen ve verzi ${stored.app}): ${current.blank.count} × blok nástroje, ${current.blank.withHeader ? 's prázdnou hlavičkou' : 'bez hlavičky'} projektu.`]);
     } else {
       const { data } = current;
       const withImages = stored.tools.flatMap(t => t.ops).filter(o => !o.noImage).length;
-      messages.unshift(['info', `Otevřen ${stored.kind === 'merged' ? 'spojený ' : ''}list ${f.path} – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
+      messages.unshift(['info', `Otevřen ${stored.kind === 'merged' ? 'spojený ' : ''}list ${f.path} (vytvořen ve verzi ${stored.app}) – ${data.tools.size} nástrojů, ${data.operationCount} operací.`]);
       if (stored.logo && !logoUrl) messages.push(['warning', 'Logo v listu chybí nebo není platný obrázek PNG.']);
       if (stored.images) messages.push([loaded === withImages ? 'info' : 'warning', `Obrázky operací: načteno ${loaded} z ${withImages}.`]);
     }
@@ -1711,7 +1743,7 @@ async function editSheet(files) {
 */
 // The values of a read sheet: { prj, notes: { programs, note, times: [TK, TC, TP] }, tools: [{ t, code, diameter,
 // radius, length, overhang, usableLength, material, memo, ops: [{ no, sheet, n, …OP_VALUES, description, image }] }],
-// sources, logoUrl, hasImages, opCount }. no = number of the operation inside (in the order of the sheet), sheet/n =
+// sources (legend with the version that made each sheet: app), logoUrl, hasImages, opCount }. no = number of the operation inside (in the order of the sheet), sheet/n =
 // the number shown: a sheet is sheet 1 with its own operation numbers (an empty sheet: in the order of its rows),
 // a merged sheet keeps its "sheet/number" and its sources (the legend); empty tool blocks are left out.
 function sheetModel({ stored, logoUrl, images }) {
@@ -1745,7 +1777,7 @@ function sheetModel({ stored, logoUrl, images }) {
   }
   // the legend: a merged sheet has its own; a sheet is one source – its export name (not an anonymized one) and programs
   const sources = stored.sources ||
-    [{ sheet: 1, name: blank || stored.name === 'anonymized' ? '' : stored.name, programs: notes.programs }];
+    [{ sheet: 1, name: blank || stored.name === 'anonymized' ? '' : stored.name, programs: notes.programs, app: stored.app }];
   return { prj, notes, tools, sources, merged: stored.kind === 'merged', logoUrl, hasImages: !blank && stored.images, opCount };
 }
 

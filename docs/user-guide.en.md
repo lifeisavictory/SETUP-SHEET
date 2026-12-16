@@ -66,6 +66,7 @@ Under the **Hotový list** (Finished sheet) heading there are two cards with the
 - A file saved without the project name is named `anonymized_setup_sheet.html`, an empty sheet `blank_setup_sheet.html`, a merged sheet `merged_setup_sheet.html`.
 - A file saved without times or images loses them for good: **Editace listu** (Sheet editing) does not bring them back and **Spojení listů** (Merging sheets) does not add up the times.
 - At the end of the downloaded file, the sheet data are stored as readable text (JSON) for later editing; they contain only what is visible in the sheet.
+- The last line of the sheet states the version of the application that made it, for example *Vytvořeno aplikací Seřizovací list, verze 2.0.0.* (Made by the Setup sheet application, version 2.0.0.). The line is printed and saved and serves to trace the version if problems arise. A merged sheet also states the versions that made the merged sheets.
 
 ## <a id="empty-sheet"></a>4. Empty sheet
 
@@ -90,7 +91,7 @@ A setup sheet downloaded earlier can be opened again, corrected and printed or d
 | 2️⃣ | Drag the `…_setup_sheet.html` file into the window or use the **Vybrat list…** (Select sheet…) button. |
 | 3️⃣ | The sheet is shown with all values and images. Correct the values by clicking into a cell and print or download the sheet again. |
 
-Only a sheet downloaded by the current version of the application can be opened; a sheet from an older version has to be built again from the report. The file is read as untrusted: only the stored data and PNG images are used, nothing in it is run.
+Only a sheet with the data format of the current version of the application (from version 2.0.0) can be opened; a sheet from an older version has to be built again from the report. The message after opening states the version that made the sheet; the sheet shown and downloaded again carries the version that downloaded it. The file is read as untrusted: only the stored data and PNG images are used, nothing in it is run.
 
 ## <a id="merging-sheets"></a>6. Merging sheets
 

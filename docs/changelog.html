@@ -39,8 +39,14 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 </ul>
 <p>Změny ve vývojové větvi <code>dev</code>, které v <code>main</code> ještě nejsou, se zapisují do oddílu <strong>Nevydáno</strong>. Dřívější změny jsou v historii commitů.</p>
 <h2>[Nevydáno]</h2>
+<h3>Přidáno</h3>
+<ul>
+<li>Poslední řádek seřizovacího listu uvádí verzi aplikace, ve které list vznikl; tiskne se i ukládá. Spojený list uvádí i verze spojených listů. <strong>Editace listu</strong> po otevření hlásí verzi, ve které list vznikl.</li>
+</ul>
 <h3>Změněno</h3>
 <ul>
+<li><strong>Nekompatibilní změna:</strong> data ve staženém listu mají formát <code>v3</code> s verzí aplikace (<code>app</code>). Listy stažené verzemi 1.0.0 a 1.1.0 (formát <code>v2</code>) nelze otevřít v <strong>Editaci listu</strong> ani ve <strong>Spojení listů</strong>; je nutné je sestavit znovu z reportu.</li>
+<li>Mezi vydáními nese aplikace ve vývojové větvi verzi <code>X.Y.Z+dev</code> (poslední vydání a neuvolněné změny).</li>
 <li>README uvádí, že vstupem je report VISI označovaný jako <em>tool sheet</em> a výstupem seřizovací list (<em>setup sheet</em>).</li>
 </ul>
 <h2>[1.1.0] - 2026-12-16</h2>

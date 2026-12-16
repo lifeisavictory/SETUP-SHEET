@@ -13,6 +13,8 @@ const { SAMPLE_DIR, openPage, sampleFiles, testDataFiles, makeFile, download } =
 const { EXAMPLE, MERGED_EXAMPLE, buildExample, buildMergedExample } = require('./build_example');
 const { DOCS, buildDocs } = require('./build_docs');
 
+// the version of the application (APP_VERSION) – printed in every sheet, named when a sheet is opened again
+const APP = /const APP_VERSION = '([^']*)';/.exec(fs.readFileSync(path.join(__dirname, '..', 'setup_sheet.html'), 'utf8'))[1];
 const messages = w => [...w.document.querySelectorAll('#status div')].map(d => [d.className, d.textContent]);
 const sheetOf = w => w.document.querySelector('#output .sheet');
 // the head row of a tool block as one text "T <number> | <name>" (the cells: label "T", .t-no, .t-name)
@@ -209,7 +211,7 @@ test('"Uložení – Bez obrázků operací / Bez časů": removed from the down
   assert.ok(d.html.includes('alt="Logo"'), 'the logo stays');
   assert.doesNotMatch(d.html, /\d\d:\d\d:\d\d<\/td>/, 'no time in the file');
   assert.match(d.html, /<th class="time">Čas posuvu<\/th>/, 'the labels stay');
-  const data = JSON.parse(/<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/.exec(d.html)[1]);
+  const data = JSON.parse(/<!-- SETUP-SHEET-DATA v3\n([^<>]*)\n-->/.exec(d.html)[1]);
   assert.equal(data.images, false);
   assert.equal(data.header.totalTime, '');
   assert.ok(data.tools.every(tool => tool.totalTime === '' && tool.ops.every(o => o.time === '')), 'no time in the data');
@@ -353,7 +355,7 @@ test('empty sheet: the empty fields are filled in on screen, labels stay fixed, 
   assert.equal(sheet.querySelector('.tool-info .head .t-no').textContent, '21');
   assert.equal(sheet.querySelector('.tool-info .head .t-name').textContent, 'Fréza D10\ndruhý řádek');
   assert.equal(sheet.querySelector('.ops td').textContent, '1');
-  assert.equal(sheet.lastElementChild.querySelector('.ops td').getAttribute('contenteditable'), 'plaintext-only', 'the added block is editable too');
+  assert.equal(sheet.querySelectorAll(':scope > .tool')[3].querySelector('.ops td').getAttribute('contenteditable'), 'plaintext-only', 'the added block is editable too');
   const { html } = await download(w);
   assert.match(html, /<th class="t-label">T<\/th><th class="t-no">21<\/th><th class="t-name" colspan="2">Fréza D10\ndruhý řádek<\/th>/);
   assert.doesNotMatch(html, /contenteditable/, 'the downloaded sheet is static');
@@ -934,8 +936,48 @@ test('"Netisknout obrázky operací": offered only with the image appendix, leav
 
 // the downloaded sheet as a file given to editSheet(); the data it carries, decoded
 const asFile = (w, d) => ({ file: new w.File([d.bytes], d.fileName), path: d.fileName });
-const DATA = /<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/;
+const DATA = /<!-- SETUP-SHEET-DATA v3\n([^<>]*)\n-->/;
 const storedData = html => JSON.parse(DATA.exec(html)[1]);
+
+test('version: every sheet ends with the version that made it, the data store it, a merged sheet names the versions of its sheets', async () => {
+  const version = APP, other = '1.1.0';   // `other` = a sheet made by another version
+  const line = `Vytvořeno aplikací Seřizovací list, verze ${version}.`;
+  const last = sheet => sheet.lastElementChild.classList.contains('images') ? sheet.lastElementChild.previousElementSibling : sheet.lastElementChild;
+  // sheet from a report: after the total time, before the image appendix (printed also without the images)
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  const note = sheetOf(w).querySelector(':scope > .app-version');
+  assert.equal(note.textContent, line);
+  assert.ok(note.previousElementSibling.classList.contains('total') && note.nextElementSibling.classList.contains('images'));
+  assert.ok(!note.hasAttribute('contenteditable'), 'not editable');
+  const d = await download(w);
+  assert.ok(d.html.includes(`<div class="app-version">${line}</div>`), 'in the downloaded file');
+  assert.equal(JSON.parse(DATA.exec(d.html)[1]).app, version, 'in the data');
+  // opened again: the message names the version that made the file, the sheet shows the version that will save it
+  const oldHtml = d.html.replace(`"app":"${version}"`, `"app":"${other}"`);
+  const old = makeFile(w, 'old_setup_sheet.html', oldHtml);
+  await w.editSheet([old]);
+  assert.ok(messages(w)[0][1].includes(`(vytvořen ve verzi ${other})`));
+  assert.equal(last(sheetOf(w)).textContent, line);
+
+  // empty sheet: the last line, also after a tool is added
+  const blank = openPage();
+  blank.document.getElementById('blankSheet').click();
+  blank.document.getElementById('addBlankTool').click();
+  assert.equal(sheetOf(blank).lastElementChild.textContent, line);
+  assert.equal(sheetOf(blank).querySelectorAll(':scope > .tool').length, 2);
+
+  // merged sheet: the versions of the joined sheets, grouped (here one made by another version)
+  await merge(w, [makeFile(w, 'a_setup_sheet.html', d.bytes), makeFile(w, 'b_setup_sheet.html', oldHtml), makeFile(w, 'c_setup_sheet.html', d.bytes)]);
+  const merged = sheetOf(w).querySelector(':scope > .app-version').textContent;
+  assert.equal(merged, `${line} Spojené listy vytvořeny ve verzi ${version} (listy 1, 3), ${other} (list 2).`);
+  const m = await download(w);
+  assert.deepEqual(JSON.parse(DATA.exec(m.html)[1]).sources.map(s => s.app), [version, other, version]);
+  // merged again: the joined sheets keep their versions
+  const w2 = openPage();
+  await merge(w2, [makeFile(w2, 'merged_setup_sheet.html', m.bytes), makeFile(w2, 'd_setup_sheet.html', d.bytes)]);
+  assert.ok(sheetOf(w2).querySelector(':scope > .app-version').textContent.endsWith(`ve verzi ${version} (listy 1, 3, 4), ${other} (list 2).`));
+});
 
 test('Editace listu: a downloaded sheet opens with its values, typed texts and images; downloading it again gives the same file', async () => {
   const w = openPage();
@@ -966,7 +1008,7 @@ test('Editace listu: a downloaded sheet opens with its values, typed texts and i
   w2.document.getElementById('tabEdit').click();
   await w2.editSheet([asFile(w2, first)]);
   assert.deepEqual(messages(w2), [
-    ['info', 'Otevřen list generated_setup_sheet.html – 8 nástrojů, 14 operací.'],
+    ['info', `Otevřen list generated_setup_sheet.html (vytvořen ve verzi ${APP}) – 8 nástrojů, 14 operací.`],
     ['info', 'Obrázky operací: načteno 14 z 14.'],
   ]);
   const sheet = sheetOf(w2);
@@ -999,7 +1041,7 @@ test('Editace listu: merged sheet with hidden details – the hidden details are
 
   const w2 = openPage();
   await w2.editSheet([asFile(w2, hidden)]);
-  assert.equal(messages(w2)[0][1], 'Otevřen spojený list anonymized_setup_sheet.html – 8 nástrojů, 28 operací.');
+  assert.equal(messages(w2)[0][1], `Otevřen spojený list anonymized_setup_sheet.html (vytvořen ve verzi ${APP}) – 8 nástrojů, 28 operací.`);
   assert.equal(headerOf(sheetOf(w2))['Název projektu'], ' ');
   assert.equal(sheetOf(w2).querySelectorAll('.img-op img').length, 28);
   const again = await download(w2);
@@ -1025,7 +1067,7 @@ test('Editace listu: empty sheet with an added tool and typed values', async () 
   const w2 = openPage();
   w2.document.getElementById('hidePrivate').checked = true;   // has no effect on an empty sheet
   await w2.editSheet([asFile(w2, first)]);
-  assert.deepEqual(messages(w2), [['info', 'Otevřen prázdný list blank_setup_sheet.html: 3 × blok nástroje, s prázdnou hlavičkou projektu.']]);
+  assert.deepEqual(messages(w2), [['info', `Otevřen prázdný list blank_setup_sheet.html (vytvořen ve verzi ${APP}): 3 × blok nástroje, s prázdnou hlavičkou projektu.`]]);
   assert.equal(sheetOf(w2).querySelectorAll('.tool').length, 3);
   assert.equal(sheetOf(w2).querySelector('.hdr td.private').textContent, 'Projekt X');
   assert.equal([...sheetOf(w2).querySelectorAll('.tool .head .t-no')][2].textContent, '12');
@@ -1043,8 +1085,10 @@ test('Editace listu: a file without the data, another file or a damaged one → 
     [[makeFile(w, 'generated.htm', fs.readFileSync(path.join(SAMPLE_DIR, '..', 'generated.htm')))], /neobsahuje data seřizovacího listu/],
     [[makeFile(w, 'logo.png', 'x')], /Nebyl předán žádný seřizovací list/],
     [[makeFile(w, 'x_setup_sheet.html', html.replace('"tools":[', '"tools":[['))], /poškozená nebo změněná/],
-    [[makeFile(w, 'x_setup_sheet.html', html.replace('"v":2', '"v":3'))], /poškozená nebo změněná/],
+    [[makeFile(w, 'x_setup_sheet.html', html.replace('"v":3', '"v":4'))], /poškozená nebo změněná/],
     [[makeFile(w, 'old_setup_sheet.html', html.replace(DATA, '<!-- SETUP-SHEET-DATA v1 e30= -->'))], /starší verze aplikace/],
+    // versions 1.0.0 and 1.1.0 stored the data as v2
+    [[makeFile(w, 'old_setup_sheet.html', html.replace('<!-- SETUP-SHEET-DATA v3\n{"v":3,', '<!-- SETUP-SHEET-DATA v2\n{"v":2,'))], /starší verze aplikace/],
   ];
   for (const [files, message] of cases) {
     await w.editSheet(files);
@@ -1200,7 +1244,7 @@ test('drop: with "Editace listu" chosen a dropped sheet is opened', async () => 
   const w2 = openPage();
   w2.document.getElementById('tabEdit').click();
   await drop(w2, [fileItem(w2, new w2.File([d.bytes], d.fileName))]);
-  assert.equal(messages(w2)[0][1], 'Otevřen list generated_setup_sheet.html – 8 nástrojů, 14 operací.');
+  assert.equal(messages(w2)[0][1], `Otevřen list generated_setup_sheet.html (vytvořen ve verzi ${APP}) – 8 nástrojů, 14 operací.`);
 });
 
 test('drop: an older browser without dataTransfer.items uses dataTransfer.files', async () => {
@@ -1271,7 +1315,7 @@ test('documentation: in both languages, part of the ZIP, linked from the READMEs
   assert.doesNotMatch(read('.gitignore'), /^\/?docs\/?$/m);
 });
 
-test('changelog: numbered releases with a date, newest first, the same in both languages, the latest in package.json and in the app', () => {
+test('changelog: numbered releases with a date, newest first, the same in both languages, the latest in package.json and in the app (+dev between releases)', () => {
   const root = path.join(__dirname, '..');
   const read = name => fs.readFileSync(path.join(root, name), 'utf8');
   const releases = name => {
@@ -1292,7 +1336,14 @@ test('changelog: numbered releases with a date, newest first, the same in both l
   }
   for (const { date } of cs) assert.ok(!Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date), date);
   assert.equal(JSON.parse(read('package.json')).version, cs[0].version, 'package.json has the latest released version');
-  assert.equal(openPage().document.getElementById('appVersion').textContent, `verze ${cs[0].version}`, 'the top bar shows the latest released version');
+  // the application: the latest release, or "+dev" after it while there are unreleased changes (Nevydáno not empty)
+  const unreleased = name => read(name).split(/^## /m).find(part => /^\[(Nevydáno|Unreleased)\]/.test(part)).split('\n').slice(1).join('\n').trim();
+  const pending = !/^Zatím žádné změny\.$/.test(unreleased('CHANGELOG.md'));
+  assert.equal(!/^No changes yet\.$/.test(unreleased('CHANGELOG.en.md')), pending, 'Nevydáno / Unreleased: empty in both or in neither');
+  const version = cs[0].version + (pending ? '+dev' : '');
+  const w = openPage();
+  assert.equal(/const APP_VERSION = '([^']*)';/.exec(read('setup_sheet.html'))[1], version, 'APP_VERSION: the latest release, "+dev" with unreleased changes');
+  assert.equal(w.document.getElementById('appVersion').textContent, `verze ${version}`, 'the top bar shows APP_VERSION');
 });
 
 test('documentation as HTML pages: up to date with the Markdown, every document has its page, every link leads somewhere', () => {

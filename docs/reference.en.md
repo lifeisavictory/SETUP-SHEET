@@ -47,6 +47,7 @@ The options apply until another menu item is chosen; then they are cleared. The 
 | ✍️ Fields for manual entry | program numbers, note, TK / TC / TP; in a merged sheet also the **Spojené listy** (Merged sheets) row (legend) |
 | 🔩 Tool block | header (label T, T number, name), parameters (code, diameter, corner radius, length, overhang, usable length), tool material, total time, setup shop record and the table of operations (number, operation, coolant, spindle speed, feed rate, side and bottom allowance, Min Z, feed time, description) |
 | ⏱️ Total time | total project time according to VISI (in a merged sheet the sum of the sheets) |
+| 🔖 Application version | the last line before the appendix: *Vytvořeno aplikací Seřizovací list, verze X.Y.Z.* (Made by the Setup sheet application, version X.Y.Z.); in a merged sheet also the versions of the merged sheets (e.g. *Spojené listy vytvořeny ve verzi 2.0.0 (listy 1, 2).*); always printed |
 | 🖼️ Image appendix | operation images in two columns, always starting on a new page |
 
 Tools are sorted by T number. The operation number follows the order in the export (in a merged sheet *sheet number / original number*, e.g. `2/1`) and pairs the operation with the `operation_image<number>.png` image.
@@ -119,19 +120,19 @@ Numbers are read with a decimal point only; operations are grouped into tools by
 
 ## <a id="data"></a>7. Data in the downloaded sheet
 
-At the end of a downloaded sheet, the HTML comment `<!-- SETUP-SHEET-DATA v2 … -->` holds the content of the sheet as readable JSON (one line for the header, each tool and each operation). **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets) read only these data and the images; the HTML of the sheet is not read.
+At the end of a downloaded sheet, the HTML comment `<!-- SETUP-SHEET-DATA v3 … -->` holds the content of the sheet as readable JSON (one line for the header, each tool and each operation). **Editace listu** (Sheet editing) and **Spojení listů** (Merging sheets) read only these data and the images; the HTML of the sheet is not read.
 
 | Key | Content |
 |---|---|
-| `v`, `kind` | format version (2) and kind of sheet: `report`, `merged`, `blank` |
+| `v`, `app`, `kind` | format version (3), version of the application that made the file (`X.Y.Z`, between releases in the development branch `X.Y.Z+dev`) and kind of sheet: `report`, `merged`, `blank` |
 | `name`, `logo`, `images` | start of the file name, whether the sheet has a logo and an image appendix (not for an empty sheet) |
-| `sources` | merged sheet only: `{ sheet, name, programs }` for the **Spojené listy** (Merged sheets) legend |
+| `sources` | merged sheet only: `{ sheet, name, programs, app }` for the **Spojené listy** (Merged sheets) legend and the versions of the merged sheets |
 | `header` | `project`, `author`, `date`, `folder`, `postprocessor`, `machine`, `library`, `totalTime` (an empty sheet only with the header) |
 | `notes` | `programs`, `note`, `tk`, `tc`, `tp` |
 | `tools[]` | `t`, `name`, `code`, `diameter`, `radius`, `length`, `overhang`, `usableLength`, `material`, `totalTime`, `memo`, `ops[]` |
 | `ops[]` | `no` (operation number; in a merged sheet the text `sheet/number`, in an empty sheet the text of the first column), `operation`, `coolant`, `spindleSpeed`, `feedRate`, `sideAllowance`, `bottomAllowance`, `minZ`, `time`, `description`, possibly `noImage` |
 
-The data contain only what the sheet shows: a corrected value replaces the value from the export; original values are not stored. The characters `<` and `>` are written as `<` and `>`. Images are not copied into the data; they are in the sheet as `<img … alt="Operace N">` and `alt="Logo"`. A sheet with an older data version (`v1`) is refused with a message.
+The data contain only what the sheet shows: a corrected value replaces the value from the export; original values are not stored. The characters `<` and `>` are written as `<` and `>`. Images are not copied into the data; they are in the sheet as `<img … alt="Operace N">` and `alt="Logo"`. A sheet with an older data version (`v1`, `v2` – the application up to version 1.1.0) is refused with a message.
 
 ## <a id="encoding"></a>8. Encoding
 

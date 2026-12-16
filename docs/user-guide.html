@@ -77,6 +77,7 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <li>Soubor uložený bez názvu projektu se jmenuje <code>anonymized_setup_sheet.html</code>, prázdný list <code>blank_setup_sheet.html</code>, spojený list <code>merged_setup_sheet.html</code>.</li>
 <li>Soubor uložený bez časů nebo bez obrázků je ztratí natrvalo: nevrátí je ani <strong>Editace listu</strong> a ve <strong>Spojení listů</strong> se časy nesečtou.</li>
 <li>Na konci staženého souboru jsou data listu jako čitelný text (JSON) pro pozdější editaci; obsahují jen to, co je v listu vidět.</li>
+<li>Poslední řádek listu uvádí verzi aplikace, ve které list vznikl, například <em>Vytvořeno aplikací Seřizovací list, verze 2.0.0.</em> Řádek se tiskne i ukládá a slouží k dohledání verze při případných potížích. Spojený list v něm uvádí i verze, ve kterých vznikly spojené listy.</li>
 </ul>
 <h2 id="prazdny-list">4. Prázdný list</h2>
 <p>Slouží pro nástroje přidané ručně na stroji, bez exportu z VISI.</p>
@@ -94,7 +95,7 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <tr><td class="c">2️⃣</td><td>Přetáhněte soubor <code>…_setup_sheet.html</code> do okna nebo použijte tlačítko <strong>Vybrat list…</strong>.</td></tr>
 <tr><td class="c">3️⃣</td><td>List se zobrazí se všemi hodnotami a obrázky. Opravte hodnoty kliknutím do buňky a list vytiskněte nebo znovu stáhněte.</td></tr>
 </tbody></table>
-<p>Otevřít lze jen list stažený aktuální verzí aplikace; list ze starší verze je nutné sestavit znovu z reportu. Soubor se čte jako nedůvěryhodný: použijí se jen uložená data a obrázky PNG, nic z něj se nespustí.</p>
+<p>Otevřít lze jen list se stejným formátem dat, jaký používá aktuální verze aplikace (od verze 2.0.0); list ze starší verze je nutné sestavit znovu z reportu. Hlášení po otevření uvádí verzi, ve které list vznikl; list zobrazený a znovu stažený nese verzi, která ho stáhla. Soubor se čte jako nedůvěryhodný: použijí se jen uložená data a obrázky PNG, nic z něj se nespustí.</p>
 <h2 id="spojeni-listu">6. Spojení listů</h2>
 <p>Několik stažených listů (nejvýše 20; z reportu, prázdných i již spojených) lze spojit do jednoho, například programy OP10 a OP20 téhož dílu.</p>
 <table><thead><tr><th class="c">Krok</th><th>Postup</th></tr></thead><tbody>

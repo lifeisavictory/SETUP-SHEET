@@ -77,6 +77,7 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <li>A file saved without the project name is named <code>anonymized_setup_sheet.html</code>, an empty sheet <code>blank_setup_sheet.html</code>, a merged sheet <code>merged_setup_sheet.html</code>.</li>
 <li>A file saved without times or images loses them for good: <strong>Editace listu</strong> (Sheet editing) does not bring them back and <strong>Spojení listů</strong> (Merging sheets) does not add up the times.</li>
 <li>At the end of the downloaded file, the sheet data are stored as readable text (JSON) for later editing; they contain only what is visible in the sheet.</li>
+<li>The last line of the sheet states the version of the application that made it, for example <em>Vytvořeno aplikací Seřizovací list, verze 2.0.0.</em> (Made by the Setup sheet application, version 2.0.0.). The line is printed and saved and serves to trace the version if problems arise. A merged sheet also states the versions that made the merged sheets.</li>
 </ul>
 <h2 id="empty-sheet">4. Empty sheet</h2>
 <p>For tools added by hand on the machine, without a VISI export.</p>
@@ -94,7 +95,7 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <tr><td class="c">2️⃣</td><td>Drag the <code>…_setup_sheet.html</code> file into the window or use the <strong>Vybrat list…</strong> (Select sheet…) button.</td></tr>
 <tr><td class="c">3️⃣</td><td>The sheet is shown with all values and images. Correct the values by clicking into a cell and print or download the sheet again.</td></tr>
 </tbody></table>
-<p>Only a sheet downloaded by the current version of the application can be opened; a sheet from an older version has to be built again from the report. The file is read as untrusted: only the stored data and PNG images are used, nothing in it is run.</p>
+<p>Only a sheet with the data format of the current version of the application (from version 2.0.0) can be opened; a sheet from an older version has to be built again from the report. The message after opening states the version that made the sheet; the sheet shown and downloaded again carries the version that downloaded it. The file is read as untrusted: only the stored data and PNG images are used, nothing in it is run.</p>
 <h2 id="merging-sheets">6. Merging sheets</h2>
 <p>Several downloaded sheets (up to 20; from a report, empty or already merged) can be merged into one, for example the programs OP10 and OP20 of the same part.</p>
 <table><thead><tr><th class="c">Step</th><th>Procedure</th></tr></thead><tbody>
