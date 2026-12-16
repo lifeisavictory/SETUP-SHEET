@@ -6,7 +6,7 @@
 
 ### Podporované verze
 
-Opravy se vydávají jen pro aktuální stav hlavní větve `main` (archiv ZIP z **Code → Download ZIP**). Starší stažené kopie aplikace se neopravují; aktualizace spočívá v novém stažení archivu.
+Opravy se vydávají jen pro nejnovější verzi uvedenou v [záznamu změn](CHANGELOG.md), tj. aktuální stav hlavní větve `main` (archiv ZIP z **Code → Download ZIP**). Starší verze se neopravují; aktualizace spočívá v novém stažení archivu.
 
 ### Co je bezpečnostní chyba
 
@@ -28,7 +28,7 @@ Chybu nahlaste neveřejně přes GitHub: na stránce repozitáře záložka **Se
 
 ### Supported versions
 
-Fixes are released only for the current state of the main branch `main` (the ZIP archive from **Code → Download ZIP**). Older downloaded copies of the application are not fixed; updating means downloading the archive again.
+Fixes are released only for the latest version listed in the [changelog](CHANGELOG.en.md), i.e. the current state of the main branch `main` (the ZIP archive from **Code → Download ZIP**). Older versions are not fixed; updating means downloading the archive again.
 
 ### What is a security issue
 

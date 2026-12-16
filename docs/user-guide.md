@@ -100,7 +100,7 @@ Několik stažených listů (nejvýše 20; z reportu, prázdných i již spojen�
 |:---:|---|
 | 1️⃣ | V menu zvolte **Spojení listů**. |
 | 2️⃣ | Přetáhněte listy `…_setup_sheet.html` nebo složku s nimi, případně použijte **Vybrat listy…** nebo **Vybrat složku…**. |
-| 3️⃣ | Zkontrolujte tabulku **Párování nástrojů**. Aplikace navrhne spojit nástroje se stejným číslem T. Rozbalovacím seznamem v prvním sloupci lze nástroj přesunout do jiného bloku nebo do samostatného (např. stejný nástroj je v jednom programu na T 1 a ve druhém na T 5). Hodnoty, které se v bloku liší, jsou zvýrazněné. |
+| 3️⃣ | Zkontrolujte tabulku **Párování nástrojů**. Aplikace navrhne spojit nástroje se stejným číslem T. Rozbalovacím seznamem v prvním sloupci lze nástroj přesunout do jiného bloku nebo do samostatného (např. stejný nástroj je v jednom programu na T 1 a ve druhém na T 5). Hodnoty, které se v bloku liší, jsou zvýrazněné. Bloky si ponechávají svá čísla: blok, ze kterého byly přesunuty všechny nástroje, zůstane v seznamu s označením *prázdný*, takže lze nástroje vrátit zpět; samostatný blok dostane další volné číslo. |
 | 4️⃣ | Klikněte na **Sestavit spojený list**. Po změně párování se list odstraní a je nutné ho sestavit znovu. |
 
 - **Číslování operací:** listy se očíslují v abecedním pořadí podle cesty a operace mají označení *číslo listu / původní číslo*, např. `2/1` je operace 1 druhého listu. Řádek **Spojené listy** pod poznámkou uvádí, který list má které číslo (název listu a čísla programů). Již spojený list se při dalším spojení zařadí na začátek a svá čísla si ponechá.
@@ -153,7 +153,7 @@ Aplikace i stažený seřizovací list jsou navrženy tak, aby nemohly ohrozit p
 | 📁 `docs/` | Tento návod, reference, záznam změn a bezpečnostní pravidla jako stránky HTML (česky a anglicky) |
 | 📜 `LICENSE` | Licence MIT |
 
-Novou verzi aplikace získáte opětovným stažením archivu. Dříve stažené seřizovací listy se tím nemění; list stažený výrazně starší verzí nemusí jít otevřít v **Editaci listu** a je nutné ho sestavit znovu z reportu.
+Číslo verze aplikace je v horním pruhu vedle nadpisu; změny jednotlivých verzí popisuje [záznam změn](../CHANGELOG.md). Novou verzi aplikace získáte opětovným stažením archivu. Dříve stažené seřizovací listy se tím nemění; list stažený výrazně starší verzí nemusí jít otevřít v **Editaci listu** a je nutné ho sestavit znovu z reportu.
 
 ## <a id="reseni-potizi"></a>10. Řešení potíží
 

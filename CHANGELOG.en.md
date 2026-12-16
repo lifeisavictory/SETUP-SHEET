@@ -6,13 +6,29 @@
 
 # 📝 Changelog
 
-Notable changes of the application and the documentation. The format is based on [Keep a Changelog](https://keepachangelog.com/en/); the newest changes are at the top. The application has no numbered versions: a release is labelled with the date on which the changes were merged into the main branch `main` (and so into the ZIP archive). Changes in the development branch `dev` that are not yet in `main` are recorded under **Unreleased**. Earlier changes are in the commit history.
+Notable changes of the application and the documentation. The format is based on [Keep a Changelog](https://keepachangelog.com/en/); the newest changes are at the top. Each release has a version number and the date on which the changes were merged into the main branch `main` (and so into the ZIP archive). The version number has the form *major.minor.patch* following the principles of Semantic Versioning:
+
+- **major** is increased with an incompatible change: the application does not open sheets downloaded by the previous version, or a new report template has to be used in the VISI CAM system,
+- **minor** is increased with a new feature compatible with the previous version,
+- **patch** is increased with bug fixes and documentation changes only.
+
+Changes in the development branch `dev` that are not yet in `main` are recorded under **Unreleased**. Earlier changes are in the commit history.
 
 ## [Unreleased]
 
-No changes yet.
+### Added
 
-## 2026-12-16
+- Version number of the application in the top bar next to the title.
+
+### Changed
+
+- Releases have a version number (*major.minor.patch*) and a date; the release of 2026-12-16 is version 1.0.0.
+
+### Fixed
+
+- **Párování nástrojů** (Tool pairing): moving tools to another block no longer renumbers the other blocks. A block from which all tools have been moved stays in the drop-down list marked *prázdný* (empty), so the tools can be moved back.
+
+## [1.0.0] - 2026-12-16
 
 ### Added
 

@@ -31,10 +31,27 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <p>🇨🇿 <strong>Česky</strong> | 🇬🇧 <a href="changelog.en.html">English</a></p>
 </div>
 <h1>📝 Záznam změn</h1>
-<p>Významné změny aplikace a dokumentace. Formát vychází z <a href="https://keepachangelog.com/cs/">Keep a Changelog</a>; nejnovější změny jsou nahoře. Aplikace nemá číslované verze: vydání je označeno datem, kdy byly změny sloučeny do hlavní větve <code>main</code> (a tedy do archivu ZIP). Změny ve vývojové větvi <code>dev</code>, které v <code>main</code> ještě nejsou, se zapisují do oddílu <strong>Nevydáno</strong>. Dřívější změny jsou v historii commitů.</p>
+<p>Významné změny aplikace a dokumentace. Formát vychází z <a href="https://keepachangelog.com/cs/">Keep a Changelog</a>; nejnovější změny jsou nahoře. Každé vydání má číslo verze a datum, kdy byly změny sloučeny do hlavní větve <code>main</code> (a tedy do archivu ZIP). Číslo verze má tvar <em>hlavní.vedlejší.opravná</em> podle zásad Semantic Versioning:</p>
+<ul>
+<li><strong>hlavní</strong> se zvýší při nekompatibilní změně: aplikace neotevře listy stažené předchozí verzí, nebo je nutné v CAM systému VISI použít novou šablonu reportu,</li>
+<li><strong>vedlejší</strong> se zvýší při nové funkci, která je kompatibilní s předchozí verzí,</li>
+<li><strong>opravná</strong> se zvýší jen při opravách chyb a úpravách dokumentace.</li>
+</ul>
+<p>Změny ve vývojové větvi <code>dev</code>, které v <code>main</code> ještě nejsou, se zapisují do oddílu <strong>Nevydáno</strong>. Dřívější změny jsou v historii commitů.</p>
 <h2>[Nevydáno]</h2>
-<p>Zatím žádné změny.</p>
-<h2>2026-12-16</h2>
+<h3>Přidáno</h3>
+<ul>
+<li>Číslo verze aplikace v horním pruhu vedle nadpisu.</li>
+</ul>
+<h3>Změněno</h3>
+<ul>
+<li>Vydání mají číslo verze (<em>hlavní.vedlejší.opravná</em>) a datum; vydání z 2026-12-16 je verze 1.0.0.</li>
+</ul>
+<h3>Opraveno</h3>
+<ul>
+<li><strong>Párování nástrojů:</strong> přesunutím nástrojů do jiného bloku se ostatní bloky už nepřečíslují. Blok, ze kterého byly přesunuty všechny nástroje, zůstane v rozbalovacím seznamu s označením <em>prázdný</em>, takže nástroje lze vrátit zpět.</li>
+</ul>
+<h2>[1.0.0] - 2026-12-16</h2>
 <h3>Přidáno</h3>
 <ul>
 <li>Horní pruh s menu <strong>List z reportu</strong>, <strong>Prázdný list</strong>, <strong>Editace listu</strong> a <strong>Spojení listů</strong>.</li>

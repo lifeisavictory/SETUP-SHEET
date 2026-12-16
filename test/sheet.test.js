@@ -680,6 +680,38 @@ test('Spojení listů: an empty sheet filled in by hand – its T number pairs t
   assert.equal(sheetOf(w).querySelectorAll('.img-op').length, 14, 'the operations of the empty sheet are not in the appendix');
 });
 
+// the choices of the drop-down lists of the pairing table (the same in every row)
+const blockOptions = w => [...w.document.querySelectorAll('#pairingTable select')[0].options].map(o => o.textContent);
+
+test('Spojení listů: an emptied block keeps its number and can be chosen again, the other blocks do not move', async () => {
+  const w = openPage();
+  const tools = [[1, 'Fréza D20', '20'], [2, 'Vrták 6.8', '6.8'], [3, 'Závitník M8', '8'], [4, 'Srážeč', '10']];
+  await merge(w, [await smallSheet(w, 'a_setup_sheet.html', tools), await smallSheet(w, 'b_setup_sheet.html', tools)], false);
+  const blocks = () => pairingRows(w).map(r => [r.block, r.t]);
+  assert.deepEqual(blocks(), [['1', '1'], ['1', '1'], ['2', '2'], ['2', '2'], ['3', '3'], ['3', '3'], ['4', '4'], ['4', '4']]);
+
+  // by mistake, both T 2 drills to the block of T 1: the T 3 and T 4 blocks keep their numbers, block 2 stays offered
+  chooseBlock(w, 2, '1');
+  chooseBlock(w, pairingRows(w).findIndex(r => r.block === '2'), '1');
+  assert.deepEqual(blocks(), [['1', '1'], ['1', '2'], ['1', '1'], ['1', '2'], ['3', '3'], ['3', '3'], ['4', '4'], ['4', '4']]);
+  assert.deepEqual(blockOptions(w), ['1: T 1 | Fréza D20', '2: T 2 | Vrták 6.8 (prázdný)', '3: T 3 | Závitník M8', '4: T 4 | Srážeč', 'samostatně (nový blok)']);
+  w.document.getElementById('buildMerged').click();
+  assert.deepEqual(toolsOf(sheetOf(w)).map(t => t.head), ['T 1 / 2 | Fréza D20 / Vrták 6.8', 'T 3 | Závitník M8', 'T 4 | Srážeč']);
+
+  // and back: the drills return to block 2, the sheet is as suggested again
+  while (pairingRows(w).some(r => r.t === '2' && r.block === '1')) chooseBlock(w, pairingRows(w).findIndex(r => r.t === '2'), '2');
+  assert.deepEqual(blocks(), [['1', '1'], ['1', '1'], ['2', '2'], ['2', '2'], ['3', '3'], ['3', '3'], ['4', '4'], ['4', '4']]);
+  assert.ok(!blockOptions(w).some(o => o.includes('prázdný')));
+  // a block of its own gets the next free number (5), stays where its T number puts it and is not renumbered
+  chooseBlock(w, 5, 'new');
+  assert.deepEqual(blocks(), [['1', '1'], ['1', '1'], ['2', '2'], ['2', '2'], ['3', '3'], ['5', '3'], ['4', '4'], ['4', '4']]);
+  w.document.getElementById('buildMerged').click();
+  assert.deepEqual(toolsOf(sheetOf(w)).map(t => [t.head, t.ops]), [
+    ['T 1 | Fréza D20', ['1/1', '2/1']], ['T 2 | Vrták 6.8', ['1/2', '2/2']],
+    ['T 3 | Závitník M8', ['1/3']], ['T 3 | Závitník M8', ['2/3']], ['T 4 | Srážeč', ['1/4', '2/4']],
+  ]);
+});
+
 test('Spojení listů: a tool moved to a block of its own, two different T numbers joined by hand', async () => {
   const w = openPage();
   await merge(w, [await smallSheet(w, 'a_setup_sheet.html', [[1, 'D20 fréza', '20'], [2, 'Vrták 6.8', '6.8']]),
@@ -698,7 +730,8 @@ test('Spojení listů: a tool moved to a block of its own, two different T numbe
   const t5 = pairingRows(w).findIndex(r => r.t === '5');
   chooseBlock(w, t5, '1');
   assert.deepEqual(pairingRows(w).map(r => [r.block, r.t, r.diff]),
-                   [['1', '1', [1, 2]], ['1', '5', [1, 2]], ['2', '2', []], ['3', '2', []]], 'blocks renumbered, differences highlighted');
+                   [['1', '1', [1, 2]], ['1', '5', [1, 2]], ['2', '2', []], ['4', '2', []]], 'the blocks keep their numbers, differences highlighted');
+  assert.deepEqual(blockOptions(w), ['1: T 1 | D20 fréza', '2: T 2 | Vrták 6.8', '3: T 5 | D20 freza (prázdný)', '4: T 2 | Vrták 7', 'samostatně (nový blok)']);
 
   w.document.getElementById('buildMerged').click();
   const tools = toolsOf(sheetOf(w));
@@ -1236,6 +1269,30 @@ test('documentation: in both languages, part of the ZIP, linked from the READMEs
   // the local session log stays out of the repository, the rest of docs/ is in it
   assert.match(read('.gitignore'), /^\/docs\/session-log\.md$/m);
   assert.doesNotMatch(read('.gitignore'), /^\/?docs\/?$/m);
+});
+
+test('changelog: numbered releases with a date, newest first, the same in both languages, the latest in package.json and in the app', () => {
+  const root = path.join(__dirname, '..');
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const releases = name => {
+    const headings = read(name).match(/^## .*$/gm).slice(1);  // the first one is Unreleased
+    for (const h of headings) assert.match(h, /^## \[\d+\.\d+\.\d+\] - \d{4}-\d{2}-\d{2}\s*$/, `${name}: ${h}`);
+    return headings.map(h => { const [, version, date] = /\[(.+)\] - (\S+)/.exec(h); return { version, date }; });
+  };
+  assert.match(read('CHANGELOG.md'), /^## \[Nevydáno\]\s*$/m);
+  assert.match(read('CHANGELOG.en.md'), /^## \[Unreleased\]\s*$/m);
+  const cs = releases('CHANGELOG.md');
+  assert.ok(cs.length >= 1);
+  assert.deepEqual(releases('CHANGELOG.en.md'), cs);
+  const number = v => v.split('.').map(Number);
+  const newer = (a, b) => { const x = number(a), y = number(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  for (let i = 1; i < cs.length; i++) {
+    assert.ok(newer(cs[i - 1].version, cs[i].version), `${cs[i - 1].version} after ${cs[i].version}`);
+    assert.ok(cs[i - 1].date >= cs[i].date, `${cs[i - 1].date} after ${cs[i].date}`);
+  }
+  for (const { date } of cs) assert.ok(!Number.isNaN(Date.parse(`${date}T00:00:00Z`)) && new Date(`${date}T00:00:00Z`).toISOString().startsWith(date), date);
+  assert.equal(JSON.parse(read('package.json')).version, cs[0].version, 'package.json has the latest released version');
+  assert.equal(openPage().document.getElementById('appVersion').textContent, `verze ${cs[0].version}`, 'the top bar shows the latest released version');
 });
 
 test('documentation as HTML pages: up to date with the Markdown, every document has its page, every link leads somewhere', () => {

@@ -6,13 +6,29 @@
 
 # 📝 Záznam změn
 
-Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/); nejnovější změny jsou nahoře. Aplikace nemá číslované verze: vydání je označeno datem, kdy byly změny sloučeny do hlavní větve `main` (a tedy do archivu ZIP). Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují do oddílu **Nevydáno**. Dřívější změny jsou v historii commitů.
+Významné změny aplikace a dokumentace. Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/); nejnovější změny jsou nahoře. Každé vydání má číslo verze a datum, kdy byly změny sloučeny do hlavní větve `main` (a tedy do archivu ZIP). Číslo verze má tvar *hlavní.vedlejší.opravná* podle zásad Semantic Versioning:
+
+- **hlavní** se zvýší při nekompatibilní změně: aplikace neotevře listy stažené předchozí verzí, nebo je nutné v CAM systému VISI použít novou šablonu reportu,
+- **vedlejší** se zvýší při nové funkci, která je kompatibilní s předchozí verzí,
+- **opravná** se zvýší jen při opravách chyb a úpravách dokumentace.
+
+Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují do oddílu **Nevydáno**. Dřívější změny jsou v historii commitů.
 
 ## [Nevydáno]
 
-Zatím žádné změny.
+### Přidáno
 
-## 2026-12-16
+- Číslo verze aplikace v horním pruhu vedle nadpisu.
+
+### Změněno
+
+- Vydání mají číslo verze (*hlavní.vedlejší.opravná*) a datum; vydání z 2026-12-16 je verze 1.0.0.
+
+### Opraveno
+
+- **Párování nástrojů:** přesunutím nástrojů do jiného bloku se ostatní bloky už nepřečíslují. Blok, ze kterého byly přesunuty všechny nástroje, zůstane v rozbalovacím seznamu s označením *prázdný*, takže nástroje lze vrátit zpět.
+
+## [1.0.0] - 2026-12-16
 
 ### Přidáno
 

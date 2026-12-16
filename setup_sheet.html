@@ -31,7 +31,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-PN9SvYsGggZwHbUYW6fvMRqTh5CaTD4wh3wKfNpyLJ4='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-0F742QQw9mwjbBl80/HgAbXEJvAT+JEgUspIX1QojZo='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -53,6 +53,8 @@
   .topbar-content { width: 948px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center;
                   justify-content: space-between; gap: 10px 24px; }
   .topbar h1    { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .3px; }
+  /* version of the application next to the title (the latest release of CHANGELOG.md, checked by a test) */
+  .topbar .version { font-size: 13px; font-weight: 400; color: #E3ECF8; margin-left: 10px; letter-spacing: 0; }
   /* menu: items as plain text separated by a vertical line (frame on the right only, none after the last);
      not bold; the selected item is white with a thin white line under the text */
   .menu         { display: flex; flex-wrap: wrap; align-items: center; }
@@ -279,7 +281,7 @@
      the sheet already shown stays until a new one is made. -->
 <header class="topbar">
  <div class="topbar-content">
-  <h1>Seřizovací list z exportu VISI</h1>
+  <h1>Seřizovací list z exportu VISI <span class="version" id="appVersion">verze 1.0.0</span></h1>
   <nav class="menu" role="tablist" aria-label="Způsob sestavení listu">
     <button type="button" role="tab" id="tabReport" data-panel="report" aria-controls="panelReport" aria-selected="true">List z reportu</button>
     <button type="button" role="tab" id="tabBlank" data-panel="blank" aria-controls="panelBlank" aria-selected="false">Prázdný list</button>
@@ -657,6 +659,10 @@ function sortToolKeys(tools) {
     - which tools share one block is decided by the user in the pairing table (part 6); proposeBlocks() suggests the
       blocks – the same T number = the same block (T is the position in the tool magazine), a tool without a T number
       gets a block of its own; the user can then move any tool to another block or to a block of its own,
+    - a block keeps the number it got in the suggestion (1, 2, 3 … in the order of T) and a new block gets the next
+      free number; numbers are never shifted to fill a gap: a block emptied by the user stays in the drop-down lists
+      (marked "prázdný"), so a tool moved by mistake can go back; the sheet and the table show the blocks in the order
+      of their lowest T number (blockOrder), whatever their numbers,
     - a block's parameters (T, code, diameter, …) are the distinct values of its tools joined by " / " (one value
       if they agree, numbers compared as numbers, so 20 = 20.000); each operation carries its block number, so two
       blocks stay apart even when their parameters are the same,
@@ -680,18 +686,24 @@ function proposeBlocks(entries) {
   renumberBlocks(entries);
 }
 
-// Numbers the blocks 1, 2, 3 … in the order of their lowest T number (as in the sheet), so the numbers stay
-// without gaps after the user moves a tool.
-function renumberBlocks(entries) {
+// The blocks that have tools, in the order of their lowest T number (as in the sheet), then of their first tool.
+function blockOrder(entries) {
   // a tool of a merged sheet may have several T numbers ("1 / 5"): the first one, as sortToolKeys() takes it
   const toolNumber = e => { const n = parseNumber(String(e.tool.t).split(' / ')[0]); return Number.isNaN(n) ? Infinity : n; };
-  const order = [...new Set(entries.map(e => e.block))].map(b => {
+  return [...new Set(entries.map(e => e.block))].map(b => {
     const members = entries.filter(e => e.block === b);
     return { b, t: Math.min(...members.map(toolNumber)), first: entries.indexOf(members[0]) };
-  }).sort((x, y) => (x.t - y.t) || (x.first - y.first));
-  const number = new Map(order.map((x, i) => [x.b, i + 1]));
+  }).sort((x, y) => (x.t - y.t) || (x.first - y.first)).map(x => x.b);
+}
+
+// Numbers the suggested blocks 1, 2, 3 … in blockOrder(). Only for the suggestion: after that a block keeps its number.
+function renumberBlocks(entries) {
+  const number = new Map(blockOrder(entries).map((b, i) => [b, i + 1]));
   for (const e of entries) e.block = number.get(e.block);
 }
+
+// The label of a block in the drop-down lists, from the tool it was made for: "T 2 | Vrták 6.8".
+const blockLabel = tool => `T ${clean(tool.t)} | ${clean(tool.code)}`;
 
 // Distinct values among texts (first-seen spelling), joined by `separator`; empty values are left out.
 function joinValues(values, separator = ' / ') {
@@ -700,18 +712,19 @@ function joinValues(values, separator = ' / ') {
   return [...seen.values()].join(separator);
 }
 
-// Joins the sheets into one data object (as parseExport() gives) with the blocks set in `entries`.
+// Joins the sheets into one data object (as parseExport() gives) with the blocks set in `entries`; an operation carries
+// the position of its block in blockOrder() (1, 2, …), so the tools of the sheet go in that order.
 function mergeSheetData(models, entries) {
   const prj = Array(11).fill('');
   for (let i = 1; i < 8; i++) prj[i] = [...new Set(models.map(m => clean(m.prj[i])).filter(v => v !== ''))].join(', ');
   const totals = models.map(m => clean(m.prj[8])).filter(t => t !== '');
   prj[8] = totals.length ? sumTimes(totals) : '';
   const ops = [];
-  for (const b of new Set(entries.map(e => e.block))) {
+  blockOrder(entries).forEach((b, i) => {
     const members = entries.filter(e => e.block === b);
     const params = Object.fromEntries(TOOL_FIELDS.map(f => [f, joinValues(members.map(m => m.tool[f]))]));
-    for (const m of members) for (const o of m.ops) ops.push({ ...o, ...params, block: b });
-  }
+    for (const m of members) for (const o of m.ops) ops.push({ ...o, ...params, block: i + 1 });
+  });
   const data = groupOps(prj, ops.sort((a, b) => a.no - b.no));
   const offsets = sheetOffsets(models);
   data.sources = models.flatMap((m, i) => m.sources.map(s => ({ ...s, sheet: offsets[i] + s.sheet })));
@@ -1211,7 +1224,7 @@ async function processFiles(files) {
    After the sheets are loaded (mergeSheets, part 7), a table on screen (not printed) lists every tool of every sheet,
    one row each, grouped by the block it is in (suggested by proposeBlocks(): the same T number). In the first column
    a drop-down list moves the tool to another block or to a new block of its own; values that differ within a block
-   are highlighted. "Sestavit spojený list" builds the sheet from the blocks (mergeSheetData) and fills in what was
+   are highlighted. Block numbers do not change (see part 3): an emptied block stays in the lists as "prázdný". "Sestavit spojený list" builds the sheet from the blocks (mergeSheetData) and fills in what was
    typed by hand in the sheets (material, setup shop record, program numbers, note, TK/TC/TP). Changing the pairing
    after that removes the shown sheet – its cells would no longer fit – and it is built again with the button.
    The table is built the same way as the sheet (part 5): the values from the sheets are only text.
@@ -1219,7 +1232,8 @@ async function processFiles(files) {
 // columns of the pairing table after the block: [operation field, header]
 const PAIRING_COLUMNS = [['t', 'T'], ['code', 'Označení'], ['diameter', 'Průměr'], ['radius', 'R'], ['length', 'Délka'],
                          ['overhang', 'Vyložení'], ['usableLength', 'Užitečná délka']];
-// pairing in progress { models, entries, logoUrl, images, messages, paths, counts } – see mergeSheets(); null otherwise
+// pairing in progress { models, entries, blocks, logoUrl, images, messages, paths, counts } – see mergeSheets(); null
+// otherwise; blocks = Map(block number → label) of every block made so far, empty ones included
 let pairing = null;
 
 function hidePairing() {
@@ -1232,20 +1246,19 @@ function hidePairing() {
 // Draws the pairing table from pairing.entries (again after every change).
 function showPairing() {
   const { entries, paths } = pairing;
-  const blocks = [...new Set(entries.map(e => e.block))].sort((a, b) => a - b);
-  const options = blocks.map(b => {
-    const first = entries.find(e => e.block === b).tool;
-    return [String(b), `${b}: T ${clean(first.t)} | ${clean(first.code)}`];
-  });
+  const blocks = blockOrder(entries);
+  // every block ever made, by number; an empty one stays, so that a tool can be moved back to it
+  const options = [...pairing.blocks].sort(([a], [b]) => a - b).map(([b, label]) =>
+    [String(b), `${b}: ${label}` + (entries.some(e => e.block === b) ? '' : ' (prázdný)')]);
   const rows = [];
-  for (const b of blocks) {
+  for (const [k, b] of blocks.entries()) {
     const members = entries.filter(e => e.block === b);
     const differs = field => new Set(members.map(m => sameValue(m.tool[field]))).size > 1;
     members.forEach((m, i) => {
       const select = el('select', { 'data-entry': String(entries.indexOf(m)), 'aria-label': 'Blok nástroje' },
         ...options.map(([value, label]) => el('option', value === String(b) ? { value, selected: '' } : { value }, label)),
         el('option', { value: 'new' }, 'samostatně (nový blok)'));
-      rows.push(el('tr', { class: (b % 2 ? 'odd' : 'even') + (i === 0 ? ' block-start' : '') },
+      rows.push(el('tr', { class: (k % 2 ? 'even' : 'odd') + (i === 0 ? ' block-start' : '') },
         el('td', {}, select),
         ...PAIRING_COLUMNS.map(([field]) => el('td', differs(field) ? { class: 'diff' } : {}, cell(m.tool[field]))),
         el('td', { class: 'file' }, paths[m.source]),
@@ -1269,15 +1282,20 @@ function showPairing() {
   document.getElementById('pairing').hidden = false;
 }
 
-// A drop-down list changed: the tool moves to the chosen block ('new' = a block of its own), the table is drawn
-// again and a sheet built before is removed (it no longer matches the pairing).
+// A drop-down list changed: the tool moves to the chosen block ('new' = a block of its own with the next free number),
+// the other blocks keep their numbers, the table is drawn again and a sheet built before is removed (it no longer
+// matches the pairing).
 function onPairingChange(e) {
   if (!pairing || !(e.target instanceof Element) || !e.target.matches('select[data-entry]')) return;
   const entry = pairing.entries[Number(e.target.dataset.entry)];
   if (!entry) return;
   const value = e.target.value;
-  entry.block = value === 'new' ? Math.max(...pairing.entries.map(x => x.block)) + 1 : Number(value);
-  renumberBlocks(pairing.entries);
+  if (value === 'new') {
+    entry.block = Math.max(...pairing.blocks.keys()) + 1;
+    pairing.blocks.set(entry.block, blockLabel(entry.tool));
+  } else if (pairing.blocks.has(Number(value))) {
+    entry.block = Number(value);
+  } else return;
   unsaved = true;
   showPairing();
   if (current) {
@@ -1296,6 +1314,7 @@ function buildMergedSheet() {
   if (!pairing) return;
   const { models, entries } = pairing;
   const data = mergeSheetData(models, entries);
+  const order = blockOrder(entries);           // the operations carry the position of their block in this order
   current = reportSheet('merged', data, pairing.logoUrl, pairing.images, 'merged');
   unsaved = true;
   showSheet();
@@ -1309,7 +1328,7 @@ function buildMergedSheet() {
   fill(sheet.querySelector('.notes .note'), joinValues(models.map(m => m.notes.note), '\n'));
   sheet.querySelectorAll('.times td').forEach((c, k) => fill(c, joinValues(models.map(m => m.notes.times[k]))));
   sheet.querySelectorAll(':scope > .tool').forEach((toolBlock, i) => {
-    const block = data.tools.get(data.sortedKeys[i])[0].block;
+    const block = order[data.tools.get(data.sortedKeys[i])[0].block - 1];
     const members = entries.filter(e => e.block === block);
     const td = toolBlock.querySelectorAll('.tool-info td');   // …, [6] material, [7] total time, [8] setup shop record
     fill(td[6], joinValues(members.map(m => m.material)));
@@ -1797,12 +1816,13 @@ async function mergeSheets(files) {
     const imageless = models.map((m, i) => i).filter(i => anyImages && !models[i].hasImages);
     if (anyImages) messages.push([found === withImages ? 'info' : 'warning', `Obrázky operací: ${found} z ${withImages}.` +
       (imageless.length ? ` Listy bez obrázků (v příloze vynechány): ${imageless.map(i => paths[i]).join(', ')}.` : '')]);
-    pairing = { models, entries, logoUrl, images, messages, paths, counts };
+    const blocks = new Map();
+    for (const e of entries) if (!blocks.has(e.block)) blocks.set(e.block, blockLabel(e.tool));
+    pairing = { models, entries, blocks, logoUrl, images, messages, paths, counts };
     unsaved = true;
     showPairing();
-    const blocks = new Set(entries.map(e => e.block)).size;
     showStatus([['info', `Načteno listů: ${sheets.length} – ${entries.length} nástrojů, ${operations} operací. ` +
-                         `Návrh podle čísla T: ${blocks} nástrojů ve spojeném listu. Zkontrolujte párování a sestavte spojený list.`], ...messages]);
+                         `Návrh podle čísla T: ${blocks.size} nástrojů ve spojeném listu. Zkontrolujte párování a sestavte spojený list.`], ...messages]);
   } catch (e) {
     if (myRun !== run) return;
     hidePairing();

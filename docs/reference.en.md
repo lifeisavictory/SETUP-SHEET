@@ -18,11 +18,12 @@ An overview of the controls, options, files, limits and formats of the `setup_sh
 
 | Control | Where | Function |
 |---|---|---|
+| **verze X.Y.Z** (version X.Y.Z) | top bar, next to the title | Version number of the application according to the [changelog](../CHANGELOG.en.md). |
 | **List z reportu** (Sheet from a report) | menu | Default item: builds a sheet from a VISI export (by dragging or with the **Vybrat soubory…** (Select files…) and **Vybrat složku…** (Select folder…) buttons). |
 | **Prázdný list** (Empty sheet) | menu | Empty tool blocks to fill in by hand: count 1–30, option **s prázdnou hlavičkou** (with an empty header), button **Vytvořit prázdný list** (Create empty sheet). |
 | **Editace listu** (Sheet editing) | menu | Opens a sheet downloaded earlier (by dragging or with the **Vybrat list…** (Select sheet…) button). |
 | **Spojení listů** (Merging sheets) | menu | Merges several downloaded sheets (by dragging or with the **Vybrat listy…** (Select sheets…) and **Vybrat složku…** (Select folder…) buttons). |
-| **Párování nástrojů** (Tool pairing) | Merging sheets | Table of the tools of all sheets with a drop-down list of the block; button **Sestavit spojený list** (Build merged sheet). Not printed. |
+| **Párování nástrojů** (Tool pairing) | Merging sheets | Table of the tools of all sheets with a drop-down list of the block (block numbers do not change after a move, an empty block stays in the list); button **Sestavit spojený list** (Build merged sheet). Not printed. |
 | **Hotový list** (Finished sheet) | under the panel | Cards with the **Tisk / uložit jako PDF** (Print / save as PDF) and **Stáhnout HTML** (Download HTML) buttons and the **Vynechat z tisku** (Leave out of the print) and **Vynechat ze souboru** (Leave out of the file) options. |
 | **+ Přidat prázdný nástroj** (+ Add empty tool) | under the preview of an empty sheet | Adds another tool block at the end of the sheet; not printed. |
 | **Pokračovat bez uložení** (Continue without saving) / **Zpět k listu** (Back to the sheet) | under the menu | Warning before an unsaved sheet is lost. |

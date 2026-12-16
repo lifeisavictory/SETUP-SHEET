@@ -18,11 +18,12 @@ Přehled ovládacích prvků, voleb, souborů, limitů a formátů aplikace `set
 
 | Prvek | Kde | Funkce |
 |---|---|---|
+| **verze X.Y.Z** | horní pruh, vedle nadpisu | Číslo verze aplikace podle [záznamu změn](../CHANGELOG.md). |
 | **List z reportu** | menu | Výchozí položka: sestavení listu z exportu VISI (přetažením nebo tlačítky **Vybrat soubory…** a **Vybrat složku…**). |
 | **Prázdný list** | menu | Prázdné bloky nástrojů k ručnímu vyplnění: počet 1–30, volba **s prázdnou hlavičkou**, tlačítko **Vytvořit prázdný list**. |
 | **Editace listu** | menu | Otevření dříve staženého listu (přetažením nebo tlačítkem **Vybrat list…**). |
 | **Spojení listů** | menu | Spojení více stažených listů (přetažením nebo tlačítky **Vybrat listy…** a **Vybrat složku…**). |
-| **Párování nástrojů** | Spojení listů | Tabulka nástrojů všech listů s rozbalovacím seznamem bloku; tlačítko **Sestavit spojený list**. Netiskne se. |
+| **Párování nástrojů** | Spojení listů | Tabulka nástrojů všech listů s rozbalovacím seznamem bloku (čísla bloků se po přesunu nemění, prázdný blok zůstává v seznamu); tlačítko **Sestavit spojený list**. Netiskne se. |
 | **Hotový list** | pod panelem | Karty s tlačítky **Tisk / uložit jako PDF** a **Stáhnout HTML** a s volbami **Vynechat z tisku** a **Vynechat ze souboru**. |
 | **+ Přidat prázdný nástroj** | pod náhledem prázdného listu | Přidá na konec listu další blok nástroje; netiskne se. |
 | **Pokračovat bez uložení** / **Zpět k listu** | pod menu | Upozornění před ztrátou neuloženého listu. |

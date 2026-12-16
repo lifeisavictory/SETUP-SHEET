@@ -31,10 +31,27 @@ footer { max-width: 1000px; margin: 0 auto 24px; padding: 0 36px; font-size: 12p
 <p>🇨🇿 <a href="changelog.html">Česky</a> | 🇬🇧 <strong>English</strong></p>
 </div>
 <h1>📝 Changelog</h1>
-<p>Notable changes of the application and the documentation. The format is based on <a href="https://keepachangelog.com/en/">Keep a Changelog</a>; the newest changes are at the top. The application has no numbered versions: a release is labelled with the date on which the changes were merged into the main branch <code>main</code> (and so into the ZIP archive). Changes in the development branch <code>dev</code> that are not yet in <code>main</code> are recorded under <strong>Unreleased</strong>. Earlier changes are in the commit history.</p>
+<p>Notable changes of the application and the documentation. The format is based on <a href="https://keepachangelog.com/en/">Keep a Changelog</a>; the newest changes are at the top. Each release has a version number and the date on which the changes were merged into the main branch <code>main</code> (and so into the ZIP archive). The version number has the form <em>major.minor.patch</em> following the principles of Semantic Versioning:</p>
+<ul>
+<li><strong>major</strong> is increased with an incompatible change: the application does not open sheets downloaded by the previous version, or a new report template has to be used in the VISI CAM system,</li>
+<li><strong>minor</strong> is increased with a new feature compatible with the previous version,</li>
+<li><strong>patch</strong> is increased with bug fixes and documentation changes only.</li>
+</ul>
+<p>Changes in the development branch <code>dev</code> that are not yet in <code>main</code> are recorded under <strong>Unreleased</strong>. Earlier changes are in the commit history.</p>
 <h2>[Unreleased]</h2>
-<p>No changes yet.</p>
-<h2>2026-12-16</h2>
+<h3>Added</h3>
+<ul>
+<li>Version number of the application in the top bar next to the title.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Releases have a version number (<em>major.minor.patch</em>) and a date; the release of 2026-12-16 is version 1.0.0.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>Párování nástrojů</strong> (Tool pairing): moving tools to another block no longer renumbers the other blocks. A block from which all tools have been moved stays in the drop-down list marked <em>prázdný</em> (empty), so the tools can be moved back.</li>
+</ul>
+<h2>[1.0.0] - 2026-12-16</h2>
 <h3>Added</h3>
 <ul>
 <li>Top bar with the menu <strong>List z reportu</strong> (Sheet from a report), <strong>Prázdný list</strong> (Empty sheet), <strong>Editace listu</strong> (Sheet editing) and <strong>Spojení listů</strong> (Merging sheets).</li>

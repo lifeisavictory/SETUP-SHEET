@@ -100,7 +100,7 @@ Several downloaded sheets (up to 20; from a report, empty or already merged) can
 |:---:|---|
 | 1️⃣ | Choose **Spojení listů** (Merging sheets) in the menu. |
 | 2️⃣ | Drag the `…_setup_sheet.html` sheets or a folder containing them, or use **Vybrat listy…** (Select sheets…) or **Vybrat složku…** (Select folder…). |
-| 3️⃣ | Check the **Párování nástrojů** (Tool pairing) table. The application suggests joining tools with the same T number. The drop-down list in the first column moves a tool to another block or to a block of its own (e.g. the same tool is T 1 in one program and T 5 in the other). Values that differ within a block are highlighted. |
+| 3️⃣ | Check the **Párování nástrojů** (Tool pairing) table. The application suggests joining tools with the same T number. The drop-down list in the first column moves a tool to another block or to a block of its own (e.g. the same tool is T 1 in one program and T 5 in the other). Values that differ within a block are highlighted. The blocks keep their numbers: a block from which all tools have been moved stays in the list marked *prázdný* (empty), so the tools can be moved back; a block of its own gets the next free number. |
 | 4️⃣ | Click **Sestavit spojený list** (Build merged sheet). When the pairing is changed, the sheet is removed and has to be built again. |
 
 - **Operation numbers:** the sheets are numbered in alphabetical order of their paths and each operation is labelled *sheet number / original number*, e.g. `2/1` is operation 1 of the second sheet. The **Spojené listy** (Merged sheets) row under the note states which sheet has which number (sheet name and program numbers). A merged sheet merged again goes first and keeps its numbers.
@@ -153,7 +153,7 @@ The application and the downloaded setup sheet are designed so that they cannot 
 | 📁 `docs/` | This guide, the reference, the changelog and the security policy as HTML pages (Czech and English) |
 | 📜 `LICENSE` | MIT licence |
 
-A new version of the application is obtained by downloading the archive again. Setup sheets downloaded earlier are not affected; a sheet downloaded by a considerably older version may not open in **Editace listu** (Sheet editing) and has to be built again from the report.
+The version number of the application is in the top bar next to the title; the changes of each version are described in the [changelog](../CHANGELOG.en.md). A new version of the application is obtained by downloading the archive again. Setup sheets downloaded earlier are not affected; a sheet downloaded by a considerably older version may not open in **Editace listu** (Sheet editing) and has to be built again from the report.
 
 ## <a id="troubleshooting"></a>10. Troubleshooting
 
