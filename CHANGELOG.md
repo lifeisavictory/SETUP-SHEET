@@ -16,6 +16,10 @@ Změny ve vývojové větvi `dev`, které v `main` ještě nejsou, se zapisují 
 
 ## [Nevydáno]
 
+Zatím žádné změny.
+
+## [1.1.0] - 2026-12-16
+
 ### Přidáno
 
 - Číslo verze aplikace v horním pruhu vedle nadpisu.

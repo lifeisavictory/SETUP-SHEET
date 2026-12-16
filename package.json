@@ -1,6 +1,6 @@
 {
   "name": "setup-sheet",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Setup sheet from a VISI CAM export – built in the browser (setup_sheet.html)",
   "private": true,
   "repository": {

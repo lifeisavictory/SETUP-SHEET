@@ -16,6 +16,10 @@ Changes in the development branch `dev` that are not yet in `main` are recorded 
 
 ## [Unreleased]
 
+No changes yet.
+
+## [1.1.0] - 2026-12-16
+
 ### Added
 
 - Version number of the application in the top bar next to the title.
