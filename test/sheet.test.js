@@ -151,42 +151,80 @@ test('downloaded HTML is standalone: sheet styles, embedded images, UTF-8 with B
 });
 
 
-test('option "Skrýt název projektu, adresář projektu a jméno autora" removes them from the preview and the download', async () => {
+// ticks an option of the output bar ("Tisk" or "Uložení") as the user does
+function tick(w, id, checked = true) {
+  const box = w.document.getElementById(id);
+  box.checked = checked;
+  box.dispatchEvent(new w.Event('change'));
+}
+
+test('"Tisk – Bez názvu projektu…" hides the details in the preview and the print, "Uložení" removes them from the file', async () => {
   const w = openPage();
   const header = () => Object.fromEntries([...sheetOf(w).querySelectorAll('.hdr th')].map(th => [th.textContent, th.nextElementSibling.textContent]));
-  const toggle = checked => {
-    const box = w.document.getElementById('hidePrivate');
-    box.checked = checked;
-    box.dispatchEvent(new w.Event('change'));
-  };
   await w.processFiles(sampleFiles(w, 'generated_files/'));
+  assert.equal(header()['Název projektu'], 'ABCD2026');
   assert.equal(header()['Jméno autora'], 'lifeisavictory');
   assert.equal(header()['Adresář projektu'], 'C:\\VISI2025.4\\WORKF\\');
-
-  assert.equal(header()['Název projektu'], 'ABCD2026');
   assert.equal((await download(w)).fileName, 'generated_setup_sheet.html');
 
-  toggle(true);
+  // "Tisk": the preview (and so the print) without the details; the downloaded file keeps them
+  tick(w, 'hidePrivate');
   assert.equal(header()['Název projektu'], '\u00A0');        // empty cell, the row stays
   assert.equal(header()['Jméno autora'], '\u00A0');
   assert.equal(header()['Adresář projektu'], '\u00A0');
   assert.equal(header()['Popis stroje'], 'generic-headhead'); // the other fields stay
   assert.equal(sheetOf(w).querySelectorAll('.img-op img').length, 14);
+  const printOnly = await download(w);
+  assert.equal(printOnly.fileName, 'generated_setup_sheet.html');
+  assert.ok(printOnly.html.includes('lifeisavictory'), '"Tisk" does not change the file');
+
+  // "Uložení": the downloaded file without the details, under a neutral name; the preview follows "Tisk" only
+  tick(w, 'hidePrivate', false);
+  tick(w, 'saveHidePrivate');
+  assert.equal(header()['Název projektu'], 'ABCD2026', 'the preview keeps them');
   const { fileName, html } = await download(w);
   assert.equal(fileName, 'anonymized_setup_sheet.html', 'the export file name is the project name – not used');
   for (const s of ['ABCD2026', 'lifeisavictory', 'WORKF']) assert.ok(!html.includes(s), `the downloaded sheet must not contain ${s}`);
+  assert.equal(sheetOf(w).querySelector('[contenteditable]') !== null, true, 'the preview stays editable');
 
-  toggle(false);
-  assert.equal(header()['Název projektu'], 'ABCD2026');
-  assert.equal(header()['Jméno autora'], 'lifeisavictory');
-  const shown = await download(w);
-  assert.ok(shown.html.includes('WORKF'));
-  assert.equal(shown.fileName, 'generated_setup_sheet.html');
-
-  // the option stays on for the next export loaded
-  toggle(true);
+  // the options stay on for the next export loaded
+  tick(w, 'hidePrivate');
   await w.processFiles(sampleFiles(w, ''));
   assert.equal(header()['Adresář projektu'], '\u00A0');
+  assert.equal((await download(w)).fileName, 'anonymized_setup_sheet.html');
+});
+
+test('"Uložení – Bez obrázků operací / Bez časů": removed from the downloaded file and its data, the preview keeps them', async () => {
+  const w = openPage();
+  await w.processFiles(sampleFiles(w, 'generated_files/'));
+  for (const id of ['saveNoImagesOption', 'saveNoTimesOption', 'saveHidePrivateOption']) assert.equal(w.document.getElementById(id).hidden, false, id);
+  tick(w, 'saveNoImages');
+  tick(w, 'saveNoTimes');
+  assert.equal(sheetOf(w).querySelectorAll('.img-op img').length, 14, 'the preview keeps the images');
+  assert.equal(sheetOf(w).querySelector('.total td').textContent, '00:39:20', 'and the times');
+  const d = await download(w);
+  assert.equal(d.fileName, 'generated_setup_sheet.html');
+  assert.ok(!d.html.includes('class="images"') && !d.html.includes('alt="Operace'), 'no image appendix in the file');
+  assert.ok(d.html.includes('alt="Logo"'), 'the logo stays');
+  assert.doesNotMatch(d.html, /\d\d:\d\d:\d\d<\/td>/, 'no time in the file');
+  assert.match(d.html, /<th class="time">Čas posuvu<\/th>/, 'the labels stay');
+  const data = JSON.parse(/<!-- SETUP-SHEET-DATA v2\n([^<>]*)\n-->/.exec(d.html)[1]);
+  assert.equal(data.images, false);
+  assert.equal(data.header.totalTime, '');
+  assert.ok(data.tools.every(tool => tool.totalTime === '' && tool.ops.every(o => o.time === '')), 'no time in the data');
+
+  // opened again: without the appendix and without the times – they are gone, not hidden
+  const w2 = openPage();
+  await w2.editSheet([{ file: new w2.File([d.bytes], d.fileName), path: d.fileName }]);
+  assert.equal(sheetOf(w2).querySelector('.images'), null);
+  assert.equal(w2.document.getElementById('saveNoImagesOption').hidden, true, 'nothing left to leave out');
+  assert.equal(sheetOf(w2).querySelector('.total td').textContent, '\u00A0');
+  assert.equal((await download(w2)).html, d.html, 'downloaded again: the same file');
+
+  // an empty sheet: no options at all
+  w.createBlankSheet(1);
+  assert.equal(w.document.getElementById('printOptions').hidden, true);
+  assert.equal(w.document.getElementById('saveOptions').hidden, true);
 });
 
 
@@ -338,7 +376,12 @@ test('sheet from an export: values are corrected on screen and the edits survive
   assert.equal(sheetOf(w).querySelector('.notes .note').textContent, 'Upnout do svěráku');
   assert.equal(value('Popis stroje').textContent, 'Stroj 2');
   assert.equal(value('Jméno autora').textContent, ' ', 'hidden even though it was edited');
-  assert.doesNotMatch((await download(w)).html, /jiný autor/);
+  assert.match((await download(w)).html, /jiný autor/, '"Tisk" does not change the file');
+  tick(w, 'saveHidePrivate');
+  const file = (await download(w)).html;
+  assert.doesNotMatch(file, /jiný autor/, '"Uložení" leaves it out of the file');
+  assert.match(file, /Stroj 2/, 'the other edits go into the file');
+  tick(w, 'saveHidePrivate', false);
   toggle(false);
   assert.equal(value('Jméno autora').textContent, 'jiný autor', 'the edit comes back with the option off');
   assert.match((await download(w)).html, /Upnout do svěráku/);
@@ -560,9 +603,13 @@ test('Spojení listů: two sheets → one sheet, shared tools, operations number
   assert.equal(sources().hasAttribute('contenteditable'), false, 'the legend is not filled in by hand');
   assert.equal(w.document.getElementById('pairing').hidden, false, 'the pairing stays to be changed');
   assert.equal((await download(w)).fileName, 'merged_setup_sheet.html');
-  w.document.getElementById('hidePrivate').click();
+  w.document.getElementById('hidePrivate').click();   // "Tisk": the preview
   assert.equal(sources().textContent, '1, 2');
-  assert.equal((await download(w)).fileName, 'anonymized_setup_sheet.html');
+  assert.equal((await download(w)).fileName, 'merged_setup_sheet.html');
+  w.document.getElementById('saveHidePrivate').click();   // "Uložení": the file
+  const anonymized = await download(w);
+  assert.equal(anonymized.fileName, 'anonymized_setup_sheet.html');
+  assert.match(anonymized.html, /<td class="sources">1, 2<\/td>/, 'the legend of the file without the sheet names');
 });
 
 test('Spojení listů: what was typed in by hand in the sheets is taken over', async () => {
@@ -795,7 +842,7 @@ test('Spojení listů: test_data_merge – two downloaded sheets with 20 + 30 to
 });
 
 
-test('"Skrýt časy při tisku": offered for a sheet from an export and a merged sheet, leaves the times out of the print only', async () => {
+test('"Skrýt časy při tisku": offered for a sheet from an export and a merged sheet, leaves the times out of the preview and the print', async () => {
   const w = openPage();
   const option = () => w.document.getElementById('noTimesOption').hidden;
   await w.processFiles(sampleFiles(w, 'generated_files/'));
@@ -810,9 +857,11 @@ test('"Skrýt časy při tisku": offered for a sheet from an export and a merged
   box.dispatchEvent(new w.Event('change'));
   assert.ok(w.document.body.classList.contains('print-no-times'));
   const css = [...w.document.querySelectorAll('style')].map(s => s.textContent).join('');
-  assert.match(css, /@media print[\s\S]*body\.print-no-times #output \.time \{ visibility: hidden; \}/);
-  assert.match(css, /@media print[\s\S]*body\.print-no-times #output \.total \{ display: none; \}/);
-  assert.ok(sheet.querySelector('.total'), 'the preview keeps the times');
+  // the preview shows it at once (panel styles, for the screen and the print), the sheet itself is not changed
+  assert.match(css, /\n  body\.print-no-times #output \.time \{ visibility: hidden; \}/);
+  assert.match(css, /\n  body\.print-no-times #output \.total \{ display: none; \}/);
+  assert.ok(!w.document.getElementById('sheet-css').textContent.includes('print-no-times'), 'not in the styles of the downloaded sheet');
+  assert.ok(sheet.querySelector('.total'), 'the sheet keeps the times');
   assert.match((await download(w)).html, /<td class="sum time">00:00:44<\/td>/, 'the download keeps the times');
   // a merged sheet: offered as well; an empty sheet has no times to hide
   await w.mergeSheets([await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')]);
@@ -822,7 +871,7 @@ test('"Skrýt časy při tisku": offered for a sheet from an export and a merged
   assert.equal(option(), true, 'not for an empty sheet');
 });
 
-test('"Netisknout obrázky operací": offered only with the image appendix, leaves it out of the print only', async () => {
+test('"Netisknout obrázky operací": offered only with the image appendix, leaves it out of the preview and the print', async () => {
   const w = openPage();
   const option = () => w.document.getElementById('noImagesOption').hidden;
   await w.processFiles(sampleFiles(w, 'generated_files/'));
@@ -832,8 +881,9 @@ test('"Netisknout obrázky operací": offered only with the image appendix, leav
   box.dispatchEvent(new w.Event('change'));
   assert.ok(w.document.body.classList.contains('print-no-images'));
   const css = [...w.document.querySelectorAll('style')].map(s => s.textContent).join('');
-  assert.match(css, /@media print[\s\S]*body\.print-no-images #output \.images \{ display: none; \}/);
-  assert.ok(sheetOf(w).querySelector('.images'), 'the preview keeps the images');
+  assert.match(css, /\n  body\.print-no-images #output \.images \{ display: none; \}/);
+  assert.ok(!w.document.getElementById('sheet-css').textContent.includes('print-no-images'), 'not in the styles of the downloaded sheet');
+  assert.ok(sheetOf(w).querySelector('.images'), 'the sheet keeps the images');
   assert.equal(((await download(w)).html.match(/alt="Operace /g) || []).length, 14, 'the download keeps the images');
   await w.processFiles(sampleFiles(w, 'generated_files/', name => !name.startsWith('operation_image')));
   assert.equal(option(), true, 'no images, no option');
@@ -902,7 +952,7 @@ test('Editace listu: merged sheet with hidden details – the hidden details are
   const w = openPage();
   await merge(w, [await sampleSheet(w, 'p1'), await sampleSheet(w, 'p2')]);
   typeInto(w, sheetOf(w).querySelector('.hdr td.private'), 'typed name');
-  w.document.getElementById('hidePrivate').click();
+  w.document.getElementById('saveHidePrivate').click();
   const hidden = await download(w);
   assert.equal(hidden.fileName, 'anonymized_setup_sheet.html');
   const data = JSON.stringify(storedData(hidden.html));

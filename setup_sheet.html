@@ -27,7 +27,7 @@
   Identifiers and comments are in English; all user-facing texts (UI and sheet) are in Czech.
 -->
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-hAOEw/9WyNgylr7L1G6taV8OkEcJA3qsnMoo6ABWZSs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+      content="default-src 'none'; script-src 'sha256-hjDpmuabgsgmmhzslama6Pttp8R33JEabbfMp3Hzz3Y='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Seřizovací list z exportu VISI</title>
 
 <!-- ===== control panel styles (hidden when printing) ===== -->
@@ -123,8 +123,15 @@
   .actions button::before          { font-size: 18px; line-height: 1; }
   #print::before                   { content: "\2399"; }   /* ⎙ print symbol */
   #download::before                { content: "\2913"; }   /* ⤓ download arrow */
-  .actions .options { display: flex; flex-direction: column; gap: 4px; margin-left: 6px; }   /* one under another */
-  .actions .option[hidden] { display: none; }
+  /* one white card per output ("Tisk", "Uložení") side by side: the button on top, its options one under another */
+  .action-cards   { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; }
+  .action-card    { flex: 1 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+                    background: #fff; border: 1px solid #E2E8F0; border-top: 4px solid #F5B83D; border-radius: 8px;
+                    padding: 12px 14px; }
+  .actions .options { display: flex; flex-direction: column; gap: 4px; }
+  .actions .options[hidden], .actions .option[hidden] { display: none; }
+  .actions .options-title { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #4B5563; }
+  .actions .options-hint { font-size: 12px; color: #6B7280; margin-top: 2px; }
   .actions .option { font-size: 13px; color: #374151; cursor: pointer; }
   .actions .option input { vertical-align: -2px; margin: 0 4px 0 0; cursor: pointer; }
   .actions-hint   { flex-basis: 100%; margin: 0; font-size: 13px; color: #4B5563; }   /* own row under the buttons */
@@ -173,11 +180,14 @@
     body    { background: #fff; }
     .desk   { padding: 0; min-width: 0; }
     #output { width: auto; margin: 0; padding: 0; box-shadow: none; }
-    body.print-no-images #output .images { display: none; }   /* "Netisknout obrázky operací": preview and download keep them */
-    /* "Skrýt časy při tisku": the time cells (.time) stay in place but empty, the total time of the sheet is left out */
-    body.print-no-times #output .time { visibility: hidden; }
-    body.print-no-times #output .total { display: none; }
   }
+
+  /* "Netisknout obrázky operací" and "Skrýt časy při tisku": the preview shows at once what will be printed (like
+     hiding the details); the rules are here in the panel styles, not in #sheet-css, so the downloaded sheet keeps
+     its images and times. The time cells (.time) stay in place but empty, the total time of the sheet is left out. */
+  body.print-no-images #output .images { display: none; }
+  body.print-no-times #output .time { visibility: hidden; }
+  body.print-no-times #output .total { display: none; }
 </style>
 
 <!-- ===== setup sheet styles =====
@@ -333,14 +343,30 @@
   </div>
   <div class="actions" id="actions" hidden>
     <span class="actions-label">Hotový list</span>
-    <button type="button" id="print">Tisk / uložit jako PDF</button>
-    <button type="button" id="download" class="secondary">Stáhnout HTML</button>
-    <!-- the options one under another, as one group beside the buttons (or under them when there is no room) -->
-    <div class="options">
-      <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> Skrýt název projektu, adresář projektu a jméno autora</label>
-      <!-- only for a sheet with the image appendix; leaves it out of the print and the PDF (class on <body>, see @media print) -->
-      <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> Netisknout obrázky operací</label>
-      <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> Skrýt časy při tisku</label>
+    <!-- one card per output: its button and what to leave out of it. "Tisk": out of the preview and the print only;
+         "Uložení": out of the downloaded file completely (fileSheet, part 7). showSheet() shows only the options the
+         sheet has (the images only with the image appendix) and none for an empty sheet. -->
+    <div class="action-cards">
+      <section class="action-card" aria-label="Tisk">
+        <button type="button" id="print">Tisk / uložit jako PDF</button>
+        <div class="options" id="printOptions">
+          <span class="options-title">Vynechat z tisku</span>
+          <label class="option" id="hidePrivateOption"><input type="checkbox" id="hidePrivate"> název projektu, adresář projektu a jméno autora</label>
+          <label class="option" id="noImagesOption" hidden><input type="checkbox" id="noImages"> obrázky operací</label>
+          <label class="option" id="noTimesOption" hidden><input type="checkbox" id="noTimes"> časy</label>
+          <span class="options-hint">Projeví se hned v náhledu; stažený soubor se nemění.</span>
+        </div>
+      </section>
+      <section class="action-card" aria-label="Uložení">
+        <button type="button" id="download" class="secondary">Stáhnout HTML</button>
+        <div class="options" id="saveOptions">
+          <span class="options-title">Vynechat ze souboru</span>
+          <label class="option" id="saveHidePrivateOption"><input type="checkbox" id="saveHidePrivate"> název projektu, adresář projektu a jméno autora</label>
+          <label class="option" id="saveNoImagesOption" hidden><input type="checkbox" id="saveNoImages"> obrázky operací</label>
+          <label class="option" id="saveNoTimesOption" hidden><input type="checkbox" id="saveNoTimes"> časy</label>
+          <span class="options-hint">Ze staženého souboru se odstraní úplně, nevrátí je ani Editace listu.</span>
+        </div>
+      </section>
     </div>
     <p class="actions-hint">Hodnoty lze před tiskem doplnit nebo opravit kliknutím do buňky v náhledu.</p>
   </div>
@@ -385,7 +411,7 @@ const MAX_BLANK_TOOLS = 30;               // empty tool blocks in a sheet withou
 const BLANK_OP_ROWS = 6;                  // empty operation rows in each of them
 const PNG_SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];   // first 8 bytes of every PNG
 
-// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, fileName, edits } – for rebuilding
+// shown sheet { build(hidePrivate) → sheet, name(hidePrivate) → file name, hasPrivate, sheet, edits } – for rebuilding
 // and download (edits = texts typed into the cells, in memory only); a sheet from an export also has kind ('report' or
 // 'merged'), data, logoUrl, images, baseName (reportSheet), an empty sheet blank: { count, withHeader } – for adding more
 // tool blocks (blankSheet)
@@ -963,26 +989,38 @@ function showStatus(messages) {
   status.hidden = messages.length === 0;
 }
 
-// (Re)builds the shown sheet with the current options and shows it; print and download use this sheet.
-// The sheet is made editable and what the user has typed into it so far is put back (see FILLING IN above).
+// (Re)builds the shown sheet with the current options and shows it; the print uses this sheet, the download one
+// of its own (fileSheet). The sheet is made editable and what the user has typed into it so far is put back
+// (see FILLING IN above).
 function showSheet() {
   if (!current) return;
   const hidePrivate = hidingPrivate();
   current.sheet = current.build(hidePrivate);
   setEditable(current.sheet, true);
   applyEdits(current.sheet, current.edits, hidePrivate);
-  current.fileName = current.name(hidePrivate);
   document.getElementById('output').replaceChildren(current.sheet);
   document.getElementById('previewTitle').hidden = false;
   document.getElementById('actions').hidden = false;
-  document.getElementById('hidePrivateOption').hidden = !current.hasPrivate;   // nothing to hide in an empty sheet
-  document.getElementById('noImagesOption').hidden = !current.images;          // only a sheet with the image appendix
-  document.getElementById('noTimesOption').hidden = !!current.blank;            // an empty sheet has no times to hide
+  // the same options in "Tisk" and "Uložení": the details not for an empty sheet (its header is filled in by hand),
+  // the images only with the image appendix, the times not for an empty sheet
+  for (const [print, save, offered] of [['hidePrivateOption', 'saveHidePrivateOption', current.hasPrivate],
+                                       ['noImagesOption', 'saveNoImagesOption', !!current.images],
+                                       ['noTimesOption', 'saveNoTimesOption', !current.blank]]) {
+    document.getElementById(print).hidden = !offered;
+    document.getElementById(save).hidden = !offered;
+  }
+  for (const id of ['printOptions', 'saveOptions']) document.getElementById(id).hidden = !!current.blank;   // nothing to choose for an empty sheet
   showAddTool();
 }
 
-// "Skrýt název projektu…" applies to the shown sheet (an empty sheet has nothing to hide, its header is filled in by hand)
+// "Tisk – Bez názvu projektu…" applies to the shown sheet (an empty sheet has nothing to hide)
 const hidingPrivate = () => !!current && current.hasPrivate && document.getElementById('hidePrivate').checked;
+// "Uložení": what is left out of the downloaded file { private, images, times } (only what the sheet has)
+const leftOutOfFile = () => ({
+  private: !!current && current.hasPrivate && document.getElementById('saveHidePrivate').checked,
+  images: !!current && !!current.images && document.getElementById('saveNoImages').checked,
+  times: !!current && !current.blank && document.getElementById('saveNoTimes').checked,
+});
 
 // "+ Přidat prázdný nástroj" under the preview: only for an empty sheet, disabled at MAX_BLANK_TOOLS.
 function showAddTool() {
@@ -1007,7 +1045,7 @@ function createBlankSheet(count, withHeader = false) {
 // state of a shown empty sheet (see `current`); blank = { count, withHeader }, edits = what was typed in so far
 function blankSheet(blank, edits = new Map()) {
   return { build: () => buildBlankSheet(blank.count, blank.withHeader), name: () => 'blank_setup_sheet.html',
-           hasPrivate: false, sheet: null, fileName: '', edits, blank };
+           hasPrivate: false, sheet: null, edits, blank };
 }
 
 // state of a shown sheet from an export (see `current`); kind = 'report' or 'merged', baseName = start of the file name
@@ -1015,7 +1053,7 @@ function reportSheet(kind, data, logoUrl, images, baseName, edits = new Map()) {
   // VISI names the export after the project, so with hidden details the downloaded file gets a neutral name
   // (still ending in _setup_sheet.html, so it is ignored when loaded as an export)
   return { build: hide => buildSheet(data, logoUrl, images, hide),
-           name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null, fileName: '',
+           name: hide => (hide ? 'anonymized' : baseName) + '_setup_sheet.html', hasPrivate: true, sheet: null,
            edits, kind, data, logoUrl, images, baseName };
 }
 
@@ -1353,13 +1391,14 @@ function sheetCells(sheet) {
   return { header, notes, total: sheet.querySelector(':scope > .total td'), tools };
 }
 
-// The data stored in the downloaded sheet (see above), read from the cells of the shown sheet;
-// hidePrivate = the sheet is downloaded with hidden details.
-function sheetData(hidePrivate) {
-  const cells = sheetCells(current.sheet);
+// The data stored in the downloaded sheet (see above), read from the cells of the sheet that goes into the file
+// (fileSheet); without = what "Uložení" leaves out { private, images, times }.
+function sheetData(sheet, without) {
+  const hidePrivate = without.private;
+  const cells = sheetCells(sheet);
   const blank = !!current.blank;
   const d = { v: 2, kind: blank ? 'blank' : current.kind };
-  if (!blank) Object.assign(d, { name: hidePrivate ? 'anonymized' : current.baseName, logo: current.logoUrl !== '', images: current.images !== null });
+  if (!blank) Object.assign(d, { name: hidePrivate ? 'anonymized' : current.baseName, logo: current.logoUrl !== '', images: current.images !== null && !without.images });
   if (cells.header) {
     d.header = Object.fromEntries(DOC_HEADER.map(([key, i], row) => [key, hidePrivate && PRIVATE_PRJ.includes(i) ? '' : cellText(cells.header[row])]));
     if (cells.total) d.header.totalTime = cellText(cells.total);
@@ -1401,24 +1440,36 @@ function formatData(d) {
   return lines.join('\n');
 }
 
-// Serializes the finished sheet back to HTML, adds the sheet styles, a policy that forbids scripts and network access
-// in the downloaded file and the data for later editing, and offers it for download as <export>_setup_sheet.html.
-// Images are embedded as text, so the file is standalone and portable. What the user typed into the sheet
-// on screen is included as text; the cells are made static (no contenteditable) just while it is serialized.
+// The sheet that goes into the downloaded file: built again from the current state, like the shown one (showSheet),
+// without what "Uložení" leaves out – the private details (empty, as with the option in "Tisk"), the image appendix,
+// the times (empty cells, the labels stay). The cells are static (no contenteditable); the shown sheet is not touched.
+function fileSheet(without) {
+  const sheet = current.build(without.private);
+  applyEdits(sheet, current.edits, without.private);
+  setEditable(sheet, false);
+  if (without.images) { const images = sheet.querySelector(':scope > .images'); if (images) images.remove(); }
+  if (without.times) for (const c of sheet.querySelectorAll('td.time, :scope > .total td')) c.textContent = NBSP;
+  return sheet;
+}
+
+// Serializes the sheet for the file (fileSheet) to HTML, adds the sheet styles, a policy that forbids scripts and
+// network access in the downloaded file and the data for later editing, and offers it for download as
+// <export>_setup_sheet.html. Images are embedded as text, so the file is standalone and portable. What the user typed
+// into the sheet on screen is included as text.
 function downloadSheet() {
   if (!current) return;
   const css = document.getElementById('sheet-css').textContent;
-  const data = formatData(sheetData(hidingPrivate()));
-  setEditable(current.sheet, false);
+  const without = leftOutOfFile();
+  const sheet = fileSheet(without);
+  const data = formatData(sheetData(sheet, without));
   const html =
     '<!DOCTYPE html>\n<html lang="cs"><head>\n<meta charset="utf-8">\n' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'; form-action \'none\'">\n' +
     '<title>Seřizovací list</title>\n<style>\nbody { background: #fff; margin: 16px; }\n@media print { body { margin: 0; } }\n' +
-    css + '</style>\n</head>\n<body>\n' + current.sheet.outerHTML + '\n' + DATA_START + data + DATA_END + '\n</body>\n</html>\n';
-  setEditable(current.sheet, true);
+    css + '</style>\n</head>\n<body>\n' + sheet.outerHTML + '\n' + DATA_START + data + DATA_END + '\n</body>\n</html>\n';
   const blob = new Blob(['﻿' + html], { type: 'text/html;charset=utf-8' });   // UTF-8 with BOM so older programs open it correctly
   const url = URL.createObjectURL(blob);
-  const a = el('a', { href: url, download: current.fileName });
+  const a = el('a', { href: url, download: current.name(without.private) });
   document.body.append(a);
   a.click();
   a.remove();

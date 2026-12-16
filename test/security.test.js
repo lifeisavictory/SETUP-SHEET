@@ -89,10 +89,10 @@ test('script: elements are created only from allowed tags, attributes are never 
   assert.doesNotMatch(script, /[{,]\s*['"]?on[a-z]+['"]?\s*:/i, 'el() must not get an onXxx attribute');
   // the only link = downloading the sheet via a blob: URL; the only outerHTML read = building the downloaded file
   assert.equal((script.match(/\bhref\b/g) || []).length, 1);
-  assert.match(script, /el\('a', \{ href: url, download: current\.fileName \}\)/);
+  assert.match(script, /el\('a', \{ href: url, download: current\.name\(without\.private\) \}\)/);
   assert.match(script, /const url = URL\.createObjectURL\(blob\)/);
   assert.equal((script.match(/outerHTML/g) || []).length, 1);
-  assert.match(script, /current\.sheet\.outerHTML/);
+  assert.match(script, /<body>\\n' \+ sheet\.outerHTML \+/, 'the sheet for the file (fileSheet), not the shown one');
 });
 
 
